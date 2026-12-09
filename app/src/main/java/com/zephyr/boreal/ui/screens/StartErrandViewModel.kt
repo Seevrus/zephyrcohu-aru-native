@@ -189,9 +189,12 @@ class StartErrandViewModel
             receiptsStore.resetReceipts()
 
             // Fetch and set store details
-            val storeDetailsResult = storesRepository.getStoreDetails(storeId)
+            val storeDetailsResult = storesRepository.getStoreDetails(storeId, forceRefresh = true)
             if (storeDetailsResult is ApiResource.Success) {
               storeSessionStore.setStore(storeDetailsResult.data)
+            } else {
+              // Never sell from the previous round's snapshot; the sell flow refetches an empty session.
+              storeSessionStore.clearStore()
             }
 
             // Precaching

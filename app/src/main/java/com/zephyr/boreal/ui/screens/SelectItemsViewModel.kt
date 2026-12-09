@@ -88,6 +88,7 @@ class SelectItemsViewModel
           if (user?.state == UserState.ON_ROUND && storeSessionStore.selectedStoreCurrentState.value == null) {
             val storeId = user.lastRound?.store?.id
             if (storeId != null) {
+              // Cached read on purpose: this runs mid-round, where the phone may be offline.
               val detailsRes = storesRepository.getStoreDetails(storeId)
               if (detailsRes is ApiResource.Success && detailsRes.data != null) {
                 storeSessionStore.setStore(detailsRes.data)

@@ -5,6 +5,7 @@ import com.zephyr.boreal.api.dto.request.SellSelectedItemsRequestDto
 import com.zephyr.boreal.api.dto.response.ItemsResponseDto
 import com.zephyr.boreal.api.dto.response.OtherItemsResponseDto
 import com.zephyr.boreal.api.dto.response.PriceListResponseDto
+import com.zephyr.boreal.api.dto.response.StoreDetailsResponseDto
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
@@ -22,7 +23,7 @@ interface ItemApiService {
   @POST("storage/load")
   suspend fun saveSelectedItems(
     @Body request: SaveSelectedItemsRequestDto,
-  )
+  ): StoreDetailsResponseDto
 
   @POST("storage/sell")
   suspend fun sellSelectedItems(

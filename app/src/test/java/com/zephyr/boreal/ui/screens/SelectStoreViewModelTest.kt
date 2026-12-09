@@ -271,8 +271,8 @@ class SelectStoreViewModelTest {
       advanceUntilIdle()
 
       verify(storesRepository).selectStore(eq(101))
-      verify(storesRepository).getStoreDetails(eq(1), any())
-      verify(storesRepository).getStoreDetails(eq(101), any())
+      verify(storesRepository).getStoreDetails(eq(1), eq(true))
+      verify(storesRepository).getStoreDetails(eq(101), eq(true))
       verify(storageSessionStore).setStores(primaryDetails, selectedDetails)
 
       assertFalse(viewModel.uiState.value.isSubmitting)

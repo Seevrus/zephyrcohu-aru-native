@@ -113,9 +113,27 @@ class ItemApiServiceTest : BaseApiTest() {
     }
 
   @Test
-  fun `saveSelectedItems should send POST request`() =
+  fun `saveSelectedItems should send POST request and parse the loaded store`() =
     runTest {
-      enqueueResponse(code = 204)
+      enqueueResponse(
+        body =
+          """
+          {
+            "data": {
+              "id": 5,
+              "code": "S5",
+              "name": "Store 5",
+              "type": "S",
+              "state": "I",
+              "createdAt": "2026-04-03T09:00:00Z",
+              "updatedAt": "2026-04-03T09:00:00Z",
+              "expirations": [
+                {"itemId": 1, "articleNumber": "ART001", "expirationId": 1, "expiresAt": "2027-01-31", "quantity": 15}
+              ]
+            }
+          }
+          """.trimIndent(),
+      )
 
       val request =
         SaveSelectedItemsRequestDto(
@@ -123,11 +141,17 @@ class ItemApiServiceTest : BaseApiTest() {
             listOf(ExpirationChangeDto(1, 10.0, 5.0, 15.0)),
           ),
         )
-      service.saveSelectedItems(request)
+      val response = service.saveSelectedItems(request)
 
       val recordedRequest = mockWebServer.takeRequest()
       assertEquals("POST", recordedRequest.method)
       assertEquals("/storage/load", recordedRequest.path)
+      assertEquals(
+        15.0,
+        response.data.expirations
+          .single()
+          .quantity,
+      )
     }
 
   @Test

@@ -52,6 +52,7 @@ class ItemsRepositoryTest {
         itemDao,
         otherItemDao,
         priceListDao,
+        mock(),
         cacheMetadataDao,
         connectivityObserver,
         userSessionStore,

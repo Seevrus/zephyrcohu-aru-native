@@ -40,7 +40,7 @@ The task files are authoritative where the two disagree (they carry the later de
 
 | # | Task | Repo | ZB | Depends on | Status |
 |---|------|------|----|-----------|--------|
-| 01 | Store-details freshness after loading | App | 31 | — | ⬜ |
+| 01 | Store-details freshness after loading | App | 31 | — | ✅ |
 | 02 | "Á/K" column uses the payment method | App | bug | — | ⬜ |
 | 03 | Stock foundation: unique pivot, ledger, `StockService` | BE | 21 | — | ⬜ |
 | 04 | Strict, transactional loading endpoints | BE | 21 | 03 | ⬜ |

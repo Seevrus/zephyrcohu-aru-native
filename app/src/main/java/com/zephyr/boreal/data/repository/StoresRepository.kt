@@ -42,6 +42,8 @@ class StoresRepository
       private const val HTTP_STATUS_NOT_FOUND = 404
       private const val HTTP_STATUS_UNPROCESSABLE_ENTITY = 422
       private const val HTTP_STATUS_INSUFFICIENT_STORAGE = 507
+
+      fun storeDetailsQueryKey(storeId: Int): String = "get_store_details_$storeId"
     }
 
     fun getStores(forceRefresh: Boolean = false): Flow<ApiResource<List<Store>>> =
@@ -132,7 +134,7 @@ class StoresRepository
           saveFetchResult = { dto ->
             storeDetailsDao.insertStoreDetails(dto.toEntity())
           },
-          queryKey = "get_store_details_$storeId",
+          queryKey = storeDetailsQueryKey(storeId),
           cacheTimeoutMillis = if (forceRefresh) 0L else DEFAULT_CACHE_TIMEOUT_MS,
           degradeGroup = CacheGroups.STORE_DETAILS,
         )

@@ -62,6 +62,33 @@ Server-side strictness (Tasks 03–05) and the loading UI changes (Tasks 06–07
 ## Depends on
 Nothing. Ship first.
 
+## Status
+
+Implemented 2026-12-09.
+
+**Built**
+- `ItemApiService.saveSelectedItems` returns `StoreDetailsResponseDto`.
+- `ItemsRepository.saveSelectedItems` returns `ApiResource<StoreDetails?>`, and upserts the
+  details and their cache metadata. It now takes `StoreDetailsDao` in its constructor.
+- `StoresRepository.storeDetailsQueryKey(storeId)` is the one definition of the cache key.
+- **Tasks 04/06 must keep this:** once the server accepts a load, the app never reports an
+  error. If the response can't be decoded or cached, the data is `null` and all cache metadata is
+  cleared. A changed `storage/load` response shape must update `StoreDetailsDataDto`.
+- `StartErrandViewModel` and `SelectStoreViewModel` force a refresh.
+- Beyond the spec: if the forced read at round start fails, `StartErrandViewModel` calls
+  `storeSessionStore.clearStore()` instead of keeping the previous round's snapshot.
+- Tests: new `LoadStoreCacheTest` (real repositories over in-memory DAOs).
+
+**Diagnosis (behavioral requirement 4): the incident itself was not checked in logs** (it was
+not recorded against the local database). The stale-cache mechanism was reproduced by a failing
+test before the fix. It matches the ticket's second symptom (+1 loaded, still 10 when selling).
+For the first (one of two items missing), the likely but unverified explanation is that the
+other item already had stock.
+
+**Verified on a device** (local setup, 2026-12-09): a load (+6, 64 → 70), then a round start
+right after. The quantity was correct, and `debug_logs` shows the forced `view_store` at round
+start returning 70.
+
 ## References
 `data/repository/ItemsRepository.kt`, `StoresRepository.kt`, `BaseRepository.kt`
 (`networkBoundResource`), `ui/screens/StartErrandViewModel.kt`, `SelectStoreViewModel.kt`;

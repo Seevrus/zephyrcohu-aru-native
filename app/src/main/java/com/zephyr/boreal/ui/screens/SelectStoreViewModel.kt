@@ -135,8 +135,8 @@ class SelectStoreViewModel
 
         when (val lockResult = storesRepository.selectStore(storeId)) {
           is ApiResource.Success -> {
-            val primaryDetailsResult = storesRepository.getStoreDetails(primaryStoreId)
-            val selectedDetailsResult = storesRepository.getStoreDetails(storeId)
+            val primaryDetailsResult = storesRepository.getStoreDetails(primaryStoreId, forceRefresh = true)
+            val selectedDetailsResult = storesRepository.getStoreDetails(storeId, forceRefresh = true)
 
             if (primaryDetailsResult is ApiResource.Success && selectedDetailsResult is ApiResource.Success) {
               storageSessionStore.setStores(primaryDetailsResult.data, selectedDetailsResult.data)

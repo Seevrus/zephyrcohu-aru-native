@@ -123,7 +123,7 @@ class ReviewStorageChangesViewModel
         val changedItems = uiState.value.changedItems
         val result =
           if (changedItems.isEmpty()) {
-            ApiResource.Success(Unit)
+            ApiResource.Success(null)
           } else {
             itemsRepository.saveSelectedItems(
               SaveSelectedItemsRequestDto(

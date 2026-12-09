@@ -416,7 +416,7 @@ class StartErrandViewModelTest {
       }
 
       verify(receiptsStore).resetReceipts()
-      verify(storesRepository).getStoreDetails(eq(101), any())
+      verify(storesRepository).getStoreDetails(eq(101), eq(true))
       verify(storeSessionStore).setStore(mockStoreDetails)
 
       verify(itemsRepository).getItems()
@@ -426,6 +426,37 @@ class StartErrandViewModelTest {
       verify(userRepository).refreshCurrentUser()
 
       assertFalse(viewModel.uiState.value.isStartingRound)
+      assertTrue(isSuccessCalled)
+
+      uiStateJob.cancel()
+    }
+
+  @Test
+  fun `startRound clears the previous store snapshot when the fresh details cannot be fetched`() =
+    runTest {
+      currentUserFlow.value = ApiResource.Success(mock())
+      storesFlow.value = ApiResource.Success(emptyList())
+      partnerListsFlow.value = ApiResource.Success(emptyList())
+
+      val viewModel = createViewModel()
+      val uiStateJob = backgroundScope.launch { viewModel.uiState.collect() }
+
+      viewModel.onStoreSelected(101)
+      viewModel.onPartnerListSelected(202)
+
+      whenever(roundsRepository.startRound(any())).thenReturn(ApiResource.Success(mock()))
+      whenever(storesRepository.getStoreDetails(eq(101), any())).thenReturn(ApiResource.Error("timeout"))
+      whenever(userRepository.refreshCurrentUser()).thenReturn(ApiResource.Success(mock()))
+      whenever(itemsRepository.getItems()).thenReturn(flowOf(ApiResource.Success(emptyList())))
+      whenever(itemsRepository.getOtherItems()).thenReturn(flowOf(ApiResource.Success(emptyList())))
+      whenever(partnersRepository.getPartners()).thenReturn(flowOf(ApiResource.Success(emptyList())))
+      whenever(itemsRepository.getPriceLists(any())).thenReturn(flowOf(ApiResource.Success(emptyList())))
+
+      var isSuccessCalled = false
+      viewModel.startRound { isSuccessCalled = true }
+      advanceUntilIdle()
+
+      verify(storeSessionStore).clearStore()
       assertTrue(isSuccessCalled)
 
       uiStateJob.cancel()

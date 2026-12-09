@@ -167,7 +167,7 @@ class ReviewStorageChangesViewModelTest {
     runTest {
       storageListItemsFlow.value =
         listOf(item(1, 11, "A", originalQuantity = 5.0, quantityChange = 3))
-      whenever(itemsRepository.saveSelectedItems(org.mockito.kotlin.any())).thenReturn(ApiResource.Success(Unit))
+      whenever(itemsRepository.saveSelectedItems(org.mockito.kotlin.any())).thenReturn(ApiResource.Success(null))
 
       val viewModel = createViewModel()
       val uiStateJob = backgroundScope.launch { viewModel.uiState.collect() }
