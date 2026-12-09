@@ -214,7 +214,7 @@ object PrintReceiptTextBuilder {
     receipt: Receipt,
     partner: Partner?,
   ): String {
-    val paymentMethodDisplay = if ((partner?.paymentDays ?: 0) > 0) "Átutalás" else "Készpénz;"
+    val paymentMethodDisplay = if ((partner?.paymentDays ?: 0) > 0) "Átutalás" else "Készpénz"
     val phoneNumber = user.phoneNumber ?: user.company.phoneNumber ?: ""
 
     return "${padRightSide("Kelt és teljesítés: ${receipt.invoiceDate}", METADATA_DATE_WIDTH)} | " +

@@ -154,12 +154,30 @@ class PrintEndErrandTextBuilderTest {
   }
 
   @Test
-  fun `an electronic receipt renders an A row and a missing vat number renders a dash`() {
-    val receipt = buildReceipt(serialNumber = 5, invoiceType = InvoiceType.ELECTRONIC, buyerVatNumber = null)
+  fun `an electronic receipt paid in cash renders a K row`() {
+    val receipt = buildReceipt(serialNumber = 5, invoiceType = InvoiceType.ELECTRONIC, isCash = true)
 
     val text = PrintEndErrandTextBuilder.build(listOf(receipt), round, user)
 
-    assertTrue(text.contains("          5 Á -             Partner Ltd.                       1000"))
+    assertTrue(text.contains("          5 K 87654321-1-13 Partner Ltd.                       1000"))
+  }
+
+  @Test
+  fun `a paper receipt with payment days renders an A row`() {
+    val receipt = buildReceipt(serialNumber = 6, invoiceType = InvoiceType.PAPER, isCash = false)
+
+    val text = PrintEndErrandTextBuilder.build(listOf(receipt), round, user)
+
+    assertTrue(text.contains("          6 Á 87654321-1-13 Partner Ltd.                       1000"))
+  }
+
+  @Test
+  fun `a missing vat number renders a dash`() {
+    val receipt = buildReceipt(serialNumber = 7, buyerVatNumber = null)
+
+    val text = PrintEndErrandTextBuilder.build(listOf(receipt), round, user)
+
+    assertTrue(text.contains("          7 K -             Partner Ltd.                       1000"))
   }
 
   @Test
@@ -283,6 +301,15 @@ class PrintEndErrandTextBuilderTest {
     assertTrue(text.contains("Raktár   : K1      Kamion 1"))
     assertTrue(text.contains("Kör      : 17      Északi kör"))
     assertTrue(text.contains("Kördátum : 2026.01.05 .. 2026.01.06"))
+  }
+
+  @Test
+  fun `historical build marks a receipt with payment days as A`() {
+    val historicalRound = round.copy(receipts = listOf(buildRoundReceipt(serialNumber = 6, paymentDays = 15)))
+
+    val text = PrintEndErrandTextBuilder.build(historicalRound)
+
+    assertTrue(text.contains("          6 Á 87654321-1-13 Partner Ltd.                       1000"))
   }
 
   @Test

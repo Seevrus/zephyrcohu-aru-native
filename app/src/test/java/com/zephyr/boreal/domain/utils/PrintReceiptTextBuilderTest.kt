@@ -294,6 +294,28 @@ class PrintReceiptTextBuilderTest {
     assertTrue(text.contains("Egyedi tétel"))
   }
 
+  private fun paymentLine(paymentDays: Int): String =
+    PrintReceiptTextBuilder
+      .build(false, user, buildReceipt(), buildPartner(paymentDays = paymentDays))
+      .lines()
+      .first { it.startsWith("Kelt és teljesítés:") }
+
+  @Test
+  fun `the payment line of a cash receipt fills the row and keeps the whole paid date`() {
+    val line = paymentLine(paymentDays = 0)
+
+    assertEquals("Kelt és teljesítés: 2026-07-01      | Fizetés: Készpénz, 2026-07-01", line)
+    assertEquals(67, line.length)
+  }
+
+  @Test
+  fun `the payment line of a wire transfer receipt fills the row`() {
+    val line = paymentLine(paymentDays = 30)
+
+    assertEquals("Kelt és teljesítés: 2026-07-01      | Fizetés: Átutalás, 2026-07-01", line)
+    assertEquals(67, line.length)
+  }
+
   @Test
   fun `build never exceeds the 67 character row width contract for fixed-width lines`() {
     val text = PrintReceiptTextBuilder.build(false, user, buildReceipt(), buildPartner())

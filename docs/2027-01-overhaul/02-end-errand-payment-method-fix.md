@@ -41,3 +41,17 @@ Nothing.
 
 ## References
 `domain/utils/PrintEndErrandTextBuilder.kt`, `PrintReceiptTextBuilder.kt` (≈ lines 217, 242).
+
+## Status
+
+✅ Done (2026-12-09).
+
+- `PrintEndErrandTextBuilder` prints "Á" when `paymentDays > 0`, else "K". `invoiceType` is gone
+  from its `PrintableReceipt` and both mappings, so Task 15 has nothing left to change in this
+  builder (its test helpers still pass `invoiceType` to `Receipt`/`RoundReceipt`).
+- Tests cover both overloads. The old test that expected "Á" for any electronic receipt was
+  replaced.
+- `ktlintFormat`, `detekt` and `testDebugUnitTest` pass. Not checked on a printer.
+- Also fixed on request: `PrintReceiptTextBuilder` printed "Készpénz;". The extra character
+  overflowed the 29-wide payment field, so cash receipts cut the paid date to "2026-0...". The
+  payment line is now exactly 67 characters for both payment methods, with a test for each.

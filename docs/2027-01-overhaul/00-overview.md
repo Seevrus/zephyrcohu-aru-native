@@ -21,7 +21,8 @@ that way. The tasks are ordered so that dependencies come first.
 3. Implement it, run the verification listed below, and append a `## Status` section to the task
    file describing what was actually built (names, shapes, deviations). Later tasks rely on
    these notes, as in `rn-migration-tasks`.
-4. Update the status table below. When a task closes a ZB ticket, transition that issue in Jira.
+4. Update the status table below. Jira is administered by the user: don't transition or edit ZB
+   issues.
 
 Task files follow the template **Goal · Business context · Starting / resulting state · Data
 requirements · Behavioral requirements · API requirements · UI/UX notes · Testing requirements ·
@@ -41,7 +42,7 @@ The task files are authoritative where the two disagree (they carry the later de
 | # | Task | Repo | ZB | Depends on | Status |
 |---|------|------|----|-----------|--------|
 | 01 | Store-details freshness after loading | App | 31 | — | ✅ |
-| 02 | "Á/K" column uses the payment method | App | bug | — | ⬜ |
+| 02 | "Á/K" column uses the payment method | App | bug | — | ✅ |
 | 03 | Stock foundation: unique pivot, ledger, `StockService` | BE | 21 | — | ⬜ |
 | 04 | Strict, transactional loading endpoints | BE | 21 | 03 | ⬜ |
 | 05 | Transactional receipts, storno, round lifecycle | BE | (21/24/25) | 03 | ⬜ |

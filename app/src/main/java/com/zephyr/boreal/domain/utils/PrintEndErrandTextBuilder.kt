@@ -1,6 +1,5 @@
 package com.zephyr.boreal.domain.utils
 
-import com.zephyr.boreal.domain.model.InvoiceType
 import com.zephyr.boreal.domain.model.Receipt
 import com.zephyr.boreal.domain.model.Round
 import com.zephyr.boreal.domain.model.RoundReceipt
@@ -79,7 +78,6 @@ object PrintEndErrandTextBuilder {
   private data class PrintableReceipt(
     val serialNumber: Int,
     val cancelSerialNumber: Int?,
-    val invoiceType: InvoiceType,
     val buyerName: String,
     val buyerVatNumber: String?,
     val roundedAmount: Double,
@@ -92,7 +90,6 @@ object PrintEndErrandTextBuilder {
     PrintableReceipt(
       serialNumber = serialNumber,
       cancelSerialNumber = cancelSerialNumber,
-      invoiceType = invoiceType,
       buyerName = buyer.name,
       buyerVatNumber = buyer.vatNumber,
       roundedAmount = roundedAmount,
@@ -105,7 +102,6 @@ object PrintEndErrandTextBuilder {
     PrintableReceipt(
       serialNumber = serialNumber,
       cancelSerialNumber = cancelSerialNumber,
-      invoiceType = invoiceType,
       buyerName = buyer.name,
       buyerVatNumber = buyer.vatNumber,
       roundedAmount = roundedAmount,
@@ -150,7 +146,7 @@ object PrintEndErrandTextBuilder {
     val rows = mutableListOf<Pair<Int, String>>()
 
     receipts.forEach { receipt ->
-      val receiptType = if (receipt.invoiceType == InvoiceType.ELECTRONIC) "Á" else "K"
+      val receiptType = if (receipt.paymentDays > 0) "Á" else "K"
       val vatDisplay = receipt.buyerVatNumber ?: "-"
 
       rows +=
