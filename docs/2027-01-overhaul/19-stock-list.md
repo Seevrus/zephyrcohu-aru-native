@@ -31,7 +31,7 @@ what is available now.
   - Day boundaries use `config('app.timezone')` (already `Europe/Budapest`).
   - Response per expiration with any non-zero opening, movement or current value:
     `{ itemId, articleNumber, name, expirationId, expiresAt, opening, movements: { load,
-    integraUpdate, sale, storno, correction }, current, asOf }`.
+    integraUpdate, sale, storno }, current, asOf }`.
   - `opening` = current − Σ(change since day start).
   - Also returned: the list of the day's `round_id`s, with the sum per round, so the App can
     separate earlier rounds from the current one.

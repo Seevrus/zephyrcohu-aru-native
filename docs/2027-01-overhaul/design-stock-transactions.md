@@ -145,7 +145,7 @@ Enums `StockMovementReason` and `NegativeStockPolicy` are PHP backed enums. Thei
 An append-only **record** table:
 
 `id, company_id, store_id, expiration_id, change, quantity_after, reason (load|integra_update|
-sale|storno|opening_balance|correction), source_type, source_id, user_id?, round_id?,
+sale|storno|opening_balance), source_type, source_id, user_id?, round_id?,
 is_negative_flagged, created_at`
 
 with indexes `(store_id, created_at)` and `(round_id)`.
@@ -156,7 +156,7 @@ with indexes `(store_id, created_at)` and `(round_id)`.
   today's rows grouped by reason; **available now** = the pivot. A per-round view filters on
   `round_id`.
 - **Backfill (off season, so generous):** one `opening_balance` movement per non-zero pivot row
-  at deployment. Do it as an artisan command (the best-practices rule for backfills), run once.
+  at deployment, as one-off SQL ([appendix-sql.md](appendix-sql.md)).
 - Retention: a scheduled cleanup like the existing `DeleteOldRounds`/`DeleteOldLogs`, with a
   horizon such as 13 months.
 
@@ -209,7 +209,7 @@ So:
 ## 5. Migrations / one-offs
 1. Add the unique index `(expiration_id, store_id)` (no duplicates exist in production).
 2. Create `stock_movements`. Add `storage_receipts.idempotency_key` (nullable, unique).
-3. Run the opening-balance backfill command. It covers negative rows too. The 80 existing
+3. Run the opening-balance SQL ([appendix-sql.md](appendix-sql.md)). It covers negative rows too. The 80 existing
    negative rows **need no cleanup first**: the rule only applies to touched lines and never
    lets them get worse.
 
