@@ -45,7 +45,7 @@ The task files are authoritative where the two disagree (they carry the later de
 | 01 | Store-details freshness after loading | App | 31 | — | ✅ |
 | 02 | "Á/K" column uses the payment method | App | bug | — | ✅ |
 | 03 | Stock foundation: unique pivot, ledger, `StockService` | BE | 21 | — | ✅ |
-| 04 | Strict, transactional loading endpoints | BE | 21 | 03 | ⬜ |
+| 04 | Strict, transactional loading endpoints | BE | 21 | 03 | ✅ |
 | 05 | Transactional receipts, storno, round lifecycle | BE | (21/24/25) | 03 | ⬜ |
 | 06 | Strict loading logic (clamp, 409, idempotency, visibility) | App | 21 | 01, 04 | ⬜ |
 | 07 | Loading item selection as article tiles | App | 21 | 06 | ⬜ |

@@ -101,3 +101,38 @@ Task 03.
 `app/Http/Controllers/StorageController.php`, `app/Http/Requests/LoadStoreRequest.php`,
 `LoadAnyStoreRequest.php`; [design-stock-transactions.md](design-stock-transactions.md) §2, §3.2,
 §3.4.
+
+## Status
+
+✅ Done (2026-12-10). 90 tests and the 3 `concurrency` tests pass, Pint is clean.
+
+**Built (BE):**
+- `StorageController`: all four endpoints write in one `DB::transaction(..., attempts: 3)` whose
+  first statement locks the store row. No in-request state toggles remain.
+- Migration `storage_receipts.idempotency_key`. `LoadStoreRequest` requires it and rejects a
+  repeated `expirationId`.
+- `InsufficientStockException::withSnapshot()` now merges its keys into the **top level** of the
+  409 body (Task 03 had nested them under `snapshot`).
+- `StoreFactory` states `primary()`, `secondary()`, `lockedBy($user)`; Pest helpers `actingUser()`
+  and `holdLockInAnotherProcess()` (fixture `tests/Fixtures/hold_row_lock.php`).
+- The Postman load request sends an `idempotencyKey`.
+
+**Added beyond the requirements (approved with the plan):**
+- `load` needs the store in state `L`, else `422` "Store is not locked for loading.".
+- `unlock_from_user` does not free a store on a round (`R`); it answers `404` "User has no store
+  in use.".
+
+**For Task 06 (App):**
+- Send `data.idempotencyKey` (UUID). Until then every load from the App fails validation.
+- 409 body: `{ message: "Insufficient stock.", lines: [{expirationId, store: "primary"|"driver",
+  available, requested}], primaryStore, driverStore }`. `requested` is the number of units that
+  would have left that store. One expiration can appear once per store. The two stores are
+  `StoreResource` objects without a `data` wrapper.
+- A replayed key returns `200` with the **current** state of the store that was loaded, also after
+  unlock. The success shape is unchanged.
+
+**For Integra:** `POST storage/update` returns `{ data: {…store}, unresolved: [{articleNumber,
+expiresAt}] }`.
+
+A load needs exactly one primary store per company (none → `404`). `StoreController::create_stores`
+used to allow only one across all companies; fixed separately.
