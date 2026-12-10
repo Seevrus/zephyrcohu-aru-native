@@ -73,3 +73,37 @@ Task 03. Can run in parallel with Task 04.
 `app/Http/Controllers/ReceiptController.php`, `RoundController.php`,
 `tests/Feature/RoundControllerTest.php`; [design-stock-transactions.md](design-stock-transactions.md)
 §3.4–§3.5.
+
+## Status
+
+✅ Done 2026-12-10 (BE). 101 tests and 6 concurrency tests pass.
+
+**Built:**
+- `receipts`, `receipts/cancel`, `rounds/start`, `rounds/finish` each run in one
+  `DB::transaction(..., attempts: 3)` whose first statement locks the store row.
+- Receipt stock goes through `StockService` (`Sale` / `Storno`, `AllowAndFlag`, `round_id` = the
+  sender's open round on the store). Without a store in use, receipts are stored with no stock
+  change, as before.
+- `StockService` writes the `DebugLog` warning itself (`type: 'warning'`, `model:
+  'stock_negative'`, `detail: {reason, storeId, lines: [{expirationId, quantity}]}`) after commit.
+  This covers every `AllowAndFlag` writer, so Integra updates too.
+
+**Deviations:**
+- `StockService::apply` is called **once per receipt**, not once per request, so that each ledger
+  row names its receipt.
+- `finish_round` locks the **store, then the round** (not only the round), to keep one lock order.
+
+**Added beyond the requirements (approved with the plan):**
+- Cancelling an already cancelled receipt returns it unchanged and adds no stock.
+- `finish_round` resets the state of the round's driver, not of the sender (emergency close).
+- `rounds/start` refuses a user who holds a store: `400` "User already has a store in use.".
+
+**Open, see Task 27:** if `POST receipts` commits but the response is lost, the App's retry
+gets an empty `data`, and `ReceiptsRepository.createReceipt` bumps the serial number and creates
+the sale a second time.
+
+**For Task 19:** `opening = current − Σ changes of the day` has to leave out `opening_balance`
+rows.
+
+**Deployment:** Tasks 03–05 are in, so the opening-balance SQL ([appendix-sql.md](appendix-sql.md))
+can be run after the next deploy.
