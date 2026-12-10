@@ -54,7 +54,10 @@ by both measures.
    - **Replace the load-start snapshot** with the snapshots in the response, re-clamp the pending
      changes, and return the user to item selection with the changes kept.
    - The idempotency key is regenerated, because the submission changed.
-5. Other errors are unchanged.
+5. **Unknown outcome** (network error, timeout, 5xx): the counts are frozen; only retry. Today
+   Back leads to item selection, where they can be changed, and the reused key would then drop the
+   change. This survives a restart.
+6. Other errors are unchanged.
 
 ## API requirements
 `POST storage/load` body adds `idempotencyKey` (UUID). `409` body shape is defined in Task 04.
@@ -69,6 +72,7 @@ mennének:". Reuse `ErrorCard`.
   input below, within and above the range). A truth table for the visibility function.
 - ViewModel:
   - the key is generated at confirm, reused on retry, and cleared at Summary;
+  - counts cannot be changed after a send with an unknown outcome;
   - the key survives a re-created `StorageSessionStore` (process death);
   - a 409 replaces the snapshot, re-clamps the changes, and regenerates the key.
 - Mapper test for the 409 DTO.
