@@ -359,9 +359,9 @@ class SelectItemsViewModel
       onSuccess()
     }
 
-    fun resetReceipts() {
+    fun resetSellFlowDraft() {
       viewModelScope.launch {
-        receiptsStore.resetReceipts()
+        receiptsStore.resetSellFlowDraft()
       }
     }
   }

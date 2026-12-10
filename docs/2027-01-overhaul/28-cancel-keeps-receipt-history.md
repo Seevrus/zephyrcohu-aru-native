@@ -39,3 +39,14 @@ Freezing a sale with an unknown outcome (Task 27).
 ## References
 `store/receipts/ReceiptsStore.kt`, `ui/screens/ReviewItemsViewModel.kt`,
 `SelectItemsViewModel.kt`, `SelectItemsScreen.kt`.
+
+## Status
+✅ Done (2026-12-10).
+
+- Reproduced first: `AbandonSaleKeepsReceiptsTest` drives the three paths against a real
+  `ReceiptsStore` with an in-memory `ReceiptDao`; all three failed because the stored receipt was
+  deleted.
+- Fixed as specified. `SelectItemsViewModel.resetReceipts()` is now `resetSellFlowDraft()`.
+- `FakeDataStore` moved from `ReceiptsStoreTest` to its own test file.
+- `testDebugUnitTest` (515 tests), `ktlintCheck` and `detekt` pass. Not tried on a device.
+- Receipts already lost on a phone stay lost locally; the server's copies are unaffected.

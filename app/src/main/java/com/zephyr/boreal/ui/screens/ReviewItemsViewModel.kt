@@ -128,7 +128,7 @@ class ReviewItemsViewModel
           .isNullOrEmpty()
       ) {
         viewModelScope.launch {
-          receiptsStore.resetReceipts()
+          receiptsStore.resetSellFlowDraft()
           onNavigateHome()
         }
       }
@@ -150,7 +150,7 @@ class ReviewItemsViewModel
 
     fun cancelReceipt(onNavigateHome: () -> Unit) {
       viewModelScope.launch {
-        receiptsStore.resetReceipts()
+        receiptsStore.resetSellFlowDraft()
         onNavigateHome()
       }
     }

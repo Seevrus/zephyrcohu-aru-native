@@ -98,7 +98,7 @@ fun SelectItemsScreen(
       cancelButtonText = stringResource(R.string.dialog_cancel),
       onConfirmClick = {
         showExitWarning = false
-        viewModel.resetReceipts()
+        viewModel.resetSellFlowDraft()
         onNavigateHome()
       },
       onCancelClick = { showExitWarning = false },

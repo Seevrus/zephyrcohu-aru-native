@@ -379,7 +379,7 @@ class ReviewItemsViewModelTest {
       viewModel.removeItem(id = 1, expirationId = 1, onNavigateHome = onNavigateHome)
       advanceUntilIdle()
 
-      verify(receiptsStore).resetReceipts()
+      verify(receiptsStore).resetSellFlowDraft()
       verify(onNavigateHome).invoke()
     }
 
@@ -397,7 +397,7 @@ class ReviewItemsViewModelTest {
     }
 
   @Test
-  fun `cancelReceipt calls resetReceipts and navigates home`() =
+  fun `cancelReceipt clears the sale draft and navigates home`() =
     runTest {
       val onNavigateHome: () -> Unit = mock()
       val viewModel = createViewModel()
@@ -405,7 +405,7 @@ class ReviewItemsViewModelTest {
       viewModel.cancelReceipt(onNavigateHome)
       advanceUntilIdle()
 
-      verify(receiptsStore).resetReceipts()
+      verify(receiptsStore).resetSellFlowDraft()
       verify(onNavigateHome).invoke()
     }
 
@@ -486,7 +486,7 @@ class ReviewItemsViewModelTest {
       viewModel.removeOtherItem(10)
 
       verifyNoInteractions(onNavigateHome)
-      verify(receiptsStore, never()).resetReceipts()
+      verify(receiptsStore, never()).resetSellFlowDraft()
     }
 
   @Test

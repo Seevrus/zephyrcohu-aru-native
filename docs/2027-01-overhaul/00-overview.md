@@ -69,12 +69,12 @@ The task files are authoritative where the two disagree (they carry the later de
 | 25 | File printer available to everyone | App | 30 | — | ⬜ |
 | 26 | Back / forward / main-menu buttons | App | 32 | ideally last | ⬜ |
 | 27 | A sale is booked exactly once (idempotent resend) | BE + App | bug | 05 | ⬜ |
-| 28 | Cancelling a sale keeps the round's receipts | App | bug | — | ⬜ |
+| 28 | Cancelling a sale keeps the round's receipts | App | bug | — | ✅ |
 
 **Suggested order:**
 
 - Phase 0: 01, 02.
-- Phase 1, stock integrity: 03 → 04 ∥ 05 → 06 → 07; 27 after 05; 28 as soon as possible.
+- Phase 1, stock integrity: 03 → 04 ∥ 05 → 06 → 07; 27 after 05.
 - Phase 2, auth: 08 → 09 → 10 → 11 → 12.
 - Phase 3, partners: 13 → 14.
 - Phase 4, e-invoice: 15 → 16 → 17 → 18.
