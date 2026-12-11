@@ -1,10 +1,14 @@
 package com.zephyr.boreal.data.mapper
 
+import com.zephyr.boreal.api.dto.response.LoadConflictResponseDto
 import com.zephyr.boreal.api.dto.response.StoreDetailsDataDto
 import com.zephyr.boreal.api.dto.response.StoreDetailsExpirationDto
 import com.zephyr.boreal.api.dto.response.StoreResponseDataDto
 import com.zephyr.boreal.data.local.StoreDetailsEntity
 import com.zephyr.boreal.data.local.StoreEntity
+import com.zephyr.boreal.domain.model.LoadConflict
+import com.zephyr.boreal.domain.model.LoadConflictLine
+import com.zephyr.boreal.domain.model.LoadStoreRole
 import com.zephyr.boreal.domain.model.Store
 import com.zephyr.boreal.domain.model.StoreDetails
 import com.zephyr.boreal.domain.model.StoreDetailsExpiration
@@ -40,6 +44,21 @@ fun StoreEntity.toDomain(): Store =
     user = user?.toDomain(),
     createdAt = createdAt,
     updatedAt = updatedAt,
+  )
+
+fun LoadConflictResponseDto.toDomain(): LoadConflict =
+  LoadConflict(
+    lines =
+      lines.map {
+        LoadConflictLine(
+          expirationId = it.expirationId,
+          store = if (it.store == "primary") LoadStoreRole.PRIMARY else LoadStoreRole.DRIVER,
+          available = it.available,
+          requested = it.requested,
+        )
+      },
+    primaryStore = primaryStore.toDomain(),
+    driverStore = driverStore.toDomain(),
   )
 
 fun StoreDetailsExpirationDto.toDomain(): StoreDetailsExpiration =

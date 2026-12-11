@@ -104,6 +104,7 @@ data class SaveSelectedItemsRequestDto(
 @Serializable
 data class SaveSelectedItemsRequestDataDto(
   val changes: List<ExpirationChangeDto>,
+  val idempotencyKey: String,
 )
 
 @Serializable

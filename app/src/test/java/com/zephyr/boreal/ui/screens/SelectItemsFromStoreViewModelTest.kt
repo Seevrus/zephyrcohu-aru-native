@@ -108,6 +108,7 @@ class SelectItemsFromStoreViewModelTest {
     Dispatchers.setMain(testDispatcher)
     whenever(itemsRepository.getItems()).thenReturn(itemsFlow)
     whenever(storageSessionStore.storageListItems).thenReturn(storageListItemsFlow)
+    whenever(storageSessionStore.conflicts).thenReturn(MutableStateFlow(emptyList()))
     whenever(storageSessionStore.primaryStoreDetails).thenReturn(primaryStoreDetailsFlow)
     whenever(storageSessionStore.selectedStoreInitialState).thenReturn(selectedStoreInitialStateFlow)
   }
@@ -181,9 +182,9 @@ class SelectItemsFromStoreViewModelTest {
   fun `displayItems filters by name, expiresAt, item barcode and expiration barcode`() {
     val items =
       listOf(
-        StorageListItem(1, 11, "A1", "Alpha", "260101", "ITEMBC1", "EXPBC1", "db", null, null),
-        StorageListItem(2, 12, "A2", "Beta", "260202", "ITEMBC2", "EXPBC2", "db", null, null),
-        StorageListItem(3, 13, "A3", "Gamma", "260303", "ITEMBC3", "EXPBC3", "db", null, null),
+        StorageListItem(1, 11, "A1", "Alpha", "260101", "ITEMBC1", "EXPBC1", "db", 1.0, null),
+        StorageListItem(2, 12, "A2", "Beta", "260202", "ITEMBC2", "EXPBC2", "db", 1.0, null),
+        StorageListItem(3, 13, "A3", "Gamma", "260303", "ITEMBC3", "EXPBC3", "db", 1.0, null),
       )
 
     assertEquals(
@@ -215,27 +216,17 @@ class SelectItemsFromStoreViewModelTest {
   }
 
   @Test
-  fun `resolveQuantityChange applies RN bounds and clearing rules`() {
-    // normal increment / decrement, comma-decimal parsing, flooring
-    assertEquals(3, resolveQuantityChange("3", originalQuantity = 10.0))
-    assertEquals(3, resolveQuantityChange("3,7", originalQuantity = 10.0))
-    assertEquals(-3, resolveQuantityChange("-2,5", originalQuantity = 10.0))
+  fun `resolveQuantityChange parses the typed text and clears on nothing to change`() {
+    fun resolve(text: String) = resolveQuantityChange(text, ownQuantity = 10.0, primaryQuantity = 5.0)
 
-    // empty / zero / NaN clear the change
-    assertNull(resolveQuantityChange("", originalQuantity = 10.0))
-    assertNull(resolveQuantityChange("0", originalQuantity = 10.0))
-    assertNull(resolveQuantityChange("abc", originalQuantity = 10.0))
-
-    // -1-at-zero-original shortcut
-    assertNull(resolveQuantityChange("-1", originalQuantity = 0.0))
-    assertEquals(-1, resolveQuantityChange("-1", originalQuantity = 5.0))
-
-    // lower-bound clamping
-    assertEquals(-10, resolveQuantityChange("-25", originalQuantity = 10.0))
-    assertEquals(-10, resolveQuantityChange("-10", originalQuantity = 10.0))
-
-    // no upper bound against primaryStoreQuantity (not a parameter at all)
-    assertEquals(1000, resolveQuantityChange("1000", originalQuantity = 10.0))
+    assertEquals(3, resolve("3"))
+    assertEquals(3, resolve("3,7"))
+    assertEquals(-3, resolve("-2,5"))
+    assertNull(resolve(""))
+    assertNull(resolve("0"))
+    assertNull(resolve("abc"))
+    assertEquals(-10, resolve("-10"))
+    assertEquals(5, resolve("1000"))
   }
 
   @Test

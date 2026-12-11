@@ -3,6 +3,7 @@ package com.zephyr.boreal.data.repository
 import com.zephyr.boreal.api.ItemApiService
 import com.zephyr.boreal.api.dto.request.SaveSelectedItemsRequestDto
 import com.zephyr.boreal.api.dto.request.SellSelectedItemsRequestDto
+import com.zephyr.boreal.api.dto.response.LoadConflictResponseDto
 import com.zephyr.boreal.api.dto.response.StoreDetailsDataDto
 import com.zephyr.boreal.data.local.CacheMetadataEntity
 import com.zephyr.boreal.data.local.converters.CacheStamp
@@ -14,16 +15,21 @@ import com.zephyr.boreal.data.local.dao.StoreDetailsDao
 import com.zephyr.boreal.data.mapper.toDomain
 import com.zephyr.boreal.data.mapper.toEntity
 import com.zephyr.boreal.domain.model.Item
+import com.zephyr.boreal.domain.model.LoadConflict
 import com.zephyr.boreal.domain.model.OtherItem
 import com.zephyr.boreal.domain.model.PriceList
-import com.zephyr.boreal.domain.model.StoreDetails
 import com.zephyr.boreal.network.ConnectivityObserver
 import com.zephyr.boreal.store.user.UserSessionStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import retrofit2.HttpException
+import java.net.HttpURLConnection
 import javax.inject.Inject
 import javax.inject.Singleton
+
+private const val HTTP_STATUS_UNPROCESSABLE_ENTITY = 422
 
 @Singleton
 class ItemsRepository
@@ -37,6 +43,7 @@ class ItemsRepository
     cacheMetadataDao: CacheMetadataDao,
     connectivityObserver: ConnectivityObserver,
     userSessionStore: UserSessionStore,
+    private val json: Json,
   ) : BaseRepository(connectivityObserver, userSessionStore, cacheMetadataDao) {
     fun getItems(): Flow<ApiResource<List<Item>>> =
       networkBoundResource(
@@ -91,11 +98,11 @@ class ItemsRepository
      * Saves a load and writes the returned store details through to the cache, so a later cached
      * read cannot serve pre-load quantities.
      *
-     * Once the server has accepted the load this never reports an error, because a retry would load
-     * the same quantities twice. If the response cannot be read or cached, the data is `null` and all
-     * cache timestamps are dropped, so the next online read refetches.
+     * Once the server has accepted the load this always answers [LoadResult.Saved]. If the response
+     * cannot be read or cached, the store is `null` and all cache timestamps are dropped, so the next
+     * online read refetches.
      */
-    suspend fun saveSelectedItems(request: SaveSelectedItemsRequestDto): ApiResource<StoreDetails?> {
+    suspend fun saveSelectedItems(request: SaveSelectedItemsRequestDto): LoadResult {
       val loadedStore =
         try {
           apiService.saveSelectedItems(request).data
@@ -104,7 +111,7 @@ class ItemsRepository
         ) {
           null
         } catch (e: Exception) {
-          return ApiResource.Error(e.localizedMessage ?: "Failed to save selected items")
+          return (e as? HttpException)?.let(::failedLoad) ?: LoadResult.Unknown
         }
 
       val isCached = loadedStore != null && runCatching { cacheStoreDetails(loadedStore) }.isSuccess
@@ -112,8 +119,32 @@ class ItemsRepository
         runCatching { cacheMetadataDao.clearAll() }
       }
 
-      return ApiResource.Success(loadedStore?.toDomain())
+      return LoadResult.Saved(loadedStore?.toDomain())
     }
+
+    /**
+     * The server answers 404, 409 and 422 only when it has no load under the submitted key, so these
+     * settle a submission. Any other status can hide an earlier or a just committed load: the load
+     * endpoint also turns unexpected errors into 400.
+     */
+    private fun failedLoad(e: HttpException): LoadResult =
+      when (e.code()) {
+        HttpURLConnection.HTTP_CONFLICT -> readConflict(e)?.let { LoadResult.Conflict(it) } ?: LoadResult.Rejected
+        HttpURLConnection.HTTP_NOT_FOUND, HTTP_STATUS_UNPROCESSABLE_ENTITY -> LoadResult.Rejected
+        else -> LoadResult.Unknown
+      }
+
+    private fun readConflict(e: HttpException): LoadConflict? =
+      runCatching {
+        json
+          .decodeFromString<LoadConflictResponseDto>(
+            e
+              .response()
+              ?.errorBody()
+              ?.string()
+              .orEmpty(),
+          ).toDomain()
+      }.getOrNull()
 
     private suspend fun cacheStoreDetails(storeDetails: StoreDetailsDataDto) {
       storeDetailsDao.insertStoreDetails(storeDetails.toEntity())

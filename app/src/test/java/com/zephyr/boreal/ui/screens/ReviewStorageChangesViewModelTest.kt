@@ -2,8 +2,8 @@ package com.zephyr.boreal.ui.screens
 
 import com.zephyr.boreal.api.dto.request.ExpirationChangeDto
 import com.zephyr.boreal.api.dto.request.SaveSelectedItemsRequestDto
-import com.zephyr.boreal.data.repository.ApiResource
 import com.zephyr.boreal.data.repository.ItemsRepository
+import com.zephyr.boreal.data.repository.LoadResult
 import com.zephyr.boreal.domain.model.StorageListItem
 import com.zephyr.boreal.domain.model.StoreDetails
 import com.zephyr.boreal.network.ConnectivityObserver
@@ -13,6 +13,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -78,8 +79,10 @@ class ReviewStorageChangesViewModelTest {
   fun setUp() {
     Dispatchers.setMain(testDispatcher)
     whenever(storageSessionStore.storageListItems).thenReturn(storageListItemsFlow)
+    whenever(storageSessionStore.idempotencyKey).thenReturn(MutableStateFlow(null))
     whenever(storageSessionStore.primaryStoreDetails).thenReturn(primaryStoreDetailsFlow)
     whenever(connectivityObserver.isInternetReachable).thenReturn(isInternetReachableFlow)
+    runBlocking { whenever(storageSessionStore.beginSubmission()).thenReturn("key") }
   }
 
   @AfterEach
@@ -167,14 +170,14 @@ class ReviewStorageChangesViewModelTest {
     runTest {
       storageListItemsFlow.value =
         listOf(item(1, 11, "A", originalQuantity = 5.0, quantityChange = 3))
-      whenever(itemsRepository.saveSelectedItems(org.mockito.kotlin.any())).thenReturn(ApiResource.Success(null))
+      whenever(itemsRepository.saveSelectedItems(org.mockito.kotlin.any())).thenReturn(LoadResult.Saved(null))
 
       val viewModel = createViewModel()
       val uiStateJob = backgroundScope.launch { viewModel.uiState.collect() }
       advanceUntilIdle()
 
       var onSavedCalled = false
-      viewModel.confirmSend { onSavedCalled = true }
+      viewModel.confirmSend(onSaved = { onSavedCalled = true }, onConflict = {})
       advanceUntilIdle()
 
       val captor = argumentCaptor<SaveSelectedItemsRequestDto>()
@@ -201,7 +204,7 @@ class ReviewStorageChangesViewModelTest {
       advanceUntilIdle()
 
       var onSavedCalled = false
-      viewModel.confirmSend { onSavedCalled = true }
+      viewModel.confirmSend(onSaved = { onSavedCalled = true }, onConflict = {})
       advanceUntilIdle()
 
       verifyNoInteractions(itemsRepository)
@@ -214,14 +217,14 @@ class ReviewStorageChangesViewModelTest {
   fun `confirmSend surfaces an error and does not navigate when the save fails`() =
     runTest {
       storageListItemsFlow.value = listOf(item(1, 11, "A", quantityChange = 1))
-      whenever(itemsRepository.saveSelectedItems(org.mockito.kotlin.any())).thenReturn(ApiResource.Error("offline"))
+      whenever(itemsRepository.saveSelectedItems(org.mockito.kotlin.any())).thenReturn(LoadResult.Rejected)
 
       val viewModel = createViewModel()
       val uiStateJob = backgroundScope.launch { viewModel.uiState.collect() }
       advanceUntilIdle()
 
       var onSavedCalled = false
-      viewModel.confirmSend { onSavedCalled = true }
+      viewModel.confirmSend(onSaved = { onSavedCalled = true }, onConflict = {})
       advanceUntilIdle()
 
       assertFalse(onSavedCalled)

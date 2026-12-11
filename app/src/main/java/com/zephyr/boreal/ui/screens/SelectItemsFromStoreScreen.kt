@@ -52,6 +52,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zephyr.boreal.R
+import com.zephyr.boreal.domain.model.LoadConflictNotice
+import com.zephyr.boreal.domain.model.LoadStoreRole
 import com.zephyr.boreal.domain.model.StorageListItem
 import com.zephyr.boreal.ui.components.BarcodeScanner
 import com.zephyr.boreal.ui.components.BorealAlert
@@ -59,6 +61,7 @@ import com.zephyr.boreal.ui.components.BorealButton
 import com.zephyr.boreal.ui.components.BorealSearchField
 import com.zephyr.boreal.ui.components.BorealTopAppBar
 import com.zephyr.boreal.ui.components.ButtonVariant
+import com.zephyr.boreal.ui.components.ErrorCard
 import com.zephyr.boreal.ui.components.LoadingIndicator
 import com.zephyr.boreal.ui.theme.BorealColors
 import kotlinx.coroutines.delay
@@ -258,6 +261,9 @@ fun SelectItemsFromStoreScreenContent(
         }
 
         LazyColumn(modifier = Modifier.weight(1f)) {
+          if (uiState.conflicts.isNotEmpty()) {
+            item(key = "conflicts") { LoadConflictCard(uiState.conflicts) }
+          }
           items(
             items = uiState.displayItems,
             key = { it.expirationId },
@@ -273,6 +279,30 @@ fun SelectItemsFromStoreScreenContent(
       }
     }
   }
+}
+
+@Composable
+private fun LoadConflictCard(conflicts: List<LoadConflictNotice>) {
+  val lines =
+    conflicts.map {
+      val storeName =
+        when (it.store) {
+          LoadStoreRole.PRIMARY -> R.string.load_conflict_primary_store
+          LoadStoreRole.DRIVER -> R.string.load_conflict_driver_store
+        }
+      stringResource(
+        R.string.load_conflict_line,
+        it.name,
+        it.expiresAt,
+        stringResource(storeName),
+        it.available,
+        it.requested,
+      )
+    }
+  ErrorCard(
+    message = (listOf(stringResource(R.string.load_conflict_title)) + lines).joinToString("\n"),
+    modifier = Modifier.padding(horizontal = 16.dp),
+  )
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -302,7 +332,7 @@ private fun StorageListItemRow(
       shownText = "-"
       return
     }
-    val resolved = resolveQuantityChange(rawText, item.originalQuantity)
+    val resolved = resolveQuantityChange(rawText, item.originalQuantity, item.primaryStoreQuantity)
     shownText = resolved?.toString() ?: ""
     onQuantityChanged(resolved)
   }

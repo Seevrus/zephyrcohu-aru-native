@@ -1,5 +1,6 @@
 package com.zephyr.boreal.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -38,13 +39,22 @@ import com.zephyr.boreal.ui.theme.BorealColors
 fun ReviewStorageChangesScreen(
   viewModel: ReviewStorageChangesViewModel,
   onSaved: () -> Unit,
+  onConflict: () -> Unit,
+  onNavigateHome: () -> Unit,
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+  // Item selection must not be reachable while the counts are sent or their outcome is unknown
+  BackHandler(enabled = uiState.isSaving || uiState.isOutcomeUnknown) {
+    if (!uiState.isSaving) {
+      onNavigateHome()
+    }
+  }
 
   ReviewStorageChangesScreenContent(
     uiState = uiState,
     onForward = viewModel::requestConfirm,
-    onConfirm = { viewModel.confirmSend(onSaved) },
+    onConfirm = { viewModel.confirmSend(onSaved, onConflict) },
     onCancelConfirm = viewModel::dismissConfirm,
   )
 }
@@ -150,6 +160,9 @@ private fun ReviewStorageChangesBanners(uiState: ReviewStorageChangesUiState) {
   }
   if (uiState.isError) {
     ErrorCard(message = stringResource(R.string.review_storage_changes_save_error))
+  }
+  if (uiState.isOutcomeUnknown) {
+    ErrorCard(message = stringResource(R.string.review_storage_changes_outcome_unknown))
   }
 }
 

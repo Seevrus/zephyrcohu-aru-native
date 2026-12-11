@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -47,7 +48,7 @@ class LoadStoreCacheTest {
   private lateinit var itemsRepository: ItemsRepository
   private lateinit var storesRepository: StoresRepository
 
-  private val request = SaveSelectedItemsRequestDto(SaveSelectedItemsRequestDataDto(emptyList()))
+  private val request = SaveSelectedItemsRequestDto(SaveSelectedItemsRequestDataDto(emptyList(), "key"))
 
   @BeforeEach
   fun setUp() {
@@ -64,6 +65,7 @@ class LoadStoreCacheTest {
         cacheMetadataDao,
         connectivityObserver,
         userSessionStore,
+        Json,
       )
     storesRepository =
       StoresRepository(
@@ -102,21 +104,21 @@ class LoadStoreCacheTest {
       val loadResult = itemsRepository.saveSelectedItems(request)
       val result = storesRepository.getStoreDetails(STORE_ID)
 
-      assertTrue(loadResult is ApiResource.Success)
+      assertTrue(loadResult is LoadResult.Saved)
       assertEquals(10.0, result.quantity())
     }
 
   @Test
-  fun `a rejected load is an error and leaves the cache untouched`() =
+  fun `a failed load leaves the cache untouched`() =
     runTest {
       whenever(storeApiService.getStoreDetails(STORE_ID)).thenReturn(response(quantity = 3.0))
-      whenever(itemApiService.saveSelectedItems(any())).thenThrow(RuntimeException("422"))
+      whenever(itemApiService.saveSelectedItems(any())).thenThrow(RuntimeException("timeout"))
       storesRepository.getStoreDetails(STORE_ID)
 
       val loadResult = itemsRepository.saveSelectedItems(request)
       val result = storesRepository.getStoreDetails(STORE_ID)
 
-      assertTrue(loadResult is ApiResource.Error)
+      assertEquals(LoadResult.Unknown, loadResult)
       assertEquals(3.0, result.quantity())
       verify(storeApiService, times(1)).getStoreDetails(STORE_ID)
     }

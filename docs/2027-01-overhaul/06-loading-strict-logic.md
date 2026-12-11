@@ -88,3 +88,28 @@ Tasks 01 and 04.
 `ReviewStorageChangesViewModel.kt`, `store/…/StorageSessionStore`,
 `data/repository/ItemsRepository.kt`; [design-stock-transactions.md](design-stock-transactions.md)
 §3.2, §4.
+
+## Status
+
+✅ Done (2026-12-11). 526 unit tests, `ktlintCheck` and `detekt` pass; the instrumented tests compile
+but were not run. Tried on a device by the user, with the BE fix `b272203` (`storage/lock_to_user` had
+lost `company` in Task 04).
+
+**Built**
+- `domain/utils/LoadRules.kt`: `loadChangeRange(own, primary)` and `visibleStorageItems(items)`.
+  `resolveQuantityChange` now takes both quantities.
+- `ItemsRepository.saveSelectedItems` returns `LoadResult`: `Saved`, `Conflict`, `Rejected` or
+  `Unknown`. The 409 DTO is `LoadConflictResponseDto`.
+- `StorageSessionStore`: `idempotencyKey` and `conflicts`, with `beginSubmission()` (written to disk
+  before the send), `rejectSubmission()` and `applyConflict()`. A present key means "frozen":
+  `updateQuantityChange` does nothing.
+- While frozen the Loading tile opens Review, and Back there goes home. Back is ignored while sending.
+- The conflict card is the first item of the item selection list, until the next send.
+
+**Deviation (approved with the plan):** 400, 401 and 403 also count as an unknown outcome, not only
+network errors, timeouts and 5xx. `StorageController::load` turns unexpected errors into 400, even
+after the commit. Only 404, 409 and 422 unfreeze, because the server answers them only when it has no
+load under the key. A load stuck as unknown is freed by unlocking the store on the server.
+
+**For Task 07:** build the tiles from `displayItems`, which already applies the visibility rule, and
+keep the conflict card.

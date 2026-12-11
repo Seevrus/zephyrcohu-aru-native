@@ -191,6 +191,14 @@ fun BorealNavHost(navController: androidx.navigation.NavHostController) {
             popUpTo("main") { inclusive = false }
           }
         },
+        onConflict = {
+          navController.navigate("select_items_from_store") {
+            popUpTo("main") { inclusive = false }
+          }
+        },
+        onNavigateHome = {
+          navController.popBackStack("main", inclusive = false)
+        },
       )
     }
     composable("storage_summary") {
@@ -286,6 +294,9 @@ private fun MainRoute(navController: androidx.navigation.NavHostController) {
     },
     onNavigateToStorageSummary = {
       navController.navigate("storage_summary")
+    },
+    onNavigateToReviewStorageChanges = {
+      navController.navigate("review_storage_changes")
     },
   )
 }

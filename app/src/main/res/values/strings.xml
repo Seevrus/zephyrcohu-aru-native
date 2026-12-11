@@ -185,6 +185,11 @@
     <string name="review_storage_changes_offline_notice">Az alkalmazás jelenleg internetkapcsolat nélkül működik.</string>
     <string name="review_storage_changes_no_primary_store">Az alkalmazás nem találja a főkraktárat. Ezt az üzenetet egyértelműen nem szabadna látnia, kérem azonnal lépjen kapcsolatba az alkalmazás fejlesztőjével!</string>
     <string name="review_storage_changes_save_error">A rakodás mentése sikertelen.</string>
+    <string name="review_storage_changes_outcome_unknown">Nem tudni, hogy a szerver mentette-e a rakodást. A mennyiségek addig nem módosíthatók, amíg a küldés nem sikerül. Kérem, küldje el újra!</string>
+    <string name="load_conflict_title">A rakodás nem menthető, mert az alábbi tételek negatívba mennének:</string>
+    <string name="load_conflict_line">%1$s (%2$s), %3$s: elérhető %4$d, kért %5$d</string>
+    <string name="load_conflict_primary_store">főraktár</string>
+    <string name="load_conflict_driver_store">saját raktár</string>
     <string name="review_storage_changes_confirm_title">Rakodás véglegesítése</string>
     <string name="review_storage_changes_confirm_message">A készülék szinkronizálja az adatokat a szerverrel és zárja a rakodási folyamatot.</string>
     <string name="review_storage_changes_confirm_button">Folytatás</string>

@@ -5,8 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.zephyr.boreal.api.dto.request.ExpirationChangeDto
 import com.zephyr.boreal.api.dto.request.SaveSelectedItemsRequestDataDto
 import com.zephyr.boreal.api.dto.request.SaveSelectedItemsRequestDto
-import com.zephyr.boreal.data.repository.ApiResource
 import com.zephyr.boreal.data.repository.ItemsRepository
+import com.zephyr.boreal.data.repository.LoadResult
 import com.zephyr.boreal.domain.model.StorageListItem
 import com.zephyr.boreal.domain.model.StoreDetails
 import com.zephyr.boreal.network.ConnectivityObserver
@@ -31,9 +31,10 @@ data class ReviewStorageChangesUiState(
   val isError: Boolean = false,
   val showConfirmAlert: Boolean = false,
   val reallyUnexpectedBlocker: Boolean = false,
+  val isOutcomeUnknown: Boolean = false,
 ) {
   val canConfirm: Boolean
-    get() = isInternetReachable && !reallyUnexpectedBlocker
+    get() = isInternetReachable && !reallyUnexpectedBlocker && !isSaving
 }
 
 @HiltViewModel
@@ -52,6 +53,7 @@ class ReviewStorageChangesViewModel
       val items: List<StorageListItem>?,
       val primaryStoreDetails: StoreDetails?,
       val isInternetReachable: Boolean,
+      val isSubmissionPending: Boolean,
     )
 
     private data class LocalInputs(
@@ -65,8 +67,9 @@ class ReviewStorageChangesViewModel
         storageSessionStore.storageListItems,
         storageSessionStore.primaryStoreDetails,
         connectivityObserver.isInternetReachable,
-      ) { items, primaryStoreDetails, isInternetReachable ->
-        SessionInputs(items, primaryStoreDetails, isInternetReachable)
+        storageSessionStore.idempotencyKey,
+      ) { items, primaryStoreDetails, isInternetReachable, idempotencyKey ->
+        SessionInputs(items, primaryStoreDetails, isInternetReachable, idempotencyKey != null)
       }
 
     private val localInputsFlow =
@@ -97,6 +100,7 @@ class ReviewStorageChangesViewModel
           isError = local.isError,
           showConfirmAlert = local.showConfirmAlert,
           reallyUnexpectedBlocker = session.primaryStoreDetails == null,
+          isOutcomeUnknown = session.isSubmissionPending && !local.isSaving,
         )
       }.stateIn(
         scope = viewModelScope,
@@ -114,7 +118,10 @@ class ReviewStorageChangesViewModel
       showConfirmAlertFlow.value = false
     }
 
-    fun confirmSend(onSaved: () -> Unit) {
+    fun confirmSend(
+      onSaved: () -> Unit,
+      onConflict: () -> Unit,
+    ) {
       viewModelScope.launch {
         showConfirmAlertFlow.value = false
         isErrorFlow.value = false
@@ -123,28 +130,37 @@ class ReviewStorageChangesViewModel
         val changedItems = uiState.value.changedItems
         val result =
           if (changedItems.isEmpty()) {
-            ApiResource.Success(null)
+            LoadResult.Saved(null)
           } else {
+            val idempotencyKey = storageSessionStore.beginSubmission()
             itemsRepository.saveSelectedItems(
               SaveSelectedItemsRequestDto(
                 SaveSelectedItemsRequestDataDto(
-                  changedItems.map { it.toExpirationChangeDto() },
+                  changes = changedItems.map { it.toExpirationChangeDto() },
+                  idempotencyKey = idempotencyKey,
                 ),
               ),
             )
           }
 
         when (result) {
-          is ApiResource.Success -> {
+          is LoadResult.Saved -> {
             storageSessionStore.setIsStorageSavedToApi(true)
             isSavingFlow.value = false
             onSaved()
           }
-          is ApiResource.Error -> {
+          is LoadResult.Conflict -> {
+            storageSessionStore.applyConflict(result.conflict)
+            isSavingFlow.value = false
+            onConflict()
+          }
+          LoadResult.Rejected -> {
+            storageSessionStore.rejectSubmission()
             isSavingFlow.value = false
             isErrorFlow.value = true
           }
-          is ApiResource.Loading -> Unit
+          // The key stays, which keeps the counts frozen
+          LoadResult.Unknown -> isSavingFlow.value = false
         }
       }
     }

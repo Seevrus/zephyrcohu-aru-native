@@ -6,8 +6,11 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.zephyr.boreal.data.local.converters.PersistenceJson
+import com.zephyr.boreal.domain.model.LoadConflict
+import com.zephyr.boreal.domain.model.LoadConflictNotice
 import com.zephyr.boreal.domain.model.StorageListItem
 import com.zephyr.boreal.domain.model.StoreDetails
+import com.zephyr.boreal.domain.utils.loadChangeRange
 import com.zephyr.boreal.store.core.ApplicationScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +23,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.encodeToString
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -64,6 +68,14 @@ class StorageSessionStore
     private val _isStorageSavedToApi = MutableStateFlow(false)
     val isStorageSavedToApi: StateFlow<Boolean> = _isStorageSavedToApi.asStateFlow()
 
+    // Set while a load has been sent and no answer settles it: the counts are frozen meanwhile.
+    private val _idempotencyKey = MutableStateFlow<String?>(null)
+    val idempotencyKey: StateFlow<String?> = _idempotencyKey.asStateFlow()
+
+    // The lines of the last rejected load, shown until the next send
+    private val _conflicts = MutableStateFlow<List<LoadConflictNotice>>(emptyList())
+    val conflicts: StateFlow<List<LoadConflictNotice>> = _conflicts.asStateFlow()
+
     /**
      * Single source of pending draft writes, collapsing a burst of mutations into one debounced
      * write. See [com.zephyr.boreal.store.receipts.ReceiptsStore] for the identical pattern.
@@ -78,6 +90,8 @@ class StorageSessionStore
         _selectedStoreCurrentState.value = decoded.selectedStoreCurrentState
         _storageListItems.value = decoded.storageListItems
         _isStorageSavedToApi.value = decoded.isStorageSavedToApi
+        _idempotencyKey.value = decoded.idempotencyKey
+        _conflicts.value = decoded.conflicts
       }
       scope.launch {
         draftSnapshot
@@ -100,15 +114,19 @@ class StorageSessionStore
       }
     }
 
+    private fun currentDraft() =
+      DraftStorageFlowState(
+        primaryStoreDetails = _primaryStoreDetails.value,
+        selectedStoreInitialState = _selectedStoreInitialState.value,
+        selectedStoreCurrentState = _selectedStoreCurrentState.value,
+        storageListItems = _storageListItems.value,
+        isStorageSavedToApi = _isStorageSavedToApi.value,
+        idempotencyKey = _idempotencyKey.value,
+        conflicts = _conflicts.value,
+      )
+
     private fun scheduleDraftPersist() {
-      draftSnapshot.value =
-        DraftStorageFlowState(
-          primaryStoreDetails = _primaryStoreDetails.value,
-          selectedStoreInitialState = _selectedStoreInitialState.value,
-          selectedStoreCurrentState = _selectedStoreCurrentState.value,
-          storageListItems = _storageListItems.value,
-          isStorageSavedToApi = _isStorageSavedToApi.value,
-        )
+      draftSnapshot.value = currentDraft()
     }
 
     /**
@@ -135,12 +153,16 @@ class StorageSessionStore
 
     /**
      * Updates the quantity change of a single working-list row, matched by item and expiration id.
+     * Ignored while a sent load is unsettled: the server may already have applied those counts.
      */
     fun updateQuantityChange(
       itemId: Int,
       expirationId: Int,
       quantityChange: Int?,
     ) {
+      if (_idempotencyKey.value != null) {
+        return
+      }
       _storageListItems.update { items ->
         items?.map { item ->
           if (item.itemId == itemId && item.expirationId == expirationId) {
@@ -156,7 +178,63 @@ class StorageSessionStore
     /** Set once `storage/load` succeeds, so the flow can resume at Summary after a crash. */
     fun setIsStorageSavedToApi(value: Boolean) {
       _isStorageSavedToApi.value = value
+      if (value) {
+        _idempotencyKey.value = null
+      }
       scheduleDraftPersist()
+    }
+
+    /**
+     * The idempotency key to send the load with: the pending one on a retry, otherwise a new one. It
+     * is on disk when this returns, so a process killed mid-send comes back with the same key.
+     */
+    suspend fun beginSubmission(): String {
+      val key = _idempotencyKey.value ?: UUID.randomUUID().toString()
+      _idempotencyKey.value = key
+      _conflicts.value = emptyList()
+      val draft = currentDraft()
+      // Also replaces a pending debounced write, which could otherwise land with an older draft.
+      draftSnapshot.value = draft
+      dataStore.edit { it[DRAFT_STORAGE_FLOW_STATE] = json.encodeToString(draft) }
+      return key
+    }
+
+    /** The server did not apply the load: the counts can be changed again. */
+    fun rejectSubmission() {
+      _idempotencyKey.value = null
+      scheduleDraftPersist()
+    }
+
+    /**
+     * Takes the stores of a `409` as the new load-start state and fits the pending changes into what
+     * they allow. The changed submission gets a new key.
+     */
+    fun applyConflict(conflict: LoadConflict) {
+      _primaryStoreDetails.value = conflict.primaryStore
+      _selectedStoreInitialState.value = conflict.driverStore
+      _selectedStoreCurrentState.value = conflict.driverStore
+
+      val primaryQuantities = conflict.primaryStore.expirations.associate { it.expirationId to it.quantity }
+      val ownQuantities = conflict.driverStore.expirations.associate { it.expirationId to it.quantity }
+      val items =
+        _storageListItems.value?.map { item ->
+          val own = ownQuantities[item.expirationId]
+          val primary = primaryQuantities[item.expirationId]
+          item.copy(
+            originalQuantity = own,
+            primaryStoreQuantity = primary,
+            quantityChange = item.quantityChange?.coerceIn(loadChangeRange(own, primary))?.takeIf { it != 0 },
+          )
+        }
+      _storageListItems.value = items
+
+      _conflicts.value =
+        conflict.lines.mapNotNull { line ->
+          items?.find { it.expirationId == line.expirationId }?.let {
+            LoadConflictNotice(it.name, it.expiresAt, line.store, line.available, line.requested)
+          }
+        }
+      rejectSubmission()
     }
 
     /**
@@ -170,6 +248,8 @@ class StorageSessionStore
       _selectedStoreCurrentState.value = null
       _storageListItems.value = null
       _isStorageSavedToApi.value = false
+      _idempotencyKey.value = null
+      _conflicts.value = emptyList()
       draftSnapshot.value = null
       dataStore.edit { it.remove(DRAFT_STORAGE_FLOW_STATE) }
     }

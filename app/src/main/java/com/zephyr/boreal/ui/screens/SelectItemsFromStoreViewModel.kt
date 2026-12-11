@@ -6,7 +6,10 @@ import com.zephyr.boreal.data.repository.ApiResource
 import com.zephyr.boreal.data.repository.ItemsRepository
 import com.zephyr.boreal.data.repository.StoresRepository
 import com.zephyr.boreal.data.repository.UserRepository
+import com.zephyr.boreal.domain.model.LoadConflictNotice
 import com.zephyr.boreal.domain.model.StorageListItem
+import com.zephyr.boreal.domain.utils.loadChangeRange
+import com.zephyr.boreal.domain.utils.visibleStorageItems
 import com.zephyr.boreal.store.store.StorageSessionStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,26 +25,19 @@ import kotlin.math.floor
 
 private const val EXPIRES_AT_LENGTH = 6
 
-/**
- * Replicates the RN `quantityHandler` bounds exactly: only a lower bound (returning more stock
- * than the selected store currently holds) is enforced. There is deliberately no upper bound
- * against [originalQuantity]'s counterpart primary-store quantity, since primary-store counts can
- * lag reality.
- */
+/** The typed load change, clamped to [loadChangeRange]; `null` stands for "no change". */
 fun resolveQuantityChange(
   rawText: String,
-  originalQuantity: Double?,
-): Int? {
-  val minimum = -(originalQuantity ?: 0.0).toInt()
-  val trimmed = rawText.trim().replace(',', '.')
-  val floored = trimmed.toDoubleOrNull()?.let { floor(it).toInt() }
-  return when {
-    trimmed.isEmpty() || floored == null || floored == 0 -> null
-    floored == -1 && minimum == 0 -> null
-    floored <= minimum -> minimum
-    else -> floored
-  }
-}
+  ownQuantity: Double?,
+  primaryQuantity: Double?,
+): Int? =
+  rawText
+    .trim()
+    .replace(',', '.')
+    .toDoubleOrNull()
+    ?.let { floor(it).toInt() }
+    ?.coerceIn(loadChangeRange(ownQuantity, primaryQuantity))
+    ?.takeIf { it != 0 }
 
 data class SelectItemsFromStoreUiState(
   val items: List<StorageListItem> = emptyList(),
@@ -50,10 +46,11 @@ data class SelectItemsFromStoreUiState(
   val isLoading: Boolean = true,
   val isAbandoning: Boolean = false,
   val showAbandonConfirm: Boolean = false,
+  val conflicts: List<LoadConflictNotice> = emptyList(),
 ) {
   val displayItems: List<StorageListItem>
     get() =
-      items
+      visibleStorageItems(items)
         .filter { item ->
           searchQuery.isBlank() ||
             item.name.contains(searchQuery, ignoreCase = true) ||
@@ -123,12 +120,12 @@ class SelectItemsFromStoreViewModel
 
     val uiState: StateFlow<SelectItemsFromStoreUiState> =
       combine(
-        storageSessionStore.storageListItems,
+        storageSessionStore.storageListItems.combine(storageSessionStore.conflicts, ::Pair),
         searchQueryFlow,
         expandedExpirationIdsFlow,
         isAbandoningFlow,
         showAbandonConfirmFlow,
-      ) { items, search, expandedIds, isAbandoning, showConfirm ->
+      ) { (items, conflicts), search, expandedIds, isAbandoning, showConfirm ->
         SelectItemsFromStoreUiState(
           items = items ?: emptyList(),
           searchQuery = search,
@@ -136,6 +133,7 @@ class SelectItemsFromStoreViewModel
           isLoading = items == null,
           isAbandoning = isAbandoning,
           showAbandonConfirm = showConfirm,
+          conflicts = conflicts,
         )
       }.stateIn(
         scope = viewModelScope,

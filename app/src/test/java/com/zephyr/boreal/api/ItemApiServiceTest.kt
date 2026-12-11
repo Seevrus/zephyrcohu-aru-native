@@ -7,6 +7,7 @@ import com.zephyr.boreal.api.dto.request.SellSelectedItemsRequestDataDto
 import com.zephyr.boreal.api.dto.request.SellSelectedItemsRequestDto
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
@@ -138,7 +139,8 @@ class ItemApiServiceTest : BaseApiTest() {
       val request =
         SaveSelectedItemsRequestDto(
           SaveSelectedItemsRequestDataDto(
-            listOf(ExpirationChangeDto(1, 10.0, 5.0, 15.0)),
+            changes = listOf(ExpirationChangeDto(1, 10.0, 5.0, 15.0)),
+            idempotencyKey = "6f1b1b0e-0000-4000-8000-000000000001",
           ),
         )
       val response = service.saveSelectedItems(request)
@@ -146,6 +148,9 @@ class ItemApiServiceTest : BaseApiTest() {
       val recordedRequest = mockWebServer.takeRequest()
       assertEquals("POST", recordedRequest.method)
       assertEquals("/storage/load", recordedRequest.path)
+      assertTrue(
+        recordedRequest.body.readUtf8().contains("\"idempotencyKey\":\"6f1b1b0e-0000-4000-8000-000000000001\""),
+      )
       assertEquals(
         15.0,
         response.data.expirations

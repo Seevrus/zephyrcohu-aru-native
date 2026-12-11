@@ -77,6 +77,7 @@ class MainViewModelTest {
   private val currentUserFlow = MutableStateFlow<ApiResource<User>>(ApiResource.Loading())
   private val receiptsFlow = MutableStateFlow<List<Receipt>>(emptyList())
   private val isStorageSavedToApiFlow = MutableStateFlow(false)
+  private val storageIdempotencyKeyFlow = MutableStateFlow<String?>(null)
   private val storageListItemsFlow = MutableStateFlow<List<com.zephyr.boreal.domain.model.StorageListItem>?>(null)
   private val isPendingResetAfterPrintFlow = MutableStateFlow(false)
   private val selectedStoreCurrentStateFlow = MutableStateFlow<StoreDetails?>(null)
@@ -115,6 +116,7 @@ class MainViewModelTest {
     whenever(receiptsStore.receipts).thenReturn(receiptsFlow)
     whenever(storageSessionStore.isStorageSavedToApi).thenReturn(isStorageSavedToApiFlow)
     whenever(storageSessionStore.storageListItems).thenReturn(storageListItemsFlow)
+    whenever(storageSessionStore.idempotencyKey).thenReturn(storageIdempotencyKeyFlow)
     whenever(userSessionStore.isPendingResetAfterPrint).thenReturn(isPendingResetAfterPrintFlow)
     whenever(storeSessionStore.selectedStoreCurrentState).thenReturn(selectedStoreCurrentStateFlow)
     whenever(itemsRepository.getItems()).thenReturn(itemsFlow)
@@ -641,6 +643,33 @@ class MainViewModelTest {
       runCurrent()
 
       assertTrue(events.contains(MainScreenEvent.NavigateToSelectItemsFromStore))
+      job.cancel()
+      uiStateJob.cancel()
+    }
+
+  @Test
+  fun `Clicking Storage tile resumes at review while a sent load is unsettled`() =
+    runTest {
+      userStoreStateFlow.value = StoreUserState(storedToken = StoredToken("token", false, "2099"))
+      currentUserFlow.value = ApiResource.Success(mockUser.copy(state = DomainUserState.LOADING))
+      printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = "00:11:22:33:44:55")
+      storageListItemsFlow.value = emptyList()
+      storageIdempotencyKeyFlow.value = "key"
+
+      val viewModel = createViewModel()
+      val uiStateJob = backgroundScope.launch { viewModel.uiState.collect() }
+      val events = mutableListOf<MainScreenEvent>()
+      val job = launch { viewModel.events.collect { events.add(it) } }
+      advanceTimeBy(MainViewModel.FONT_WARMUP_DELAY_MS + 100)
+      runCurrent()
+
+      val storageTile =
+        viewModel.uiState.value.tiles
+          .find { it.id == MainTileId.STORAGE }!!
+      viewModel.onTileClick(storageTile)
+      runCurrent()
+
+      assertEquals(listOf<MainScreenEvent>(MainScreenEvent.NavigateToReviewStorageChanges), events)
       job.cancel()
       uiStateJob.cancel()
     }

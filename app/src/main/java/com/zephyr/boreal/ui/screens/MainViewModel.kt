@@ -50,6 +50,8 @@ sealed interface MainScreenEvent {
   data object NavigateToSelectItemsFromStore : MainScreenEvent
 
   data object NavigateToStorageSummary : MainScreenEvent
+
+  data object NavigateToReviewStorageChanges : MainScreenEvent
 }
 
 data class AlertUiState(
@@ -442,6 +444,8 @@ class MainViewModel
             val event =
               when {
                 storageSessionStore.isStorageSavedToApi.value -> MainScreenEvent.NavigateToStorageSummary
+                // The counts of an unsettled send are frozen, so only the review screen is open
+                storageSessionStore.idempotencyKey.value != null -> MainScreenEvent.NavigateToReviewStorageChanges
                 storageSessionStore.storageListItems.value != null -> MainScreenEvent.NavigateToSelectItemsFromStore
                 else -> MainScreenEvent.NavigateToSelectStore
               }
