@@ -8,6 +8,7 @@ import com.zephyr.boreal.domain.model.OtherItem
 import com.zephyr.boreal.domain.model.ReceiptOtherItem
 import com.zephyr.boreal.domain.model.TempSelection
 import com.zephyr.boreal.domain.utils.AmountCalculator
+import com.zephyr.boreal.domain.utils.sortedInHungarian
 import com.zephyr.boreal.store.receipts.ReceiptsStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -71,7 +72,7 @@ class SelectOtherItemsViewModel
     ): List<OtherItem> =
       allItems
         .filter { it.name.contains(searchQuery, ignoreCase = true) }
-        .sortedBy { it.name }
+        .sortedInHungarian { it.name }
 
     private fun computeTotals(
       allItems: List<OtherItem>,

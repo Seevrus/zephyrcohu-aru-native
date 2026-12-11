@@ -257,7 +257,7 @@ class StartErrandViewModelTest {
     whenever(mockUser.id).thenReturn(42)
 
     val store1 = mock<Store>()
-    whenever(store1.name).thenReturn("Store B")
+    whenever(store1.name).thenReturn("Zugló")
     whenever(store1.type).thenReturn(StoreType.SECONDARY)
     whenever(store1.state).thenReturn(UserState.IDLE)
     val owner1 = mock<StoreUser>()
@@ -265,7 +265,7 @@ class StartErrandViewModelTest {
     whenever(store1.owner).thenReturn(owner1)
 
     val store2 = mock<Store>()
-    whenever(store2.name).thenReturn("Store A")
+    whenever(store2.name).thenReturn("Óbuda")
     whenever(store2.type).thenReturn(StoreType.SECONDARY)
     whenever(store2.state).thenReturn(UserState.IDLE)
     whenever(store2.owner).thenReturn(null)
@@ -302,11 +302,11 @@ class StartErrandViewModelTest {
   @Test
   fun `uiState displayPartnerLists should sort alphabetically`() {
     val list1 = mock<PartnerList>()
-    whenever(list1.name).thenReturn("List Z")
+    whenever(list1.name).thenReturn("Zala")
     val list2 = mock<PartnerList>()
-    whenever(list2.name).thenReturn("List M")
+    whenever(list2.name).thenReturn("Őrség")
     val list3 = mock<PartnerList>()
-    whenever(list3.name).thenReturn("List A")
+    whenever(list3.name).thenReturn("Alföld")
 
     val state = StartErrandUiState(partnerLists = listOf(list1, list2, list3))
     val sorted = state.displayPartnerLists

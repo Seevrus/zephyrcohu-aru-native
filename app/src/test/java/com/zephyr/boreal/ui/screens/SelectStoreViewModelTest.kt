@@ -154,8 +154,8 @@ class SelectStoreViewModelTest {
   fun `displayStores filters by type, state, ownership and canLoadAnyStore`() {
     val mockUser = mockUser(id = 42)
 
-    val ownedStore = mockStore(id = 1, name = "Store B", ownerId = 42)
-    val unownedStore = mockStore(id = 2, name = "Store A", ownerId = null)
+    val ownedStore = mockStore(id = 1, name = "Zugló", ownerId = 42)
+    val unownedStore = mockStore(id = 2, name = "Óbuda", ownerId = null)
     val primaryStore = mockStore(id = 3, type = StoreType.PRIMARY, ownerId = null)
     val onRoundStore = mockStore(id = 4, state = UserState.ON_ROUND, ownerId = null)
     val otherUsersStore = mockStore(id = 5, ownerId = 99)

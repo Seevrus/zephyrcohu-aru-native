@@ -107,13 +107,14 @@ class SelectOtherItemsViewModelTest {
             buildOtherItem(id = 1, name = "Zebra"),
             buildOtherItem(id = 2, name = "Apple"),
             buildOtherItem(id = 3, name = "Mango"),
+            buildOtherItem(id = 4, name = "Árpa"),
           ),
         )
       val vm = createViewModel()
       runCurrent()
 
       assertEquals(
-        listOf("Apple", "Mango", "Zebra"),
+        listOf("Apple", "Árpa", "Mango", "Zebra"),
         vm.uiState.value.items
           .map { it.name },
       )

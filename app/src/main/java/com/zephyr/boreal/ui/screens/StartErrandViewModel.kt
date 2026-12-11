@@ -14,6 +14,7 @@ import com.zephyr.boreal.domain.model.Store
 import com.zephyr.boreal.domain.model.StoreType
 import com.zephyr.boreal.domain.model.User
 import com.zephyr.boreal.domain.model.UserState
+import com.zephyr.boreal.domain.utils.sortedInHungarian
 import com.zephyr.boreal.network.ConnectivityObserver
 import com.zephyr.boreal.store.receipts.ReceiptsStore
 import com.zephyr.boreal.store.store.StoreSessionStore
@@ -53,10 +54,10 @@ data class StartErrandUiState(
           (store.owner == null || store.owner.id == currentUser?.id) &&
             store.type != StoreType.PRIMARY &&
             store.state == UserState.IDLE
-        }.sortedBy { it.name }
+        }.sortedInHungarian { it.name }
 
   val displayPartnerLists: List<PartnerList>
-    get() = partnerLists.sortedBy { it.name }
+    get() = partnerLists.sortedInHungarian { it.name }
 
   val formattedDate: String
     get() = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(selectedDate)

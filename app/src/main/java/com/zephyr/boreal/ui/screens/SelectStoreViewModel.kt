@@ -10,6 +10,7 @@ import com.zephyr.boreal.domain.model.StoreType
 import com.zephyr.boreal.domain.model.User
 import com.zephyr.boreal.domain.model.UserState
 import com.zephyr.boreal.domain.model.canLoadAnyStore
+import com.zephyr.boreal.domain.utils.sortedInHungarian
 import com.zephyr.boreal.network.ConnectivityObserver
 import com.zephyr.boreal.store.store.StorageSessionStore
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -38,7 +39,7 @@ data class SelectStoreUiState(
           store.type != StoreType.PRIMARY &&
             store.state == UserState.IDLE &&
             (currentUser?.canLoadAnyStore == true || store.owner == null || store.owner.id == currentUser?.id)
-        }.sortedBy { it.name }
+        }.sortedInHungarian { it.name }
 
   val canSubmit: Boolean
     get() = selectedStoreId != null && !isSubmitting
