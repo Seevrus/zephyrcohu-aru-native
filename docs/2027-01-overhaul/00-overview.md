@@ -48,7 +48,7 @@ The task files are authoritative where the two disagree (they carry the later de
 | 04 | Strict, transactional loading endpoints | BE | 21 | 03 | ✅ |
 | 05 | Transactional receipts, storno, round lifecycle | BE | (21/24/25) | 03 | ✅ |
 | 06 | Strict loading logic (clamp, 409, idempotency, visibility) | App | 21 | 01, 04 | ✅ |
-| 07 | Loading item selection as article tiles | App | 21 | 06 | ⬜ |
+| 07 | Loading item selection as article tiles | App | 21 | 06 | ✅ |
 | 08 | Device activation | BE | 20 | — | ⬜ |
 | 09 | Device unlock, sessions, step-up; retire app passwords | BE | 20 | 08 | ⬜ |
 | 10 | Device key, activation & PIN/pattern setup | App | 20 | 08, 09 | ⬜ |

@@ -56,3 +56,23 @@ Task 06.
 ## References
 `ui/screens/SelectItemsFromStoreScreen.kt`, `SelectItemsScreen.kt` (tile pattern),
 `domain/model/StorageListItem.kt`.
+
+## Status
+
+✅ Done (2026-12-11). 530 unit tests, `ktlintCheck` and `detekt` pass. The instrumented tests of both
+item selection screens pass on an emulator (the other instrumented tests were not run). Not tried
+with a real scanned barcode.
+
+**Built**
+- `StorageArticle` and `SelectItemsFromStoreUiState.articles` (replaces `displayItems`). A search
+  match on any expiration shows the whole article.
+- Barcodes match as when selling: the query is part of article barcode + expiration barcode.
+  `onBarcodeScanned` also expands the found tiles.
+- Shared `ui/components/ExpandableItemTile` (used by both item selection screens) and `StepperRow`
+  (the −/field/+ of `QuantityStepper` and of the signed loading stepper).
+- A missing own quantity now counts as zero for the `Warning` colour.
+- Added on request: names sort in Hungarian order (`domain/utils/HungarianOrder.kt`) on both item
+  selection screens and the loading review.
+
+**Screenshots** (sample data):
+[tiles](screenshots/07-loading-tiles.png), [expanded](screenshots/07-loading-tile-expanded.png).

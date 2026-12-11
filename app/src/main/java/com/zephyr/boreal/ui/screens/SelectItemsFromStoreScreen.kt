@@ -1,13 +1,7 @@
 package com.zephyr.boreal.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,10 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -32,11 +23,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -47,7 +36,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -62,11 +50,10 @@ import com.zephyr.boreal.ui.components.BorealSearchField
 import com.zephyr.boreal.ui.components.BorealTopAppBar
 import com.zephyr.boreal.ui.components.ButtonVariant
 import com.zephyr.boreal.ui.components.ErrorCard
+import com.zephyr.boreal.ui.components.ExpandableItemTile
 import com.zephyr.boreal.ui.components.LoadingIndicator
+import com.zephyr.boreal.ui.components.StepperRow
 import com.zephyr.boreal.ui.theme.BorealColors
-import kotlinx.coroutines.delay
-
-private const val ANIMATION_DURATION_MS = 300
 
 @Suppress("LongMethod")
 @Composable
@@ -146,7 +133,7 @@ fun SelectItemsFromStoreScreen(
               text = stringResource(R.string.scanner_accept_and_back),
               variant = ButtonVariant.WARNING,
               onClick = {
-                viewModel.onSearchQueryChanged(scannedBarcode!!)
+                viewModel.onBarcodeScanned(scannedBarcode!!)
                 isScanning = false
               },
             )
@@ -265,14 +252,14 @@ fun SelectItemsFromStoreScreenContent(
             item(key = "conflicts") { LoadConflictCard(uiState.conflicts) }
           }
           items(
-            items = uiState.displayItems,
-            key = { it.expirationId },
-          ) { item ->
-            StorageListItemRow(
-              item = item,
-              isExpanded = uiState.expandedExpirationIds.contains(item.expirationId),
-              onToggleExpanded = { onToggleExpanded(item.expirationId) },
-              onQuantityChanged = { qty -> onQuantityChanged(item.itemId, item.expirationId, qty) },
+            items = uiState.articles,
+            key = { it.itemId },
+          ) { article ->
+            StorageArticleTile(
+              article = article,
+              isExpanded = article.itemId in uiState.expandedItemIds,
+              onToggleExpanded = { onToggleExpanded(article.itemId) },
+              onQuantityChanged = { expirationId, qty -> onQuantityChanged(article.itemId, expirationId, qty) },
             )
           }
         }
@@ -305,24 +292,98 @@ private fun LoadConflictCard(conflicts: List<LoadConflictNotice>) {
   )
 }
 
-@OptIn(ExperimentalFoundationApi::class)
-@Suppress("LongMethod", "MagicNumber", "CyclomaticComplexMethod")
-@Composable
-private fun StorageListItemRow(
-  item: StorageListItem,
-  isExpanded: Boolean,
-  onToggleExpanded: () -> Unit,
-  onQuantityChanged: (Int?) -> Unit,
-) {
-  val bringIntoViewRequester = remember { BringIntoViewRequester() }
-
-  LaunchedEffect(isExpanded) {
-    if (isExpanded) {
-      delay(ANIMATION_DURATION_MS.toLong() / 2)
-      bringIntoViewRequester.bringIntoView()
-    }
+private fun storageColor(
+  isChanged: Boolean,
+  hasOwnStock: Boolean,
+): Color =
+  when {
+    isChanged -> BorealColors.Blue400
+    hasOwnStock -> BorealColors.Neutral
+    else -> BorealColors.Warning
   }
 
+private fun StorageListItem.hasOwnStock(): Boolean = (originalQuantity ?: 0.0) != 0.0
+
+@Composable
+private fun StorageArticleTile(
+  article: StorageArticle,
+  isExpanded: Boolean,
+  onToggleExpanded: () -> Unit,
+  onQuantityChanged: (expirationId: Int, quantityChange: Int?) -> Unit,
+) {
+  ExpandableItemTile(
+    isExpanded = isExpanded,
+    headerColor = storageColor(article.netChange != null, article.expirations.any { it.hasOwnStock() }),
+    onToggleExpanded = onToggleExpanded,
+    header = { StorageArticleHeader(article) },
+  ) {
+    article.expirations.forEach { item ->
+      key(item.expirationId) {
+        StorageExpirationRow(
+          item = item,
+          onQuantityChanged = { onQuantityChanged(item.expirationId, it) },
+        )
+      }
+    }
+  }
+}
+
+@Composable
+private fun StorageArticleHeader(article: StorageArticle) {
+  Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Text(
+      text = article.name,
+      style = MaterialTheme.typography.titleLarge,
+      color = BorealColors.White,
+      fontWeight = FontWeight.Bold,
+      modifier = Modifier.weight(1f),
+    )
+    article.netChange?.let {
+      Text(
+        text = if (it > 0) "+$it" else "$it",
+        style = MaterialTheme.typography.titleMedium,
+        color = BorealColors.Neutral,
+        fontWeight = FontWeight.Bold,
+        modifier =
+          Modifier
+            .padding(start = 8.dp)
+            .background(BorealColors.White, RoundedCornerShape(8.dp))
+            .padding(horizontal = 10.dp, vertical = 2.dp),
+      )
+    }
+  }
+  Text(
+    text = article.articleNumber,
+    color = BorealColors.White,
+    style = MaterialTheme.typography.bodyMedium,
+  )
+  StorageQuantityLine(
+    label = stringResource(R.string.select_items_from_store_own_stock_label),
+    value = article.ownQuantity.toString(),
+  )
+}
+
+@Composable
+private fun StorageQuantityLine(
+  label: String,
+  value: String,
+) {
+  Row(modifier = Modifier.fillMaxWidth()) {
+    Text(
+      text = label,
+      color = BorealColors.White,
+      style = MaterialTheme.typography.bodyMedium,
+      modifier = Modifier.weight(1f),
+    )
+    Text(text = value, color = BorealColors.White, style = MaterialTheme.typography.bodyMedium)
+  }
+}
+
+@Composable
+private fun StorageExpirationRow(
+  item: StorageListItem,
+  onQuantityChanged: (Int?) -> Unit,
+) {
   var shownText by remember(item.itemId, item.expirationId) {
     mutableStateOf(item.quantityChange?.toString() ?: "")
   }
@@ -337,153 +398,52 @@ private fun StorageListItemRow(
     onQuantityChanged(resolved)
   }
 
-  val rowColor =
-    when {
-      item.quantityChange != null -> BorealColors.Blue400
-      item.originalQuantity == 0.0 -> BorealColors.Warning
-      else -> BorealColors.Neutral
-    }
-
   Column(
     modifier =
       Modifier
-        .bringIntoViewRequester(bringIntoViewRequester)
         .fillMaxWidth()
-        .padding(horizontal = 16.dp, vertical = 4.dp)
-        .clip(RoundedCornerShape(8.dp))
-        .background(BorealColors.Neutral),
+        .padding(vertical = 4.dp)
+        .background(
+          storageColor(item.quantityChange != null, item.hasOwnStock()),
+          RoundedCornerShape(8.dp),
+        ).padding(12.dp),
   ) {
-    Column(
-      modifier =
-        Modifier
-          .fillMaxWidth()
-          .background(rowColor)
-          .clickable(onClick = onToggleExpanded)
-          .padding(16.dp),
-    ) {
-      Row(modifier = Modifier.fillMaxWidth()) {
-        Text(
-          text = item.name,
-          style = MaterialTheme.typography.titleLarge,
-          color = BorealColors.White,
-          fontWeight = FontWeight.Bold,
-          modifier = Modifier.weight(1f),
-        )
-        Text(
-          text = item.expiresAt,
-          style = MaterialTheme.typography.titleLarge,
-          color = BorealColors.White,
-          fontWeight = FontWeight.Bold,
-        )
-      }
-      Row(modifier = Modifier.fillMaxWidth()) {
-        Text(
-          text = stringResource(R.string.select_items_from_store_own_stock_label),
-          color = BorealColors.White,
-          style = MaterialTheme.typography.bodyMedium,
-          modifier = Modifier.weight(1f),
-        )
-        Text(
-          text = (item.originalQuantity ?: 0.0).toInt().toString(),
-          color = BorealColors.White,
-          style = MaterialTheme.typography.bodyMedium,
-        )
-      }
+    Text(
+      text = item.expiresAt,
+      color = BorealColors.White,
+      style = MaterialTheme.typography.titleMedium,
+      fontWeight = FontWeight.Bold,
+    )
+    val barcodes = listOf(item.itemBarcode, item.expirationBarcode).filter { it.isNotBlank() }
+    if (barcodes.isNotEmpty()) {
+      Text(
+        text = "${stringResource(R.string.select_items_barcode)}:",
+        color = BorealColors.White,
+        fontWeight = FontWeight.Bold,
+      )
+      barcodes.forEach { Text(text = it, color = BorealColors.White) }
     }
-
-    AnimatedVisibility(
-      visible = isExpanded,
-      enter = expandVertically(animationSpec = tween(ANIMATION_DURATION_MS)),
-      exit = shrinkVertically(animationSpec = tween(ANIMATION_DURATION_MS)),
-    ) {
-      Column(
-        modifier =
-          Modifier
-            .fillMaxWidth()
-            .padding(16.dp),
-      ) {
-        if (item.itemBarcode.isNotBlank() || item.expirationBarcode.isNotBlank()) {
-          Text(
-            text = "${stringResource(R.string.select_items_barcode)}:",
-            color = BorealColors.White,
-            fontWeight = FontWeight.Bold,
-          )
-          if (item.itemBarcode.isNotBlank()) {
-            Text(text = item.itemBarcode, color = BorealColors.White)
-          }
-          if (item.expirationBarcode.isNotBlank()) {
-            Text(text = item.expirationBarcode, color = BorealColors.White)
-          }
-          Spacer(modifier = Modifier.height(8.dp))
-        }
-
-        Row(modifier = Modifier.fillMaxWidth()) {
-          Text(
-            text = stringResource(R.string.select_items_from_store_primary_stock_label),
-            color = BorealColors.White,
-            modifier = Modifier.weight(1f),
-          )
-          Text(
-            text = item.primaryStoreQuantity?.toInt()?.toString() ?: "-",
-            color = BorealColors.White,
-          )
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-          text = stringResource(R.string.select_items_from_store_load_label),
-          color = BorealColors.White,
-          style = MaterialTheme.typography.bodyMedium,
-          fontWeight = FontWeight.Bold,
-          textAlign = TextAlign.Center,
-          modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
-        )
-
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.Center,
-          modifier = Modifier.fillMaxWidth(),
-        ) {
-          IconButton(onClick = { commit(((item.quantityChange ?: 0) - 1).toString()) }) {
-            Icon(
-              painter = painterResource(id = R.drawable.remove_circle),
-              contentDescription = stringResource(R.string.select_items_decrease),
-              tint = Color.White,
-              modifier = Modifier.size(40.dp),
-            )
-          }
-
-          Spacer(modifier = Modifier.width(16.dp))
-
-          TextField(
-            value = shownText,
-            onValueChange = { commit(it) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.width(140.dp),
-            colors =
-              TextFieldDefaults.colors(
-                focusedContainerColor = BorealColors.Input,
-                unfocusedContainerColor = BorealColors.Input,
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White,
-              ),
-            textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center),
-            singleLine = true,
-          )
-
-          Spacer(modifier = Modifier.width(16.dp))
-
-          IconButton(onClick = { commit(((item.quantityChange ?: 0) + 1).toString()) }) {
-            Icon(
-              painter = painterResource(id = R.drawable.add_circle),
-              contentDescription = stringResource(R.string.select_items_increase),
-              tint = Color.White,
-              modifier = Modifier.size(40.dp),
-            )
-          }
-        }
-      }
-    }
+    StorageQuantityLine(
+      label = stringResource(R.string.select_items_from_store_own_stock_label),
+      value = (item.originalQuantity ?: 0.0).toInt().toString(),
+    )
+    StorageQuantityLine(
+      label = stringResource(R.string.select_items_from_store_primary_stock_label),
+      value = item.primaryStoreQuantity?.toInt()?.toString() ?: "-",
+    )
+    Text(
+      text = stringResource(R.string.select_items_from_store_load_label),
+      color = BorealColors.White,
+      style = MaterialTheme.typography.bodyMedium,
+      fontWeight = FontWeight.Bold,
+      textAlign = TextAlign.Center,
+      modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
+    )
+    StepperRow(
+      text = shownText,
+      onTextChange = ::commit,
+      onDecrease = { commit(((item.quantityChange ?: 0) - 1).toString()) },
+      onIncrease = { commit(((item.quantityChange ?: 0) + 1).toString()) },
+    )
   }
 }

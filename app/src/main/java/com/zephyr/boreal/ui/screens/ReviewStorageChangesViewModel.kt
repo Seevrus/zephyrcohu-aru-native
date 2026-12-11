@@ -9,6 +9,7 @@ import com.zephyr.boreal.data.repository.ItemsRepository
 import com.zephyr.boreal.data.repository.LoadResult
 import com.zephyr.boreal.domain.model.StorageListItem
 import com.zephyr.boreal.domain.model.StoreDetails
+import com.zephyr.boreal.domain.utils.sortedInHungarian
 import com.zephyr.boreal.network.ConnectivityObserver
 import com.zephyr.boreal.store.store.StorageSessionStore
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -83,7 +84,7 @@ class ReviewStorageChangesViewModel
           session.items
             .orEmpty()
             .filter { it.quantityChange != null }
-            .sortedBy { it.name }
+            .sortedInHungarian { it.name }
         var up = 0
         var down = 0
         changedItems.forEach { item ->

@@ -12,6 +12,7 @@ import com.zephyr.boreal.domain.model.DraftReceiptItem
 import com.zephyr.boreal.domain.model.OrderItem
 import com.zephyr.boreal.domain.model.UserState
 import com.zephyr.boreal.domain.utils.AmountCalculator
+import com.zephyr.boreal.domain.utils.sortedInHungarian
 import com.zephyr.boreal.store.receipts.ReceiptsStore
 import com.zephyr.boreal.store.store.StoreSessionStore
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -196,7 +197,7 @@ class SelectItemsViewModel
               val nameMatches = it.name.contains(search, ignoreCase = true)
               val barcodeMatches = barcode.isBlank() || it.barcodes.any { bc -> bc.contains(barcode) }
               nameMatches && barcodeMatches
-            }.sortedBy { it.name }
+            }.sortedInHungarian { it.name }
 
         var netTotal = 0.0
         var grossTotal = 0.0

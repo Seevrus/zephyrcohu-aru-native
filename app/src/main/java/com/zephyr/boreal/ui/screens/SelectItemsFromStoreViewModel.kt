@@ -9,6 +9,7 @@ import com.zephyr.boreal.data.repository.UserRepository
 import com.zephyr.boreal.domain.model.LoadConflictNotice
 import com.zephyr.boreal.domain.model.StorageListItem
 import com.zephyr.boreal.domain.utils.loadChangeRange
+import com.zephyr.boreal.domain.utils.sortedInHungarian
 import com.zephyr.boreal.domain.utils.visibleStorageItems
 import com.zephyr.boreal.store.store.StorageSessionStore
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -39,25 +40,57 @@ fun resolveQuantityChange(
     ?.coerceIn(loadChangeRange(ownQuantity, primaryQuantity))
     ?.takeIf { it != 0 }
 
+/** One tile of the item selection: an article with its expiration rows. */
+data class StorageArticle(
+  val itemId: Int,
+  val name: String,
+  val articleNumber: String,
+  val expirations: List<StorageListItem>,
+) {
+  /** Quantity in the driver's store at load start. */
+  val ownQuantity: Int
+    get() = expirations.sumOf { (it.originalQuantity ?: 0.0).toInt() }
+
+  /** `null` while no expiration has a pending change. */
+  val netChange: Int?
+    get() = expirations.mapNotNull { it.quantityChange }.takeIf { it.isNotEmpty() }?.sum()
+}
+
+/** Name or expiration prefix, or a part of the joined article and expiration barcode, as when selling. */
+private fun StorageListItem.matches(query: String): Boolean =
+  query.isBlank() ||
+    name.contains(query, ignoreCase = true) ||
+    expiresAt.startsWith(query) ||
+    (itemBarcode + expirationBarcode).contains(query)
+
+private fun articlesMatching(
+  items: List<StorageListItem>,
+  query: String,
+): List<StorageArticle> =
+  visibleStorageItems(items)
+    .groupBy { it.itemId }
+    .values
+    .filter { rows -> rows.any { it.matches(query) } }
+    .map { rows ->
+      StorageArticle(
+        itemId = rows.first().itemId,
+        name = rows.first().name,
+        articleNumber = rows.first().articleNumber,
+        expirations = rows.sortedBy { it.expiresAt },
+      )
+    }.sortedInHungarian { it.name }
+
 data class SelectItemsFromStoreUiState(
   val items: List<StorageListItem> = emptyList(),
   val searchQuery: String = "",
-  val expandedExpirationIds: Set<Int> = emptySet(),
   val isLoading: Boolean = true,
   val isAbandoning: Boolean = false,
   val showAbandonConfirm: Boolean = false,
   val conflicts: List<LoadConflictNotice> = emptyList(),
+  val expandedItemIds: Set<Int> = emptySet(),
 ) {
-  val displayItems: List<StorageListItem>
-    get() =
-      visibleStorageItems(items)
-        .filter { item ->
-          searchQuery.isBlank() ||
-            item.name.contains(searchQuery, ignoreCase = true) ||
-            item.expiresAt.startsWith(searchQuery) ||
-            item.itemBarcode.startsWith(searchQuery) ||
-            item.expirationBarcode.startsWith(searchQuery)
-        }.sortedBy { it.name }
+  val articles: List<StorageArticle>
+    get() = articlesMatching(items, searchQuery)
 
   val isAnyItemChanged: Boolean
     get() = items.any { it.quantityChange != null }
@@ -73,7 +106,7 @@ class SelectItemsFromStoreViewModel
     private val userRepository: UserRepository,
   ) : ViewModel() {
     private val searchQueryFlow = MutableStateFlow("")
-    private val expandedExpirationIdsFlow = MutableStateFlow<Set<Int>>(emptySet())
+    private val expandedItemIdsFlow = MutableStateFlow<Set<Int>>(emptySet())
     private val isAbandoningFlow = MutableStateFlow(false)
     private val showAbandonConfirmFlow = MutableStateFlow(false)
 
@@ -122,14 +155,14 @@ class SelectItemsFromStoreViewModel
       combine(
         storageSessionStore.storageListItems.combine(storageSessionStore.conflicts, ::Pair),
         searchQueryFlow,
-        expandedExpirationIdsFlow,
+        expandedItemIdsFlow,
         isAbandoningFlow,
         showAbandonConfirmFlow,
       ) { (items, conflicts), search, expandedIds, isAbandoning, showConfirm ->
         SelectItemsFromStoreUiState(
           items = items ?: emptyList(),
           searchQuery = search,
-          expandedExpirationIds = expandedIds,
+          expandedItemIds = expandedIds,
           isLoading = items == null,
           isAbandoning = isAbandoning,
           showAbandonConfirm = showConfirm,
@@ -145,9 +178,16 @@ class SelectItemsFromStoreViewModel
       searchQueryFlow.value = query
     }
 
-    fun onToggleExpanded(expirationId: Int) {
-      expandedExpirationIdsFlow.update { current ->
-        if (current.contains(expirationId)) current - expirationId else current + expirationId
+    /** Searches for the scanned code and opens the tiles it finds. */
+    fun onBarcodeScanned(barcode: String) {
+      searchQueryFlow.value = barcode
+      val found = articlesMatching(storageSessionStore.storageListItems.value.orEmpty(), barcode)
+      expandedItemIdsFlow.update { current -> current + found.map { it.itemId } }
+    }
+
+    fun onToggleExpanded(itemId: Int) {
+      expandedItemIdsFlow.update { current ->
+        if (current.contains(itemId)) current - itemId else current + itemId
       }
     }
 

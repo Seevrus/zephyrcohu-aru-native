@@ -80,53 +80,71 @@ fun QuantityStepper(
       fontWeight = FontWeight.Bold,
       modifier = Modifier.padding(bottom = 4.dp),
     )
-    Row(
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.Center,
-      modifier = Modifier.fillMaxWidth(),
-    ) {
-      IconButton(onClick = handleDecrease) {
-        Icon(
-          painter = painterResource(id = R.drawable.remove_circle),
-          contentDescription = stringResource(R.string.select_items_decrease),
-          tint = Color.White,
-          modifier = Modifier.size(40.dp),
-        )
-      }
+    StepperRow(
+      text =
+        if (quantity != null) {
+          (if (quantity % 1 == 0.0) quantity.toInt().toString() else quantity.toString())
+        } else {
+          ""
+        },
+      onTextChange = handleTextChange,
+      onDecrease = handleDecrease,
+      onIncrease = handleIncrease,
+    )
+  }
+}
 
-      Spacer(modifier = Modifier.width(16.dp))
-
-      TextField(
-        value =
-          if (quantity != null) {
-            (if (quantity % 1 == 0.0) quantity.toInt().toString() else quantity.toString())
-          } else {
-            ""
-          },
-        onValueChange = handleTextChange,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        modifier = Modifier.width(140.dp),
-        colors =
-          TextFieldDefaults.colors(
-            focusedContainerColor = BorealColors.Input,
-            unfocusedContainerColor = BorealColors.Input,
-            focusedTextColor = Color.White,
-            unfocusedTextColor = Color.White,
-          ),
-        textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center),
-        singleLine = true,
+/** The −, number field and + of a quantity stepper. What may be entered is up to the caller. */
+@Suppress("MagicNumber")
+@Composable
+fun StepperRow(
+  text: String,
+  onTextChange: (String) -> Unit,
+  onDecrease: () -> Unit,
+  onIncrease: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  Row(
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.Center,
+    modifier = modifier.fillMaxWidth(),
+  ) {
+    IconButton(onClick = onDecrease) {
+      Icon(
+        painter = painterResource(id = R.drawable.remove_circle),
+        contentDescription = stringResource(R.string.select_items_decrease),
+        tint = Color.White,
+        modifier = Modifier.size(40.dp),
       )
+    }
 
-      Spacer(modifier = Modifier.width(16.dp))
+    Spacer(modifier = Modifier.width(16.dp))
 
-      IconButton(onClick = handleIncrease) {
-        Icon(
-          painter = painterResource(id = R.drawable.add_circle),
-          contentDescription = stringResource(R.string.select_items_increase),
-          tint = Color.White,
-          modifier = Modifier.size(40.dp),
-        )
-      }
+    TextField(
+      value = text,
+      onValueChange = onTextChange,
+      keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+      modifier = Modifier.width(140.dp),
+      colors =
+        TextFieldDefaults.colors(
+          focusedContainerColor = BorealColors.Input,
+          unfocusedContainerColor = BorealColors.Input,
+          focusedTextColor = Color.White,
+          unfocusedTextColor = Color.White,
+        ),
+      textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center),
+      singleLine = true,
+    )
+
+    Spacer(modifier = Modifier.width(16.dp))
+
+    IconButton(onClick = onIncrease) {
+      Icon(
+        painter = painterResource(id = R.drawable.add_circle),
+        contentDescription = stringResource(R.string.select_items_increase),
+        tint = Color.White,
+        modifier = Modifier.size(40.dp),
+      )
     }
   }
 }

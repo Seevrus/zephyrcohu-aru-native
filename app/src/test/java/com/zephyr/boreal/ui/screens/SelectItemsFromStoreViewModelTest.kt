@@ -178,33 +178,99 @@ class SelectItemsFromStoreViewModelTest {
       verify(storageSessionStore, never()).setStorageListItems(any())
     }
 
+  private fun row(
+    itemId: Int,
+    expirationId: Int,
+    name: String,
+    expiresAt: String = "202701",
+    own: Double? = 1.0,
+    change: Int? = null,
+  ) = StorageListItem(
+    itemId = itemId,
+    expirationId = expirationId,
+    articleNumber = "ART$itemId",
+    name = name,
+    expiresAt = expiresAt,
+    itemBarcode = "ITEMBC$itemId",
+    expirationBarcode = "EXPBC$expirationId",
+    unitName = "db",
+    primaryStoreQuantity = null,
+    originalQuantity = own,
+    quantityChange = change,
+  )
+
+  private fun articlesOf(
+    items: List<StorageListItem>,
+    query: String = "",
+  ) = SelectItemsFromStoreUiState(items = items, searchQuery = query).articles
+
   @Test
-  fun `displayItems filters by name, expiresAt, item barcode and expiration barcode`() {
+  fun `rows are grouped into articles sorted by name, with expirations by date`() {
     val items =
       listOf(
-        StorageListItem(1, 11, "A1", "Alpha", "260101", "ITEMBC1", "EXPBC1", "db", 1.0, null),
-        StorageListItem(2, 12, "A2", "Beta", "260202", "ITEMBC2", "EXPBC2", "db", 1.0, null),
-        StorageListItem(3, 13, "A3", "Gamma", "260303", "ITEMBC3", "EXPBC3", "db", 1.0, null),
+        row(itemId = 2, expirationId = 22, name = "Beta", expiresAt = "202703"),
+        row(itemId = 1, expirationId = 11, name = "Alpha"),
+        row(itemId = 2, expirationId = 21, name = "Beta", expiresAt = "202702"),
       )
 
-    assertEquals(
-      listOf("Alpha"),
-      SelectItemsFromStoreUiState(items = items, searchQuery = "alp").displayItems.map { it.name },
-    )
-    assertEquals(
-      listOf("Beta"),
-      SelectItemsFromStoreUiState(items = items, searchQuery = "2602").displayItems.map { it.name },
-    )
-    assertEquals(
-      listOf("Gamma"),
-      SelectItemsFromStoreUiState(items = items, searchQuery = "ITEMBC3").displayItems.map { it.name },
-    )
-    assertEquals(
-      listOf("Alpha"),
-      SelectItemsFromStoreUiState(items = items, searchQuery = "EXPBC1").displayItems.map { it.name },
-    )
-    assertEquals(3, SelectItemsFromStoreUiState(items = items, searchQuery = "").displayItems.size)
+    val articles = articlesOf(items)
+
+    assertEquals(listOf("Alpha", "Beta"), articles.map { it.name })
+    assertEquals("ART2", articles.last().articleNumber)
+    assertEquals(listOf(21, 22), articles.last().expirations.map { it.expirationId })
   }
+
+  @Test
+  fun `an article sums its own stock and its pending changes`() {
+    fun article(vararg changes: Int?) =
+      articlesOf(
+        changes.mapIndexed { index, change ->
+          row(itemId = 1, expirationId = index, name = "Alpha", own = 4.0, change = change)
+        },
+      ).single()
+
+    assertEquals(8, article(null, null).ownQuantity)
+    assertNull(article(null, null).netChange)
+    assertEquals(3, article(5, -2).netChange)
+    assertEquals(0, article(2, -2).netChange)
+  }
+
+  @Test
+  fun `a match on any expiration shows the whole article`() {
+    val items =
+      listOf(
+        row(itemId = 1, expirationId = 11, name = "Alpha", expiresAt = "202601"),
+        row(itemId = 1, expirationId = 12, name = "Alpha", expiresAt = "202602"),
+        row(itemId = 2, expirationId = 21, name = "Beta", expiresAt = "202603"),
+      )
+
+    fun found(query: String) = articlesOf(items, query).map { it.name to it.expirations.size }
+
+    assertEquals(listOf("Alpha" to 2), found("alp"))
+    assertEquals(listOf("Alpha" to 2), found("202602"))
+    assertEquals(listOf("Beta" to 1), found("ITEMBC2"))
+    assertEquals(listOf("Alpha" to 2), found("EXPBC12"))
+    // The joined code, as matched when selling
+    assertEquals(listOf("Alpha" to 2), found("ITEMBC1EXPBC12"))
+    assertEquals(emptyList<Pair<String, Int>>(), found("ITEMBC1EXPBC21"))
+  }
+
+  @Test
+  fun `a scanned code fills the search and expands the matching article`() =
+    runTest {
+      storageListItemsFlow.value =
+        listOf(row(itemId = 1, expirationId = 11, name = "Alpha"), row(itemId = 2, expirationId = 21, name = "Beta"))
+      val viewModel = createViewModel()
+      val job = backgroundScope.launch { viewModel.uiState.collect() }
+      advanceUntilIdle()
+
+      viewModel.onBarcodeScanned("ITEMBC2EXPBC21")
+      advanceUntilIdle()
+
+      assertEquals("ITEMBC2EXPBC21", viewModel.uiState.value.searchQuery)
+      assertEquals(setOf(2), viewModel.uiState.value.expandedItemIds)
+      job.cancel()
+    }
 
   @Test
   fun `isAnyItemChanged is true once any row has a quantityChange`() {

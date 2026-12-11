@@ -1,12 +1,7 @@
 package com.zephyr.boreal.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,9 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -30,7 +22,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,13 +43,11 @@ import com.zephyr.boreal.R
 import com.zephyr.boreal.ui.components.BarcodeScanner
 import com.zephyr.boreal.ui.components.BorealAlert
 import com.zephyr.boreal.ui.components.BorealTopAppBar
+import com.zephyr.boreal.ui.components.ExpandableItemTile
 import com.zephyr.boreal.ui.components.QuantityStepper
 import com.zephyr.boreal.ui.theme.BorealColors
-import kotlinx.coroutines.delay
 import java.text.NumberFormat
 import java.util.Locale
-
-private const val ANIMATION_DURATION_MS = 300
 
 internal fun selectItemsHeaderColor(
   inReceipt: Boolean,
@@ -321,8 +310,7 @@ private fun SelectItemsSearchHeader(
   }
 }
 
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Suppress("LongMethod", "MagicNumber")
+@Suppress("MagicNumber")
 @Composable
 private fun ItemAccordion(
   item: SellItem,
@@ -335,70 +323,36 @@ private fun ItemAccordion(
   onUpsertSelectedItem: (Int, Double?) -> Unit,
   onUpsertOrderItem: (Double?) -> Unit,
 ) {
-  val bringIntoViewRequester = remember { BringIntoViewRequester() }
-
-  LaunchedEffect(isExpanded) {
-    if (isExpanded) {
-      delay(ANIMATION_DURATION_MS.toLong() / 2)
-      bringIntoViewRequester.bringIntoView()
-    }
-  }
-
-  Column(
-    modifier =
-      Modifier
-        .bringIntoViewRequester(bringIntoViewRequester)
-        .fillMaxWidth()
-        .padding(horizontal = 16.dp, vertical = 4.dp)
-        .clip(RoundedCornerShape(8.dp))
-        .background(BorealColors.Neutral),
-  ) {
-    Row(
-      modifier =
-        Modifier
-          .fillMaxWidth()
-          .background(headerColor)
-          .clickable(onClick = onToggleExpanded)
-          .padding(16.dp),
-    ) {
+  ExpandableItemTile(
+    isExpanded = isExpanded,
+    headerColor = headerColor,
+    onToggleExpanded = onToggleExpanded,
+    header = {
       Text(
         text = item.name,
         style = MaterialTheme.typography.titleLarge,
         color = BorealColors.White,
         fontWeight = FontWeight.Bold,
       )
+    },
+  ) {
+    item.expirations.forEach { exp ->
+      val currentQty = selectedQuantities[exp.expirationId]
+      QuantityStepper(
+        label = "${exp.expiresAt.take(6)} (${exp.quantity.toInt()})",
+        quantity = currentQty,
+        maxQuantity = exp.quantity,
+        onQuantityChange = { onUpsertSelectedItem(exp.expirationId, it) },
+      )
     }
 
-    AnimatedVisibility(
-      visible = isExpanded,
-      enter = expandVertically(animationSpec = tween(ANIMATION_DURATION_MS)),
-      exit = shrinkVertically(animationSpec = tween(ANIMATION_DURATION_MS)),
-    ) {
-      Column(
-        modifier =
-          Modifier
-            .fillMaxWidth()
-            .padding(8.dp),
-      ) {
-        item.expirations.forEach { exp ->
-          val currentQty = selectedQuantities[exp.expirationId]
-          QuantityStepper(
-            label = "${exp.expiresAt.take(6)} (${exp.quantity.toInt()})",
-            quantity = currentQty,
-            maxQuantity = exp.quantity,
-            onQuantityChange = { onUpsertSelectedItem(exp.expirationId, it) },
-          )
-        }
-
-        if (showOrderRow) {
-          QuantityStepper(
-            label = stringResource(R.string.select_items_order_row),
-            quantity = orderQuantity,
-            maxQuantity = null,
-            onQuantityChange = { onUpsertOrderItem(it) },
-          )
-        }
-      }
+    if (showOrderRow) {
+      QuantityStepper(
+        label = stringResource(R.string.select_items_order_row),
+        quantity = orderQuantity,
+        maxQuantity = null,
+        onQuantityChange = { onUpsertOrderItem(it) },
+      )
     }
   }
 }
