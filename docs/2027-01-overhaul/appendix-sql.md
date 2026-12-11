@@ -1,6 +1,7 @@
 # Appendix: one-off SQL
 
-Statements that are run by hand, once per database (local and production).
+Statements that are run by hand, once per database. A local database filled by `db:seed` needs
+none of them: the seeder writes the same rows.
 
 ## Opening balances of the stock ledger (Task 03)
 
