@@ -35,7 +35,6 @@ class ItemsRepositoryTest {
     val stateFlow =
       MutableStateFlow(
         com.zephyr.boreal.store.user.UserState(
-          deviceId = "test-device",
           storedToken =
             com.zephyr.boreal.store.user.StoredToken(
               token = "mock_token",

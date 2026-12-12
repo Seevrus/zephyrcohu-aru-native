@@ -1,0 +1,33 @@
+package com.zephyr.boreal.api
+
+import com.zephyr.boreal.api.dto.request.ActivateDeviceRequestDto
+import com.zephyr.boreal.api.dto.request.ActivationRequestDto
+import com.zephyr.boreal.api.dto.request.SetSecretRequestDto
+import com.zephyr.boreal.api.dto.response.ActivationRequestedDto
+import com.zephyr.boreal.api.dto.response.DataEnvelopeDto
+import com.zephyr.boreal.api.dto.response.LoginResponseDto
+import com.zephyr.boreal.api.dto.response.NonceDto
+import com.zephyr.boreal.api.dto.response.SecretSetDto
+import retrofit2.http.Body
+import retrofit2.http.POST
+
+/** Pairing this phone with its user, and the first secret. */
+interface DeviceAuthApiService {
+  @POST("devices/activation-requests")
+  suspend fun requestActivation(
+    @Body request: ActivationRequestDto,
+  ): DataEnvelopeDto<ActivationRequestedDto>
+
+  @POST("devices/activate")
+  suspend fun activate(
+    @Body request: ActivateDeviceRequestDto,
+  ): DataEnvelopeDto<LoginResponseDto>
+
+  @POST("auth/nonce")
+  suspend fun nonce(): DataEnvelopeDto<NonceDto>
+
+  @POST("auth/secret")
+  suspend fun setSecret(
+    @Body request: SetSecretRequestDto,
+  ): DataEnvelopeDto<SecretSetDto>
+}

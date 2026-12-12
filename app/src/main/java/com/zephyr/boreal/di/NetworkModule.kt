@@ -4,6 +4,7 @@ import android.content.Context
 import com.zephyr.boreal.BuildConfig
 import com.zephyr.boreal.api.AuthApiService
 import com.zephyr.boreal.api.AuthInterceptor
+import com.zephyr.boreal.api.DeviceAuthApiService
 import com.zephyr.boreal.api.ItemApiService
 import com.zephyr.boreal.api.PartnerApiService
 import com.zephyr.boreal.api.ReceiptApiService
@@ -95,6 +96,11 @@ object NetworkModule {
   @Provides
   @Singleton
   fun provideAuthApiService(retrofit: Retrofit): AuthApiService = retrofit.create(AuthApiService::class.java)
+
+  @Provides
+  @Singleton
+  fun provideDeviceAuthApiService(retrofit: Retrofit): DeviceAuthApiService =
+    retrofit.create(DeviceAuthApiService::class.java)
 
   @Provides
   @Singleton

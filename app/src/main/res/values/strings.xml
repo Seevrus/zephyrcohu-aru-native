@@ -62,7 +62,7 @@
     <string name="company_hunland_walnut">Hunland Walnut</string>
     <string name="company_teszt_ceg">TESZT CÉG</string>
 
-    <string name="main_login_prompt">A program használatának megkezdéséhez kérem jelentkezzen be.</string>
+    <string name="main_login_prompt">Az eszköz munkamenete lejárt. A folytatáshoz kérem aktiválja újra az eszközt.</string>
 
     <!-- Print Settings -->
     <string name="print_settings_permission_error">Nincs Bluetooth jogosultság! Kérem engedélyezze az alkalmazás beállításaiban a nyomtatáshoz.</string>
@@ -336,4 +336,49 @@
     <!-- Common Dialog -->
     <string name="dialog_yes">Igen</string>
     <string name="dialog_cancel">Mégsem</string>
+    <!-- Device activation -->
+    <string name="activation_title">Eszköz aktiválása</string>
+    <string name="activation_intro">Az alkalmazás használatához aktiválni kell ezt az eszközt. Adja meg a felhasználónevét és a cégkódot, majd várja meg a jóváhagyást.</string>
+    <string name="activation_requested_user_label">Kért felhasználó</string>
+    <string name="secret_setup_back">Vissza</string>
+    <string name="activation_request_button">Aktiválás kérése</string>
+    <string name="activation_loading">Folyamatban…</string>
+    <string name="activation_waiting_intro">A kérést elküldtük. Mondja meg a jóváhagyónak az alábbi felhasználót és ujjlenyomatot: ha elírta a felhasználónevet, a kérést nem találja, és így együtt kideríthetik. Az ujjlenyomatból ellenőrizheti, hogy a kérés az Ön eszközéről érkezett.</string>
+    <string name="activation_fingerprint_label">Eszköz ujjlenyomata</string>
+    <string name="activation_waiting_code_hint">A jóváhagyás után a kódot e-mailben kapja meg, vagy a jóváhagyó mondja meg Önnek személyesen. A kód nem jár le, ezért az alkalmazást közben bezárhatja.</string>
+    <string name="activation_code_label">Aktiválási kód (8 számjegy)</string>
+    <string name="activation_activate_button">Aktiválás</string>
+    <string name="activation_new_request_button">Új kérés indítása</string>
+    <string name="activation_error_user_code_format">Kérem, adja meg a cégét és a felhasználónevét.</string>
+    <string name="activation_error_invalid_input">A megadott adatokat a rendszer nem fogadta el.</string>
+    <string name="activation_error_throttled">Túl sok próbálkozás. Kérem, várjon egy percet, majd próbálja újra.</string>
+    <string name="activation_error_offline">Nincs internetkapcsolat. Kérem, próbálja újra, ha van kapcsolat.</string>
+    <string name="activation_error_not_approved">A kérést még nem hagyták jóvá. Kérem, forduljon a jóváhagyóhoz.</string>
+    <string name="activation_error_invalid_code">Hibás kód. Még %1$d próbálkozás lehetséges.</string>
+    <string name="activation_error_attempts_exhausted">Túl sok hibás kód miatt a kérés megszűnt. Kérjen új aktiválást.</string>
+    <string name="activation_error_request_dead">A kérés lejárt, elutasították, vagy újabb kérés váltotta fel. Kérjen új aktiválást.</string>
+    <string name="activation_error_fingerprint">Technikai hiba: az eszköz kulcsát a szerver másképp látja. Kérem, próbálja újra, vagy jelezze a fejlesztőknek.</string>
+    <string name="activation_error_unknown">Váratlan hiba lépett fel. Kérem, próbálja újra.</string>
+
+    <!-- First PIN / pattern -->
+    <string name="secret_setup_title">Feloldás beállítása</string>
+    <string name="secret_setup_choose_intro">Az eszköz aktiválva van. Válassza ki, hogyan szeretné feloldani az alkalmazást a későbbiekben.</string>
+    <string name="secret_setup_choose_pin">PIN-kód</string>
+    <string name="secret_setup_choose_pattern">Minta</string>
+    <string name="secret_setup_pin_enter">Adja meg az új PIN-kódot (legalább 6 számjegy).</string>
+    <string name="secret_setup_pin_confirm">Erősítse meg a PIN-kódot.</string>
+    <string name="secret_setup_pattern_enter">Rajzolja meg az új mintát (legalább 5 pont).</string>
+    <string name="secret_setup_pattern_confirm">Rajzolja meg újra ugyanazt a mintát.</string>
+    <string name="secret_setup_next">Tovább</string>
+    <string name="secret_setup_clear">Törlés</string>
+    <string name="secret_setup_saving">Mentés…</string>
+    <string name="secret_setup_mismatch">A két megadás nem egyezik. Kérem, kezdje elölről.</string>
+    <string name="secret_setup_pin_too_short">A PIN-kód legalább 6 számjegyű legyen.</string>
+    <string name="secret_setup_pattern_too_short">A minta legalább 5 pontot tartalmazzon.</string>
+    <string name="secret_setup_already_set">A szerveren már van beállított feloldás ehhez az eszközhöz, amit az alkalmazás nem ismer. Kérem, aktiválja újra az eszközt.</string>
+    <string name="secret_setup_reactivate_button">Új aktiválás</string>
+    <string name="pin_pad_delete">Törlés</string>
+    <string name="pin_pad_digits_entered">%1$d számjegy megadva</string>
+    <string name="pattern_lock_dot">%1$d. pont</string>
+    <string name="pattern_lock_dot_selected">%1$d. pont, kiválasztva</string>
 </resources>

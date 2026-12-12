@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.zephyr.boreal.ui.theme.BorealColors
 import com.zephyr.boreal.ui.theme.BorealFontSizes
@@ -63,6 +64,7 @@ fun BorealButton(
         fontFamily = NunitoSansFamily,
         fontSize = BorealFontSizes.Input,
         fontWeight = FontWeight.Bold,
+        textAlign = TextAlign.Center,
       )
     }
   }

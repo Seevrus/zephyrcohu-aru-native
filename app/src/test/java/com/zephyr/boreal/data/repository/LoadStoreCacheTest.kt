@@ -53,7 +53,7 @@ class LoadStoreCacheTest {
   @BeforeEach
   fun setUp() {
     val token = StoredToken(token = "t", isPasswordExpired = false, expiresAt = "2099-01-01T00:00:00Z")
-    whenever(userSessionStore.userState).thenReturn(MutableStateFlow(UserState(deviceId = "d", storedToken = token)))
+    whenever(userSessionStore.userState).thenReturn(MutableStateFlow(UserState(storedToken = token)))
     whenever(connectivityObserver.isInternetReachable).thenReturn(MutableStateFlow(true))
     itemsRepository =
       ItemsRepository(

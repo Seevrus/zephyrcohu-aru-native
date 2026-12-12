@@ -55,7 +55,6 @@ class UserRepositoryTest {
     val stateFlow =
       MutableStateFlow(
         com.zephyr.boreal.store.user.UserState(
-          deviceId = "test-device",
           storedToken =
             com.zephyr.boreal.store.user.StoredToken(
               token = "mock_token",
@@ -82,19 +81,19 @@ class UserRepositoryTest {
   @Test
   fun `login should update session and save to dao on success`() =
     runTest {
-      whenever(apiService.login(any(), any())).thenReturn(mockLoginResponse)
+      whenever(apiService.login(any())).thenReturn(mockLoginResponse)
 
       val result = repository.login("company", "test", "password")
 
       assertTrue(result is ApiResource.Success)
-      verify(userSessionStore).updateSession(any(), any())
+      verify(userSessionStore).updateSession(any())
       verify(userDao).insertUser(any())
     }
 
   @Test
   fun `login should return error on failure`() =
     runTest {
-      whenever(apiService.login(any(), any())).thenThrow(RuntimeException("Network error"))
+      whenever(apiService.login(any())).thenThrow(RuntimeException("Network error"))
 
       val result = repository.login("company", "test", "password")
 
@@ -123,7 +122,7 @@ class UserRepositoryTest {
 
       assertTrue(result is ApiResource.Success)
       verify(apiService).changePassword(any())
-      verify(userSessionStore).updateSession(any(), any())
+      verify(userSessionStore).updateSession(any())
       verify(userDao).clearUser()
       verify(cacheMetadataDao).clearCacheMetadata("get_current_user")
     }

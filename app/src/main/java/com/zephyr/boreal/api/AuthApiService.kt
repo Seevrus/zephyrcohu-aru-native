@@ -11,7 +11,6 @@ import retrofit2.http.POST
 interface AuthApiService {
   @POST("users/login")
   suspend fun login(
-    @retrofit2.http.Header("X-Device-Id") deviceId: String,
     @Body credentials: LoginRequestDto,
   ): LoginResponseDto
 

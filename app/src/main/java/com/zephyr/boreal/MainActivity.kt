@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions")
+
 package com.zephyr.boreal
 
 import android.net.Uri
@@ -6,9 +8,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -19,8 +25,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.zephyr.boreal.ui.components.LoadingIndicator
+import com.zephyr.boreal.ui.screens.ActivationScreen
 import com.zephyr.boreal.ui.screens.AddPartnerScreen
 import com.zephyr.boreal.ui.screens.AddPartnerViewModel
+import com.zephyr.boreal.ui.screens.AppEntryViewModel
 import com.zephyr.boreal.ui.screens.AppLockedScreen
 import com.zephyr.boreal.ui.screens.ChangePasswordScreen
 import com.zephyr.boreal.ui.screens.DiscountsScreen
@@ -41,6 +50,7 @@ import com.zephyr.boreal.ui.screens.ReviewStorageChangesViewModel
 import com.zephyr.boreal.ui.screens.RoundsListScreen
 import com.zephyr.boreal.ui.screens.SearchPartnerNavScreen
 import com.zephyr.boreal.ui.screens.SearchPartnerNavViewModel
+import com.zephyr.boreal.ui.screens.SecretSetupScreen
 import com.zephyr.boreal.ui.screens.SelectItemsFromStoreScreen
 import com.zephyr.boreal.ui.screens.SelectItemsFromStoreViewModel
 import com.zephyr.boreal.ui.screens.SelectItemsScreen
@@ -81,20 +91,44 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun BorealApp() {
+fun BorealApp(entryViewModel: AppEntryViewModel = hiltViewModel()) {
   Surface(
     modifier = Modifier.fillMaxSize(),
     color = BorealColors.Background,
   ) {
     val navController = rememberNavController()
-    BorealNavHost(navController = navController)
+    val startDestination by entryViewModel.startDestination.collectAsState()
+
+    startDestination?.let {
+      BorealNavHost(navController = navController, startDestination = it)
+    } ?: Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+      LoadingIndicator()
+    }
   }
 }
 
 @Suppress("LongMethod")
 @Composable
-fun BorealNavHost(navController: androidx.navigation.NavHostController) {
-  NavHost(navController = navController, startDestination = "main") {
+fun BorealNavHost(
+  navController: androidx.navigation.NavHostController,
+  startDestination: String = "main",
+) {
+  NavHost(navController = navController, startDestination = startDestination) {
+    composable(
+      "activation?restart={restart}",
+      arguments =
+        listOf(
+          navArgument("restart") {
+            type = NavType.BoolType
+            defaultValue = false
+          },
+        ),
+    ) {
+      ActivationRoute(navController)
+    }
+    composable("secret_setup") {
+      SecretSetupRoute(navController)
+    }
     composable("main") {
       MainRoute(navController)
     }
@@ -271,8 +305,9 @@ private fun MainRoute(navController: androidx.navigation.NavHostController) {
     onNavigateToSettings = {
       navController.navigate("settings")
     },
+    // Until the unlock arrives (Task 11), a session that ended means activating the phone again.
     onNavigateToLogin = {
-      navController.navigate("login")
+      navController.navigate("activation?restart=true")
     },
     onNavigateToChangePassword = {
       navController.navigate("change_password")
@@ -297,6 +332,33 @@ private fun MainRoute(navController: androidx.navigation.NavHostController) {
     },
     onNavigateToReviewStorageChanges = {
       navController.navigate("review_storage_changes")
+    },
+  )
+}
+
+@Composable
+private fun ActivationRoute(navController: androidx.navigation.NavHostController) {
+  ActivationScreen(
+    onActivated = {
+      navController.navigate("secret_setup") {
+        popUpTo(0) { inclusive = true }
+      }
+    },
+  )
+}
+
+@Composable
+private fun SecretSetupRoute(navController: androidx.navigation.NavHostController) {
+  SecretSetupScreen(
+    onDone = {
+      navController.navigate("main") {
+        popUpTo(0) { inclusive = true }
+      }
+    },
+    onRestartActivation = {
+      navController.navigate("activation") {
+        popUpTo(0) { inclusive = true }
+      }
     },
   )
 }
@@ -330,7 +392,7 @@ private fun AppLockedRoute(navController: androidx.navigation.NavHostController)
 private fun SettingsRoute(navController: androidx.navigation.NavHostController) {
   SettingsScreen(
     onNavigateToLogin = {
-      navController.navigate("login")
+      navController.navigate("activation?restart=true")
     },
     onNavigateToPrintSettings = {
       navController.navigate("print_settings")

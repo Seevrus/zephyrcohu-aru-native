@@ -27,11 +27,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.zephyr.boreal.R
 import com.zephyr.boreal.ui.components.BorealButton
-import com.zephyr.boreal.ui.components.BorealDropdown
 import com.zephyr.boreal.ui.components.BorealTextInput
 import com.zephyr.boreal.ui.components.BorealTopAppBar
 import com.zephyr.boreal.ui.components.ButtonVariant
-import com.zephyr.boreal.ui.components.DropdownItem
+import com.zephyr.boreal.ui.components.CompanyDropdown
 import com.zephyr.boreal.ui.components.ErrorCard
 import com.zephyr.boreal.ui.components.InfoCard
 import com.zephyr.boreal.ui.components.LoadingIndicator
@@ -185,14 +184,7 @@ private fun LoginInputFields(
   onUserNameChange: (String) -> Unit,
   onPasswordChange: (String) -> Unit,
 ) {
-  BorealDropdown(
-    label = stringResource(R.string.login_company_label),
-    data =
-      listOf(
-        DropdownItem("002", stringResource(R.string.company_akro_bekes)),
-        DropdownItem("001", stringResource(R.string.company_hunland_walnut)),
-        DropdownItem("003", stringResource(R.string.company_teszt_ceg)),
-      ),
+  CompanyDropdown(
     selectedKey = uiState.companyCode,
     onSelect = onCompanyCodeChange,
     modifier = Modifier.fillMaxWidth(),

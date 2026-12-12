@@ -95,3 +95,20 @@ token. A session that ended (revoked, locked, expired) shows up as a plain 401 o
 App then calls `auth/refresh`, whose `403 device_revoked` / `423 device_locked` / `401` answers
 decide where to route. Offline unlocks go to `auth/unlock-events` (needs a valid token). All token
 expiries are ISO-8601 UTC. See Task 09's Status for the full error table.
+
+## Notes from Task 10 (App)
+
+- The record already holds the secret kind, `localVerifier` and `verifierSalt` (made by `LocalVerifier`
+  over `DeviceKeyManager.hmac`), `lastServerConfirmedAt` and the device fingerprint. Add
+  `failedLocalAttempts` and `pendingOfflineUnlocks` here.
+- Remove the interim route: `MainRoute` and `SettingsRoute` send `onNavigateToLogin` to
+  `activation?restart=true`; unlock replaces that.
+- `AuthInterceptor` ends only the token on a 401 (`clearSession()`); `deactivate()` forgets the
+  activation (revoked device). The start gate is `startDestinationFor` in `AppEntryViewModel`: add the
+  locked state there.
+- The session expiry is ISO-8601 UTC and `StoredToken.isTokenExpired` parses it.
+
+### From manual test round 1 of Task 10
+- `appVersion` on `devices` is frozen at activation. Send `appVersion` (optional field) with
+  `auth/unlock` and `auth/refresh`, and have the BE (`DeviceAuthService`, requests) update
+  `devices.app_version`, so the device list shows the version actually in use.

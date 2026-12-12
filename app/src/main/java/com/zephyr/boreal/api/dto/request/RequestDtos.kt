@@ -116,3 +116,29 @@ data class SellSelectedItemsRequestDto(
 data class SellSelectedItemsRequestDataDto(
   val changes: List<ExpirationChangeDto>,
 )
+
+@Serializable
+data class ActivationRequestDto(
+  val userCode: String,
+  val publicKey: String,
+  val deviceModel: String,
+  val appVersion: String,
+)
+
+@Serializable
+data class ActivateDeviceRequestDto(
+  val requestId: Int,
+  val code: String,
+  // Base64, DER, over "requestId:code"
+  val signature: String,
+)
+
+@Serializable
+data class SetSecretRequestDto(
+  val nonce: String,
+  // Base64, DER, over the nonce
+  val nonceSignature: String,
+  // "pin" or "pattern"
+  val kind: String,
+  val secret: String,
+)

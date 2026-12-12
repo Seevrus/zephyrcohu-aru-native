@@ -26,10 +26,6 @@ class AuthInterceptor
           .header("Content-Type", "application/json")
           .header("Accept", "application/json")
 
-      userState.deviceId?.let {
-        requestBuilder.addHeader("X-Device-Id", it)
-      }
-
       userState.storedToken?.token?.let {
         requestBuilder.addHeader("Authorization", "Bearer $it")
       }
@@ -38,9 +34,9 @@ class AuthInterceptor
 
       if (response.code == java.net.HttpURLConnection.HTTP_UNAUTHORIZED) {
         scope.launch {
+          // Ends the session only: the phone stays activated, and the cached user stays for the
+          // screens that show who the phone belongs to.
           userSessionStore.clearSession()
-          // We intentionally DO NOT clear UserDao here, so the app can show a "Log Back" screen
-          // with the user's name and company already filled in.
         }
       }
 

@@ -54,7 +54,7 @@ abstract class BaseRepository(
       val isInternetReachable = connectivityObserver.isInternetReachable.value
       val userState = userSessionStore.userState.value
       val hasValidSession =
-        userState.storedToken?.token != null && !userState.storedToken.isPasswordExpired && userState.deviceId != null
+        userState.storedToken?.token != null && !userState.storedToken.isPasswordExpired
 
       val currentTime = System.currentTimeMillis()
       val isStale =

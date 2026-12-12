@@ -17,7 +17,6 @@ import com.zephyr.boreal.store.user.UserSessionStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -38,19 +37,15 @@ class UserRepository
       password: String,
     ): ApiResource<User> =
       try {
-        val deviceId = UUID.randomUUID().toString()
         val credentials = LoginRequestDto(userName = "$username@$company", password = password)
-        val response = apiService.login(deviceId, credentials)
+        val response = apiService.login(credentials)
 
-        // Save session data (including the device ID used) upon success
         userSessionStore.updateSession(
-          deviceId = deviceId,
-          token =
-            StoredToken(
-              token = response.token.accessToken,
-              isPasswordExpired = response.token.abilities.contains(UserRole.PASSWORD_EXPIRED),
-              expiresAt = response.token.expiresAt,
-            ),
+          StoredToken(
+            token = response.token.accessToken,
+            isPasswordExpired = response.token.abilities.contains(UserRole.PASSWORD_EXPIRED),
+            expiresAt = response.token.expiresAt,
+          ),
         )
 
         // Save to Room
@@ -93,13 +88,11 @@ class UserRepository
 
         // Update session with new token
         userSessionStore.updateSession(
-          deviceId = userSessionStore.userState.value.deviceId,
-          token =
-            StoredToken(
-              token = response.token.accessToken,
-              isPasswordExpired = response.token.abilities.contains(UserRole.PASSWORD_EXPIRED),
-              expiresAt = response.token.expiresAt,
-            ),
+          StoredToken(
+            token = response.token.accessToken,
+            isPasswordExpired = response.token.abilities.contains(UserRole.PASSWORD_EXPIRED),
+            expiresAt = response.token.expiresAt,
+          ),
         )
 
         // Clear user and cache to force refetch of current user (and roles)
