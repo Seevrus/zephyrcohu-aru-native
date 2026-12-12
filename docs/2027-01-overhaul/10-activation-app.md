@@ -7,8 +7,9 @@ A fresh install activates the phone for a user and sets up the user's own PIN or
 
 ## Business context
 [design-auth-device-activation.md](design-auth-device-activation.md) §3.1–§3.2. The approver
-works in Integra and expects the request. The code arrives by email and has no TTL, so the user
-may close the app and come back.
+works in Integra and expects the request. The code arrives by email or is shown by the approver
+in person, so the screen's copy must not assume email. It has no TTL, so the user may close the
+app and come back.
 
 ## Starting / resulting state
 - **Start:** `LoginScreen` → `UserRepository.login` with a random UUID `deviceId`.

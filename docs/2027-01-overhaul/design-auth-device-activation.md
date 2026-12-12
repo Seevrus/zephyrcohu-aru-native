@@ -11,7 +11,7 @@ if needed; otherwise they stand. Updated 2026-12-07._
 | R2 | The day-to-day check is an **app-own** PIN or drawn pattern (**the user's choice**), never the phone's system lock, which family members may know |
 | R3 | It stays visible when a user is "logged in" / active |
 | R4 | 1 phone ↔ 1 user, bound once |
-| R5 | Activation: user code → request → **an approver in Integra** approves → a code arrives by email → the phone completes the binding |
+| R5 | Activation: user code → request → **an approver in Integra** approves → the user gets a code, by email or from the approver in person → the phone completes the binding |
 | R6 | A strong key from the phone to the server |
 | R7 | Step-up: PIN/pattern again before round start and load start |
 | R8 | Offline and online unlock **feel identical**. A correct PIN never results in a frozen screen; at most a loading indicator where a server answer is really needed. |
@@ -41,7 +41,7 @@ outright, and every existing app user activates once.
                     ┌──────────── once per phone ────────────┐   ┌──── daily use ─────┐
 Integra creates  →  App: user code → key pair → request  →  Integra approver sees request,
 user (with email)   (pending, TTL)                         compares fingerprint, approves
-                                                     → code emailed to user (no TTL, single use,
+                                                     → code to user (email or shown; no TTL, single use,
                                                        bound to the request's public key)
                     App: enter code + signature → device bound, token issued
                     App: choose PIN or pattern, set + confirm → stored on server + locally
@@ -68,8 +68,8 @@ key.
 
 ### 3.2 Activation (approval in Integra)
 
-1. **User exists.** Integra creates the user (`AM`) with an **email** (new `users.email`
-   column). The user has no active device, i.e. is "not activated". Existing users are all "not
+1. **User exists.** Integra creates the user (`AM`), optionally with an **email** (new
+   `users.email` column). The user has no active device, i.e. is "not activated". Existing users are all "not
    activated" after deployment.
 2. **Request** `POST devices/activation-requests` (unauthenticated, rate-limited):
    `{userCode: "user@company", publicKey, deviceModel, appVersion}`.
@@ -85,8 +85,15 @@ key.
      There are only a handful per company, so the approver finds it at once.
    - The approver checks the fingerprint with the user (in person or by phone).
    - `POST devices/activation-requests/{id}/approve` or `/deny`.
-4. **Code email.** On approval the BE generates an **8-digit code**, stores its hash, and
-   emails it to the user's address. **The code has no TTL.** It is single-use and only works
+4. **Code delivery.** On approval the BE generates an **8-digit code** and stores only its
+   hash. The approver chooses how the user gets it:
+   - **email:** sent to the user's address and not shown to the approver. A mistaken approval of
+     a stranger's phone then gives the stranger nothing;
+   - **display:** returned once in the approve response, to be shown to the user in person. The
+     approver is responsible for handing it to the right person.
+
+   If email can't be done (no address, or sending fails), the approval answers as display.
+   **The code has no TTL.** It is single-use and only works
    with a signature from the request's key, so an intercepted code is useless. It is invalidated
    by use, by a newer request, or by 5 wrong entries.
 5. **Activate** `POST devices/activate` `{requestId, code, signature(requestId‖code)}`:
@@ -95,7 +102,7 @@ key.
    - it returns a session token (§3.4).
 
    The App persists the request ID and key alias (a record), so the user can close the app while
-   waiting for the email and resume later.
+   waiting for the code and resume later.
 6. **Choose secret.** A setup screen offers **PIN** (minimum 6 digits) or **pattern** (3×3,
    minimum 5 dots), each with set and confirm steps. A pattern serializes to its dot sequence, so
    the backend treats both the same way.
@@ -147,6 +154,10 @@ hardware, the verifier can't be brute-forced off the device.
   with distinct codes the App can route on.
 - The existing daily `sanctum:prune-expired` schedule already cleans up expired tokens.
 
+- **Two sessions side by side:** a phone session (app abilities `A`, `L1`, `L2`, `NP`) and an
+  office password session (`I`, `AM`) are independent. Neither blocks, ends or can stand in for
+  the other.
+
 ### 3.5 Step-up (R7)
 - Round start (`rounds/start`) and load start (`storage/lock_to_user`) open a **step-up dialog**
   for the PIN or pattern. Both operations are online-only already.
@@ -184,7 +195,7 @@ event log shows when the user actually unlocked.
   One active device per user is enforced in the service inside a transaction.
 - `device_activation_requests`: `id, company_id, user_id?, public_key, fingerprint, status
   (pending|approved|denied|expired|used|superseded), code_hash, code_attempts, approved_by,
-  expires_at, created_at`.
+  delivery (email|display), expires_at, created_at`.
 - `device_auth_events`, as in §3.6.
 - Nonces: single-use with a short TTL. Laravel's `Cache::add` (atomic) on the configured cache
   store is enough; no new table is needed.

@@ -38,7 +38,23 @@ is not in use, so **old app login is removed outright**; there is no cutover per
   `Cache::pull`). Confirm the production cache store supports atomic `add` (the `database`/`file`
   drivers do).
 
+**Already in place from Task 08** (see its Status): `devices`, `device_auth_events`,
+`personal_access_tokens.device_id` and `config/boreal.php` (`session.ttl`, in minutes; reuse or
+rename it for `session_ttl`). `DeviceAuthEventType` has `activated`, `unlock` and `revoked`; add
+the others here.
+
 ## Behavioral requirements
+- **Two sessions side by side** (decided 2026-12-11): a user has at most one phone session and one
+  office (password) session. Neither blocks or ends the other, and the way you sign in decides
+  what the token can do:
+
+  | Sign-in | Token abilities | A new token replaces |
+  |---|---|---|
+  | Paired phone (`activate`, `unlock`, `refresh`) | the user's `A`, `L1`, `L2`, `NP` | that device's tokens only |
+  | Password (`users/login`, `users/password`) | the user's `I`, `AM` | password tokens only |
+
+  Wherever this file says a new token deletes "the older ones", it means that device's. Use
+  `DeviceActivationService::APP_ABILITIES`. Test a user with both `A` and `I`.
 - **`POST auth/nonce`** `{deviceFingerprint}` → `{nonce}`, rate-limited.
 - **`POST auth/secret`** `{nonceSignature, kind: pin|pattern, secret, oldSecret?}`:
   - sets or changes `devices.secret_hash`;
@@ -100,6 +116,28 @@ Pest:
 - offline unlock events recorded.
 
 Update existing tests that relied on `X-Device-Id` or the old login.
+
+## Definition of done: nothing of the old app login is left
+The system is deployed in the off season with no phone logged in the old way, so none of this
+needs a transition. Tick each item; the list was taken from the code on 2026-12-11.
+
+- [ ] `UserController::check_token`: remove `$isAndroidToken` and its `=> null` arm, leaving two
+      cases: a device token (its `expires_at`) and a password token.
+- [ ] `UserController::login`: remove the `X-Device-Id` read, the `423` "different device" check,
+      the `users.device_id` binding and the never-expiring (`null` expiry) branch.
+- [ ] `UserController::logout`: remove `$sender->device_id = null`.
+- [ ] `DeviceActivationService::pair`: remove the old-binding cleanup (deleting never-expiring
+      tokens, clearing `users.device_id`), and the test "gives a working token to a user who was
+      bound the old way" in `ActivateDeviceTest`.
+- [ ] Delete `app/Http/Middleware/EnsureTokenIsUsedWithId.php` and its registration in
+      `app/Http/Kernel.php`.
+- [ ] `users.device_id`: drop by migration; remove from `User` fillable, `UserFactory` and the
+      assertions in `CreateUserTest`.
+- [ ] `StoreController` `view_store` debug log: log the token's `device_id` instead of the
+      `X-Device-Id` header, and update `StoreControllerTest`.
+- [ ] No match is left for `X-Device-Id`, `isAndroidToken`, `EnsureTokenIsUsedWithId` or the
+      `users.device_id` column in `app/`, `routes/` and `tests/` (old migrations stay;
+      `device_id` on tokens and auth events is the new link and stays).
 
 ## Non-goals
 App work (Tasks 10–12). Key attestation or Play Integrity (later hardening).
