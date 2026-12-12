@@ -52,3 +52,11 @@ Task 11.
 ## References
 `ui/screens/StartErrandViewModel.kt`, `SelectStoreViewModel.kt`, `api/*ApiService.kt`; the
 design doc §3.5.
+
+## Notes from Task 09 (BE)
+
+`auth/step-up` takes the session token and `{nonce, nonceSignature, secret, purpose}` (a fresh
+nonce from `auth/nonce` each time); the grant lasts 120 s and is used up by the first request that
+shows it, even one that then fails validation. A missing or used grant is `403 step_up_required`.
+A wrong secret counts towards the same lockout as unlock (`401 invalid_secret` + `attemptsLeft`,
+`423 device_locked` at the 5th).

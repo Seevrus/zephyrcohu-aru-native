@@ -90,3 +90,10 @@ Tasks 08 and 09.
 ## References
 `data/repository/UserRepository.kt`, `store/user/UserSessionStore.kt`, `api/AuthInterceptor.kt`,
 `MainActivity.kt` (NavHost start destination), `ui/screens/LoginScreen.kt`; the design doc.
+
+## Notes from Task 09 (BE)
+
+`auth/nonce` takes no body. `auth/secret` needs the session token **and** `{nonce,
+nonceSignature}` in the body (see the contract in Task 09's Status); the first secret is accepted
+only while the phone has none, a change needs `oldSecret`. `deviceFingerprint` for the other
+endpoints is the one `devices/activation-requests` returned: keep it in the session record.

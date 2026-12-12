@@ -45,7 +45,12 @@ after the correct PIN is entered; better to have a loading indicator."
   - `401` wrong secret (e.g. changed on another install) → Unlock with an "online unlock
     required" message;
   - `423` locked → the "Az eszköz zárolva, keresse az adminisztrátort" screen;
-  - `403` revoked → wipe the session record and keys, then go to Activation.
+  - `403` revoked → wipe the session record and keys, then go to Activation **with a message**
+    saying the device was disabled by an administrator and a new activation is needed;
+  - `401` `invalid_signature` from `auth/refresh` (the key no longer matches, e.g. after a
+    reinstall or restore) → a message that the device must be activated again, then Activation.
+  - A plain `401` on an ordinary call is never shown as such: the App refreshes first, and only
+    the refresh answer above reaches the user.
 - **Change PIN/pattern** (Settings): old secret → new → confirm → `POST auth/secret` (online
   only) → new local verifier.
 - **Round end:** remove the `logout()` call from `PrintEndErrandViewModel.exit()` and from
@@ -82,3 +87,11 @@ Task 10.
 `AppLockedScreen.kt`, `LoginScreen.kt`, `ChangePasswordScreen.kt`, `api/AuthInterceptor.kt`,
 `store/user/UserSessionStore.kt`; `rn-migration-tasks/08b-print-end-errand.md`,
 `10-startup-sync-and-refresh.md` (the behaviors being changed).
+
+## Notes from Task 09 (BE)
+
+`auth/unlock` and `auth/refresh` take `{deviceFingerprint, nonce, nonceSignature[, secret]}` and no
+token. A session that ended (revoked, locked, expired) shows up as a plain 401 on any call; the
+App then calls `auth/refresh`, whose `403 device_revoked` / `423 device_locked` / `401` answers
+decide where to route. Offline unlocks go to `auth/unlock-events` (needs a valid token). All token
+expiries are ISO-8601 UTC. See Task 09's Status for the full error table.

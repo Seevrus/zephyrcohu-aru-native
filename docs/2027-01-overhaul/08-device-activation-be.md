@@ -117,7 +117,7 @@ Nothing (can start any time; Phase 2 in the order).
 
 ## Status
 
-✅ Done 2026-12-11 (BE, not committed yet). Whole Pest suite green (164 tests).
+✅ Done 2026-12-11. Whole Pest suite green (164 tests).
 
 ### Contract (for Integra and Task 10)
 

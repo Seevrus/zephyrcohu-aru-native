@@ -121,21 +121,21 @@ Update existing tests that relied on `X-Device-Id` or the old login.
 The system is deployed in the off season with no phone logged in the old way, so none of this
 needs a transition. Tick each item; the list was taken from the code on 2026-12-11.
 
-- [ ] `UserController::check_token`: remove `$isAndroidToken` and its `=> null` arm, leaving two
+- [x] `UserController::check_token`: remove `$isAndroidToken` and its `=> null` arm, leaving two
       cases: a device token (its `expires_at`) and a password token.
-- [ ] `UserController::login`: remove the `X-Device-Id` read, the `423` "different device" check,
+- [x] `UserController::login`: remove the `X-Device-Id` read, the `423` "different device" check,
       the `users.device_id` binding and the never-expiring (`null` expiry) branch.
-- [ ] `UserController::logout`: remove `$sender->device_id = null`.
-- [ ] `DeviceActivationService::pair`: remove the old-binding cleanup (deleting never-expiring
+- [x] `UserController::logout`: remove `$sender->device_id = null`.
+- [x] `DeviceActivationService::pair`: remove the old-binding cleanup (deleting never-expiring
       tokens, clearing `users.device_id`), and the test "gives a working token to a user who was
       bound the old way" in `ActivateDeviceTest`.
-- [ ] Delete `app/Http/Middleware/EnsureTokenIsUsedWithId.php` and its registration in
+- [x] Delete `app/Http/Middleware/EnsureTokenIsUsedWithId.php` and its registration in
       `app/Http/Kernel.php`.
-- [ ] `users.device_id`: drop by migration; remove from `User` fillable, `UserFactory` and the
+- [x] `users.device_id`: drop by migration; remove from `User` fillable, `UserFactory` and the
       assertions in `CreateUserTest`.
-- [ ] `StoreController` `view_store` debug log: log the token's `device_id` instead of the
+- [x] `StoreController` `view_store` debug log: log the token's `device_id` instead of the
       `X-Device-Id` header, and update `StoreControllerTest`.
-- [ ] No match is left for `X-Device-Id`, `isAndroidToken`, `EnsureTokenIsUsedWithId` or the
+- [x] No match is left for `X-Device-Id`, `isAndroidToken`, `EnsureTokenIsUsedWithId` or the
       `users.device_id` column in `app/`, `routes/` and `tests/` (old migrations stay;
       `device_id` on tokens and auth events is the new link and stays).
 
@@ -149,3 +149,75 @@ Task 08.
 `app/Http/Controllers/UserController.php`, `app/Http/Requests/LoginRequest.php`,
 `ChangePasswordRequest.php`, `app/Http/Middleware/EnsureTokenIsUsedWithId.php`, `app/Http/Kernel.php`,
 `routes/api.php`; the design doc.
+
+## Status
+
+✅ Done 2026-12-12. Whole Pest suite green (241 tests), concurrency group
+green (7). Every item of the Definition of done is ticked; the only mention of `X-Device-Id` left
+is the test that proves it is ignored.
+
+### Contract (for Tasks 10–12 and Integra)
+
+All under `/api/auth`, rate-limited to 30/min per IP. The signed string is the **nonce** (base64
+DER, `SHA256withECDSA`); a nonce is single-use and valid 60 s. Refusals are
+`{message, reason, ...}`.
+
+| Path | Auth | Body | Success |
+|---|---|---|---|
+| `POST auth/nonce` | none | – | `{data:{nonce, expiresIn}}` |
+| `POST auth/unlock` | none | `{deviceFingerprint, nonce, nonceSignature, secret}` | `{data:<user + token>}` (as `devices/activate`) |
+| `POST auth/refresh` | none | `{deviceFingerprint, nonce, nonceSignature}` | `{data:<user + token>}` |
+| `POST auth/secret` | phone token | `{nonce, nonceSignature, kind: pin\|pattern, secret, oldSecret?}` | `{data:{kind}}` |
+| `POST auth/step-up` | phone token | `{nonce, nonceSignature, secret, purpose: start_round\|start_loading}` | `{data:{grant, expiresIn}}` (120 s) |
+| `POST auth/unlock-events` | phone token | `{events:[{occurredAt}]}` (1–50, not in the future) | `204` |
+
+`deviceFingerprint` is the one `devices/activation-requests` returned. Secrets: PIN 6–32 digits;
+pattern 5–9 distinct dots `1`–`9` in drawing order.
+
+Refusals the App routes on:
+
+| Status | `reason` | When |
+|---|---|---|
+| 401 | `invalid_signature` | bad signature, unknown phone, or a nonce that is unknown, used or expired (all alike) |
+| 401 | `invalid_secret` + `attemptsLeft` | wrong secret (also a wrong `oldSecret`) |
+| 423 | `device_locked` | the 5th wrong secret, or already locked; an admin unlocks in Integra |
+| 403 | `device_revoked` | the phone was revoked: start activation over |
+| 409 | `secret_not_set` | unlock/step-up before the first secret |
+| 409 | `secret_already_set` | `auth/secret` without `oldSecret` on a phone that has one |
+| 403 | `step_up_required` | `rounds/start` or `storage/lock_to_user` without a valid `X-Step-Up` |
+| 422 | – | validation (secret format, `occurredAt`, …) |
+
+Wrong secrets of any kind (unlock, step-up, old secret) share one counter; success resets it.
+Locking deletes the phone's tokens, as revoking does, so **a phone whose session was ended sees a
+plain 401 on its next call. It then asks `auth/refresh` (or `auth/unlock`), which answers
+`403 device_revoked` / `423 device_locked`.** The `device` middleware also rejects a surviving token
+with the same two codes.
+
+Passwords (Integra): 16–64 characters, any printable character including spaces, at most 72 bytes
+(bcrypt would silently cut more); no expiry; a generated password (16 characters, only for `I`/`AM`
+users) works as it is. A user with no `I`/`AM` role gets the same 401 as an unknown user, and
+their failed tries are not counted. Every token expiry is ISO-8601 UTC.
+
+### Decisions made while implementing (approved with the plan)
+
+- A nonce is only a challenge: the phone says who it is with `deviceFingerprint`. Endpoints used
+  while a session exists use the token to find the phone, and still need the signature
+  (`secret`, `step-up`).
+- Nonces and step-up grants are in the cache (no tables). The server's `CACHE_STORE` must be
+  `file` (the default) or `database`, never `array`. Single use is `Cache::add` on a `used` marker.
+  A step-up grant is used up by the middleware, so a request that then fails validation needs a new
+  step-up.
+- `users/password` needs `I`/`AM`, so a phone token cannot change an A+I user's office password.
+- `change_password` used to hand out a token that never expired while reporting 25 h; it is the
+  same 1 h token as login now.
+- `lastUnlockAt` in `GET devices` counts offline unlocks too.
+- The `device` middleware notes `last_seen_at` at most every 5 minutes.
+- `DeviceActivationException` became `DeviceException` (used by both services).
+
+### Not done here
+
+- Adding `I`/`AM` to an existing app user (`users/roles`) does not create a password: an admin sets
+  one with `users/password` and `userName`.
+- No breach-list check for passwords (`Password::uncompromised()` needs an outbound call).
+- Single use of a grant under truly parallel requests rests on the atomic `Cache::add` of the
+  file store; the tests check it sequentially and the lockout counting in parallel.

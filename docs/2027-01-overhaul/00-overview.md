@@ -50,7 +50,7 @@ The task files are authoritative where the two disagree (they carry the later de
 | 06 | Strict loading logic (clamp, 409, idempotency, visibility) | App | 21 | 01, 04 | ✅ |
 | 07 | Loading item selection as article tiles | App | 21 | 06 | ✅ |
 | 08 | Device activation | BE | 20 | — | ✅ |
-| 09 | Device unlock, sessions, step-up; retire app passwords | BE | 20 | 08 | ⬜ |
+| 09 | Device unlock, sessions, step-up; retire app passwords | BE | 20 | 08 | ✅ |
 | 10 | Device key, activation & PIN/pattern setup | App | 20 | 08, 09 | ⬜ |
 | 11 | Unlock, sessions, removing password login & round-end logout | App | 20 | 10 | ⬜ |
 | 12 | Step-up before round start and load start | App | 20 | 11 | ⬜ |
@@ -145,6 +145,7 @@ Tasks 21, 23, 24 and 25 are independent fillers, usable at any point.
 | 2026-12-08 | Approved: `dompdf`, `camera-mlkit-vision`, `app/Enums`. Integra rollout timing is the user's concern. |
 | 2026-12-11 | A phone session and an office session run side by side; the sign-in method decides the token's abilities (phone `A`, `L1`, `L2`, `NP`; password `I`, `AM`). |
 | 2026-12-11 | Activation code: the approver chooses email or on-screen (shown once, only the hash stored). If email can't be done, the code is shown; a missing address is not an error. |
+| 2026-12-12 | Task 09: passwords follow NIST SP 800-63B (16–64 characters, no composition rules, no expiry); a user without an `I`/`AM` role gets the same 401 as an unknown user on password login; nonces and step-up grants live in the file cache. |
 
 **Defaults set by the planner** (overrule if needed):
 - activation request TTL 10 min; 5 failed unlocks → device lock;
