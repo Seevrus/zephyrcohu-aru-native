@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
@@ -24,7 +25,10 @@ import androidx.test.core.app.ApplicationProvider
 import com.zephyr.boreal.api.DeviceAuthApiService
 import com.zephyr.boreal.api.dto.request.ActivateDeviceRequestDto
 import com.zephyr.boreal.api.dto.request.ActivationRequestDto
+import com.zephyr.boreal.api.dto.request.RefreshRequestDto
 import com.zephyr.boreal.api.dto.request.SetSecretRequestDto
+import com.zephyr.boreal.api.dto.request.UnlockEventsRequestDto
+import com.zephyr.boreal.api.dto.request.UnlockRequestDto
 import com.zephyr.boreal.api.dto.response.ActivationRequestedDto
 import com.zephyr.boreal.api.dto.response.DataEnvelopeDto
 import com.zephyr.boreal.api.dto.response.LoginResponseDto
@@ -32,16 +36,21 @@ import com.zephyr.boreal.api.dto.response.NonceDto
 import com.zephyr.boreal.api.dto.response.PartialCompanyDto
 import com.zephyr.boreal.api.dto.response.SecretSetDto
 import com.zephyr.boreal.api.dto.response.TokenDto
+import com.zephyr.boreal.data.local.CacheMetadataEntity
 import com.zephyr.boreal.data.local.UserEntity
+import com.zephyr.boreal.data.local.dao.CacheMetadataDao
 import com.zephyr.boreal.data.local.dao.UserDao
 import com.zephyr.boreal.data.repository.DeviceActivationRepository
 import com.zephyr.boreal.data.repository.DeviceInfo
+import com.zephyr.boreal.data.repository.DeviceStanding
 import com.zephyr.boreal.domain.model.SecretKind
 import com.zephyr.boreal.domain.model.UserRole
 import com.zephyr.boreal.domain.model.UserState
 import com.zephyr.boreal.security.AndroidKeystoreDeviceKeyManager
+import com.zephyr.boreal.security.AppLock
 import com.zephyr.boreal.security.KeyEncoding
 import com.zephyr.boreal.security.LocalVerifier
+import com.zephyr.boreal.security.SystemTimeSource
 import com.zephyr.boreal.store.user.ActivationState
 import com.zephyr.boreal.store.user.UserSessionStore
 import com.zephyr.boreal.ui.theme.BorealTheme
@@ -79,6 +88,7 @@ class ActivationFlowTest {
 
   private val keys = AndroidKeystoreDeviceKeyManager()
   private val fakeServer = FakeServer()
+  private val appLock = AppLock(SystemTimeSource())
   private lateinit var dataStore: DataStore<Preferences>
   private lateinit var sessionStore: UserSessionStore
   private lateinit var file: File
@@ -101,9 +111,11 @@ class ActivationFlowTest {
         sessionStore = sessionStore,
         deviceInfo = DeviceInfo(model = "Test phone", appVersion = "0.0.0"),
         json = Json { ignoreUnknownKeys = true },
+        standing = DeviceStanding(sessionStore, keys, NoUserDao, NoCacheMetadataDao, appLock),
+        appLock = appLock,
       )
-    val activation = ActivationViewModel(repository, sessionStore, SavedStateHandle())
-    val secretSetup = SecretSetupViewModel(repository)
+    val activation = ActivationViewModel(repository, sessionStore)
+    val secretSetup = SecretSetupViewModel(repository, sessionStore, SavedStateHandle())
 
     composeTestRule.setContent {
       BorealTheme {
@@ -201,20 +213,31 @@ class ActivationFlowTest {
   }
 
   @Test
-  fun aPatternIsSetByTappingItsDots() {
+  fun aPatternIsSetByDrawingItTwice() {
     requestActivation()
     enterCode(CODE)
     waitFor("secret_choose_pattern")
     composeTestRule.onNodeWithTag("secret_choose_pattern").performScrollTo().performClick()
 
-    listOf(1, 4, 7, 8, 9).forEach { composeTestRule.onNodeWithTag("pattern_dot_$it").performScrollTo().performClick() }
-    composeTestRule.onNodeWithTag("secret_next").performScrollTo().performClick()
-    listOf(1, 4, 7, 8, 9).forEach { composeTestRule.onNodeWithTag("pattern_dot_$it").performScrollTo().performClick() }
-    composeTestRule.onNodeWithTag("secret_next").performScrollTo().performClick()
+    // Lifting the finger is the confirmation, so there is nothing to press.
+    composeTestRule.onNodeWithTag("secret_next").assertDoesNotExist()
+    composeTestRule.onNodeWithTag("secret_clear").assertDoesNotExist()
+    drawPattern(1, 4, 7, 8, 9)
+    drawPattern(1, 4, 7, 8, 9)
     waitFor("main")
 
     assertEquals("14789", fakeServer.secretSet?.secret)
     assertEquals("pattern", fakeServer.secretSet?.kind)
+  }
+
+  // Columns and rows of the dots are at 1/6, 3/6 and 5/6 of the pattern.
+  private fun drawPattern(vararg dots: Int) {
+    composeTestRule.onNodeWithTag("pattern_lock").performScrollTo().performTouchInput {
+      val centers = dots.map { percentOffset(((it - 1) % 3 * 2 + 1) / 6f, ((it - 1) / 3 * 2 + 1) / 6f) }
+      down(centers.first())
+      centers.drop(1).forEach { moveTo(it) }
+      up()
+    }
   }
 
   private object NoUserDao : UserDao {
@@ -223,6 +246,18 @@ class ActivationFlowTest {
     override suspend fun insertUser(user: UserEntity): Long = 1L
 
     override suspend fun clearUser(): Int = 0
+  }
+
+  private object NoCacheMetadataDao : CacheMetadataDao {
+    override suspend fun getCacheMetadata(queryKey: String): CacheMetadataEntity? = null
+
+    override suspend fun insertCacheMetadata(metadata: CacheMetadataEntity) = Unit
+
+    override suspend fun clearCacheMetadata(queryKey: String) = Unit
+
+    override suspend fun deleteOldEntries(threshold: Long) = Unit
+
+    override suspend fun clearAll() = Unit
   }
 
   /** What the backend does with the phone's key and signatures, minus the database. */
@@ -284,6 +319,13 @@ class ActivationFlowTest {
       secretSet = request
       return DataEnvelopeDto(SecretSetDto(request.kind))
     }
+
+    // Not part of the activation
+    override suspend fun unlock(request: UnlockRequestDto): DataEnvelopeDto<LoginResponseDto> = throw httpError(500)
+
+    override suspend fun refresh(request: RefreshRequestDto): DataEnvelopeDto<LoginResponseDto> = throw httpError(500)
+
+    override suspend fun unlockEvents(request: UnlockEventsRequestDto): Response<Unit> = Response.success(Unit)
   }
 
   private companion object {

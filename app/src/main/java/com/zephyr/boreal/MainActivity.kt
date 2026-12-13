@@ -2,42 +2,48 @@
 
 package com.zephyr.boreal
 
+import android.app.Activity
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.zephyr.boreal.security.AppLock
 import com.zephyr.boreal.ui.components.LoadingIndicator
 import com.zephyr.boreal.ui.screens.ActivationScreen
 import com.zephyr.boreal.ui.screens.AddPartnerScreen
 import com.zephyr.boreal.ui.screens.AddPartnerViewModel
 import com.zephyr.boreal.ui.screens.AppEntryViewModel
+import com.zephyr.boreal.ui.screens.AppGate
 import com.zephyr.boreal.ui.screens.AppLockedScreen
-import com.zephyr.boreal.ui.screens.ChangePasswordScreen
 import com.zephyr.boreal.ui.screens.DiscountsScreen
 import com.zephyr.boreal.ui.screens.DiscountsViewModel
 import com.zephyr.boreal.ui.screens.EndErrandScreen
 import com.zephyr.boreal.ui.screens.EndErrandViewModel
 import com.zephyr.boreal.ui.screens.ErrandsScreen
-import com.zephyr.boreal.ui.screens.LoginScreen
 import com.zephyr.boreal.ui.screens.MainScreen
 import com.zephyr.boreal.ui.screens.PrintEndErrandScreen
 import com.zephyr.boreal.ui.screens.PrintEndErrandViewModel
@@ -68,12 +74,27 @@ import com.zephyr.boreal.ui.screens.StorageSummaryScreen
 import com.zephyr.boreal.ui.screens.StorageSummaryViewModel
 import com.zephyr.boreal.ui.screens.SummaryScreen
 import com.zephyr.boreal.ui.screens.SummaryViewModel
+import com.zephyr.boreal.ui.screens.UnlockScreen
 import com.zephyr.boreal.ui.theme.BorealColors
 import com.zephyr.boreal.ui.theme.BorealTheme
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+  @Inject
+  lateinit var appLock: AppLock
+
+  override fun onStart() {
+    super.onStart()
+    appLock.onForeground()
+  }
+
+  override fun onStop() {
+    appLock.onBackground()
+    super.onStop()
+  }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     installSplashScreen()
     enableEdgeToEdge(
@@ -97,13 +118,67 @@ fun BorealApp(entryViewModel: AppEntryViewModel = hiltViewModel()) {
     color = BorealColors.Background,
   ) {
     val navController = rememberNavController()
-    val startDestination by entryViewModel.startDestination.collectAsState()
+    val gate by entryViewModel.gate.collectAsState()
 
-    startDestination?.let {
-      BorealNavHost(navController = navController, startDestination = it)
-    } ?: Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-      LoadingIndicator()
-    }
+    gate?.let { GatedNavHost(navController, it) }
+      ?: Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        LoadingIndicator()
+      }
+  }
+}
+
+/** The app, sent wherever [gate] says it has to be before it may be used. */
+@Composable
+private fun GatedNavHost(
+  navController: androidx.navigation.NavHostController,
+  gate: AppGate,
+) {
+  // Saved: the graph must not change under a restored back stack.
+  val startDestination = rememberSaveable { startDestinationFor(gate) }
+  BorealNavHost(navController = navController, startDestination = startDestination)
+
+  val entry by navController.currentBackStackEntryAsState()
+  val route = entry?.destination?.route ?: return
+
+  LaunchedEffect(gate, route) {
+    navController.follow(gate, route)
+  }
+
+  // A restored screen must not show while the unlock is on its way to the top.
+  if (gate == AppGate.UNLOCK && route != "unlock") {
+    Surface(modifier = Modifier.fillMaxSize(), color = BorealColors.Background) {}
+  }
+}
+
+private fun startDestinationFor(gate: AppGate): String =
+  when (gate) {
+    AppGate.ACTIVATION -> "activation"
+    AppGate.SECRET_SETUP -> "secret_setup"
+    AppGate.UNLOCK -> "unlock"
+    AppGate.OPEN -> "main"
+  }
+
+internal fun androidx.navigation.NavHostController.follow(
+  gate: AppGate,
+  route: String,
+) {
+  when (gate) {
+    AppGate.ACTIVATION -> if (route != "activation") replaceAll("activation")
+    // The activation moves on by itself once it has succeeded.
+    AppGate.SECRET_SETUP ->
+      if (route != "activation" && !route.startsWith("secret_setup")) replaceAll("secret_setup")
+    // On top of what is open, so that nothing under it is lost.
+    AppGate.UNLOCK -> if (route != "unlock") navigate("unlock") { launchSingleTop = true }
+    AppGate.OPEN ->
+      if (route == "unlock") {
+        if (previousBackStackEntry != null) popBackStack() else replaceAll("main")
+      }
+  }
+}
+
+private fun androidx.navigation.NavHostController.replaceAll(route: String) {
+  navigate(route) {
+    popUpTo(0) { inclusive = true }
   }
 }
 
@@ -114,26 +189,26 @@ fun BorealNavHost(
   startDestination: String = "main",
 ) {
   NavHost(navController = navController, startDestination = startDestination) {
+    composable("activation") {
+      ActivationRoute(navController)
+    }
     composable(
-      "activation?restart={restart}",
+      "secret_setup?change={change}",
       arguments =
         listOf(
-          navArgument("restart") {
+          navArgument("change") {
             type = NavType.BoolType
             defaultValue = false
           },
         ),
     ) {
-      ActivationRoute(navController)
+      SecretSetupRoute(navController, isChange = it.arguments?.getBoolean("change") == true)
     }
-    composable("secret_setup") {
-      SecretSetupRoute(navController)
+    composable("unlock") {
+      UnlockRoute()
     }
     composable("main") {
       MainRoute(navController)
-    }
-    composable("login") {
-      LoginRoute(navController)
     }
     composable("app_locked") {
       AppLockedRoute(navController)
@@ -143,9 +218,6 @@ fun BorealNavHost(
     }
     composable("print_settings") {
       PrintSettingsRoute(navController)
-    }
-    composable("change_password") {
-      ChangePasswordScreen()
     }
     composable("errands") {
       ErrandsRoute(navController)
@@ -305,13 +377,6 @@ private fun MainRoute(navController: androidx.navigation.NavHostController) {
     onNavigateToSettings = {
       navController.navigate("settings")
     },
-    // Until the unlock arrives (Task 11), a session that ended means activating the phone again.
-    onNavigateToLogin = {
-      navController.navigate("activation?restart=true")
-    },
-    onNavigateToChangePassword = {
-      navController.navigate("change_password")
-    },
     onNavigateToErrands = {
       navController.navigate("errands")
     },
@@ -348,11 +413,18 @@ private fun ActivationRoute(navController: androidx.navigation.NavHostController
 }
 
 @Composable
-private fun SecretSetupRoute(navController: androidx.navigation.NavHostController) {
+private fun SecretSetupRoute(
+  navController: androidx.navigation.NavHostController,
+  isChange: Boolean,
+) {
   SecretSetupScreen(
     onDone = {
-      navController.navigate("main") {
-        popUpTo(0) { inclusive = true }
+      if (isChange) {
+        navController.popBackStack()
+      } else {
+        navController.navigate("main") {
+          popUpTo(0) { inclusive = true }
+        }
       }
     },
     onRestartActivation = {
@@ -364,14 +436,11 @@ private fun SecretSetupRoute(navController: androidx.navigation.NavHostControlle
 }
 
 @Composable
-private fun LoginRoute(navController: androidx.navigation.NavHostController) {
-  LoginScreen(
-    onLoginSuccess = {
-      navController.navigate("main") {
-        popUpTo(0) { inclusive = true }
-      }
-    },
-  )
+private fun UnlockRoute() {
+  val activity = LocalContext.current as? Activity
+  // Going back must not reveal what is behind the lock.
+  BackHandler { activity?.moveTaskToBack(true) }
+  UnlockScreen()
 }
 
 @Composable
@@ -391,19 +460,11 @@ private fun AppLockedRoute(navController: androidx.navigation.NavHostController)
 @Composable
 private fun SettingsRoute(navController: androidx.navigation.NavHostController) {
   SettingsScreen(
-    onNavigateToLogin = {
-      navController.navigate("activation?restart=true")
-    },
     onNavigateToPrintSettings = {
       navController.navigate("print_settings")
     },
-    onNavigateToChangePassword = {
-      navController.navigate("change_password")
-    },
-    onLogout = {
-      navController.navigate("main") {
-        popUpTo(0) { inclusive = true }
-      }
+    onNavigateToChangeSecret = {
+      navController.navigate("secret_setup?change=true")
     },
   )
 }

@@ -6,12 +6,8 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -23,17 +19,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.zephyr.boreal.R
 import com.zephyr.boreal.ui.theme.BorealColors
 import kotlin.math.ceil
 
@@ -46,10 +36,10 @@ private const val SELECTED_DOT_RADIUS_OF_CELL = 0.11f
 private val LINE_WIDTH = 6.dp
 
 /**
- * A 3x3 pattern lock. Drag across the dots (each is visited once, and a line follows the finger),
- * or tap them in order. The pattern is [pattern], dots numbered 1-9 row by row, in visit order;
- * [onPatternFinished] is called when a drag ends. Each dot is also a button for accessibility
- * services.
+ * A 3x3 pattern lock, drawn in one stroke: each dot is visited once, and a line follows the finger.
+ * The pattern is [pattern], dots numbered 1-9 row by row, in visit order; [onPatternFinished] is
+ * called when the finger is lifted. There is no other way to enter one; the PIN is the alternative
+ * for whoever cannot draw.
  */
 @Composable
 fun PatternLock(
@@ -59,7 +49,6 @@ fun PatternLock(
   modifier: Modifier = Modifier,
   enabled: Boolean = true,
 ) {
-  val currentPattern by rememberUpdatedState(pattern)
   val change by rememberUpdatedState(onPatternChange)
   val finished by rememberUpdatedState(onPatternFinished)
   var side by remember { mutableFloatStateOf(0f) }
@@ -74,47 +63,49 @@ fun PatternLock(
         .pointerInput(enabled) {
           if (!enabled) return@pointerInput
           awaitEachGesture {
-            val down = awaitFirstDown()
             val hitRadius = side / GRID * HIT_RADIUS_OF_CELL
-            val first = PatternLockLogic.dotAt(down.position.x, down.position.y, side, hitRadius)
-            val slop = awaitTouchSlopOrCancellation(down.id) { moved, _ -> moved.consume() }
-
-            if (slop == null) {
-              // A tap: it adds a dot to what is already there.
-              first?.let { change(PatternLockLogic.append(currentPattern, it)) }
-            } else {
-              // A drag starts a new pattern from the dot it began on.
-              var drawn = listOfNotNull(first)
-              var previous = down.position
-              // A fast finger skips from one sample to the next, so the dots in between are looked up too.
-              val moveTo = { position: Offset ->
-                val steps = ceil((position - previous).getDistance() / (side / GRID * SAMPLE_STEP_OF_CELL)).toInt()
-                for (step in 1..maxOf(steps, 1)) {
-                  val point = lerp(previous, position, step / maxOf(steps, 1).toFloat())
-                  PatternLockLogic.dotAt(point.x, point.y, side, hitRadius)?.let {
-                    drawn =
-                      PatternLockLogic.append(drawn, it)
-                  }
-                }
-                previous = position
-                change(drawn)
-              }
-              moveTo(slop.position)
-              finger = slop.position
-              drag(slop.id) { moved ->
-                moved.consume()
-                finger = moved.position
-                moveTo(moved.position)
-              }
-              finger = null
-              finished()
-            }
+            drawStroke(side, hitRadius, onFinger = { finger = it }, onDraw = { change(it) }, onLift = { finished() })
           }
         },
   ) {
     PatternCanvas(pattern = pattern, finger = finger)
-    DotButtons(pattern = pattern, onPatternChange = onPatternChange, enabled = enabled)
   }
+}
+
+/**
+ * One stroke of the finger, from touching down to lifting. A tap draws nothing and leaves what is
+ * there alone: the pattern is drawn, as it is when the phone itself is unlocked.
+ */
+private suspend fun AwaitPointerEventScope.drawStroke(
+  side: Float,
+  hitRadius: Float,
+  onFinger: (Offset?) -> Unit,
+  onDraw: (List<Int>) -> Unit,
+  onLift: () -> Unit,
+) {
+  val down = awaitFirstDown()
+  val slop = awaitTouchSlopOrCancellation(down.id) { moved, _ -> moved.consume() } ?: return
+
+  var drawn = listOfNotNull(PatternLockLogic.dotAt(down.position.x, down.position.y, side, hitRadius))
+  var previous = down.position
+  // A fast finger skips from one sample to the next, so the dots in between are looked up too.
+  val moveTo = { position: Offset ->
+    val steps = ceil((position - previous).getDistance() / (side / GRID * SAMPLE_STEP_OF_CELL)).toInt()
+    for (step in 1..maxOf(steps, 1)) {
+      val point = lerp(previous, position, step / maxOf(steps, 1).toFloat())
+      PatternLockLogic.dotAt(point.x, point.y, side, hitRadius)?.let { drawn = PatternLockLogic.append(drawn, it) }
+    }
+    previous = position
+    onFinger(position)
+    onDraw(drawn)
+  }
+  moveTo(slop.position)
+  drag(slop.id) { moved ->
+    moved.consume()
+    moveTo(moved.position)
+  }
+  onFinger(null)
+  onLift()
 }
 
 @Composable
@@ -151,47 +142,6 @@ private fun PatternCanvas(
           center = centerOf(dot),
           style = Stroke(width = lineWidth / 2),
         )
-      }
-    }
-  }
-}
-
-/** Invisible buttons over the dots, so that screen readers can select them one by one. */
-@Composable
-private fun DotButtons(
-  pattern: List<Int>,
-  onPatternChange: (List<Int>) -> Unit,
-  enabled: Boolean,
-) {
-  Column(modifier = Modifier.fillMaxSize()) {
-    repeat(GRID) { row ->
-      Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
-        repeat(GRID) { column ->
-          val dot = row * GRID + column + 1
-          val description =
-            if (dot in pattern) {
-              stringResource(R.string.pattern_lock_dot_selected, dot)
-            } else {
-              stringResource(R.string.pattern_lock_dot, dot)
-            }
-          Box(
-            modifier =
-              Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .testTag("pattern_dot_$dot")
-                .semantics {
-                  contentDescription = description
-                  role = Role.Button
-                  if (enabled) {
-                    onClick {
-                      onPatternChange(PatternLockLogic.append(pattern, dot))
-                      true
-                    }
-                  }
-                },
-          )
-        }
       }
     }
   }

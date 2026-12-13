@@ -31,4 +31,6 @@ data class ApiErrorDto(
   val message: String? = null,
   val reason: String? = null,
   val attemptsLeft: Int? = null,
+  // Seconds before the next entry is accepted
+  val retryAfter: Int? = null,
 )

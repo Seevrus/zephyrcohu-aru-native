@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.zephyr.boreal.domain.model.SecretKind
 import com.zephyr.boreal.store.core.ApplicationScope
 import kotlinx.coroutines.CoroutineScope
@@ -27,7 +28,6 @@ class UserSessionStore
   ) {
     companion object {
       val TOKEN = stringPreferencesKey("token")
-      val IS_PASSWORD_EXPIRED = booleanPreferencesKey("is_password_expired")
       val EXPIRES_AT = stringPreferencesKey("expires_at")
 
       val ACTIVATION_STATE = stringPreferencesKey("activation_state")
@@ -38,6 +38,12 @@ class UserSessionStore
       val LOCAL_VERIFIER = stringPreferencesKey("local_verifier")
       val VERIFIER_SALT = stringPreferencesKey("verifier_salt")
       val LAST_SERVER_CONFIRMED_AT = stringPreferencesKey("last_server_confirmed_at")
+      val FAILED_LOCAL_ATTEMPTS = intPreferencesKey("failed_local_attempts")
+      val NEXT_ATTEMPT_AT = stringPreferencesKey("next_attempt_at")
+      val REQUIRES_ONLINE_UNLOCK = booleanPreferencesKey("requires_online_unlock")
+      val IS_DEVICE_LOCKED = booleanPreferencesKey("is_device_locked")
+      val PENDING_OFFLINE_UNLOCKS = stringSetPreferencesKey("pending_offline_unlocks")
+      val DEACTIVATION_NOTICE = stringPreferencesKey("deactivation_notice")
 
       /**
        * A **record** per the persistence-durability convention (see
@@ -58,23 +64,18 @@ class UserSessionStore
           initialValue = UserState(),
         )
 
+    /** The activation record as stored, from its first real value on. */
+    val deviceRecords: Flow<DeviceRecord> = dataStore.data.map { it.toUserState().device }
+
     /**
      * What is really stored. [userState] starts empty until DataStore has loaded, which is wrong
      * for a decision made at start-up.
      */
     suspend fun currentState(): UserState = dataStore.data.first().toUserState()
 
-    private fun Preferences.toUserState(): UserState {
-      val token = this[TOKEN]
-      val isPasswordExpired = this[IS_PASSWORD_EXPIRED]
-
-      return UserState(
-        storedToken =
-          if (token != null && isPasswordExpired != null) {
-            StoredToken(token = token, isPasswordExpired = isPasswordExpired, expiresAt = this[EXPIRES_AT])
-          } else {
-            null
-          },
+    private fun Preferences.toUserState(): UserState =
+      UserState(
+        storedToken = this[TOKEN]?.let { StoredToken(token = it, expiresAt = this[EXPIRES_AT]) },
         device =
           DeviceRecord(
             activationState =
@@ -87,15 +88,15 @@ class UserSessionStore
             localVerifier = this[LOCAL_VERIFIER],
             verifierSalt = this[VERIFIER_SALT],
             lastServerConfirmedAt = this[LAST_SERVER_CONFIRMED_AT],
+            failedLocalAttempts = this[FAILED_LOCAL_ATTEMPTS] ?: 0,
+            nextAttemptAt = this[NEXT_ATTEMPT_AT],
+            requiresOnlineUnlock = this[REQUIRES_ONLINE_UNLOCK] == true,
+            isDeviceLocked = this[IS_DEVICE_LOCKED] == true,
+            pendingOfflineUnlocks = this[PENDING_OFFLINE_UNLOCKS].orEmpty().sorted(),
+            notice =
+              this[DEACTIVATION_NOTICE]?.let { runCatching { DeactivationNotice.valueOf(it) }.getOrNull() },
           ),
       )
-    }
-
-    suspend fun updateSession(token: StoredToken?) {
-      dataStore.edit { preferences ->
-        preferences.putToken(token)
-      }
-    }
 
     /** The phone asked to be activated; the approver has yet to decide. */
     suspend fun recordActivationRequest(
@@ -108,6 +109,7 @@ class UserSessionStore
         preferences[ACTIVATION_REQUEST_ID] = requestId
         preferences[DEVICE_FINGERPRINT] = fingerprint
         preferences[ACTIVATION_USER_CODE] = userCode
+        preferences.remove(DEACTIVATION_NOTICE)
       }
     }
 
@@ -133,19 +135,75 @@ class UserSessionStore
         preferences[SECRET_KIND] = kind.wireName
         preferences[LOCAL_VERIFIER] = verifier
         preferences[VERIFIER_SALT] = salt
+        preferences.clearAttempts()
+        preferences.remove(REQUIRES_ONLINE_UNLOCK)
       }
     }
 
-    /** Ends the session. The phone stays activated, with its secret. */
-    suspend fun clearSession() {
+    /** The server issued a session, so it considers this phone in good standing. */
+    suspend fun recordSessionConfirmed(
+      token: StoredToken,
+      confirmedAt: String,
+    ) {
+      dataStore.edit { preferences ->
+        preferences.putToken(token)
+        preferences[LAST_SERVER_CONFIRMED_AT] = confirmedAt
+        preferences.remove(IS_DEVICE_LOCKED)
+      }
+    }
+
+    suspend fun recordFailedAttempt(
+      failedAttempts: Int,
+      nextAttemptAt: String?,
+    ) {
+      dataStore.edit { preferences ->
+        preferences[FAILED_LOCAL_ATTEMPTS] = failedAttempts
+        nextAttemptAt?.let { preferences[NEXT_ATTEMPT_AT] = it } ?: preferences.remove(NEXT_ATTEMPT_AT)
+      }
+    }
+
+    suspend fun clearFailedAttempts() {
+      dataStore.edit { it.clearAttempts() }
+    }
+
+    /** The server has not let the last entry through: it has to accept one before the phone may. */
+    suspend fun requireOnlineUnlock() {
+      dataStore.edit { it[REQUIRES_ONLINE_UNLOCK] = true }
+    }
+
+    /** An administrator locked the phone: its session is over. */
+    suspend fun recordDeviceLocked() {
       dataStore.edit { preferences ->
         preferences.putToken(null)
-        preferences.remove(IS_PENDING_RESET_AFTER_PRINT)
+        preferences[IS_DEVICE_LOCKED] = true
+        preferences[REQUIRES_ONLINE_UNLOCK] = true
       }
+    }
+
+    /** Lets the user try the server again, which says whether the phone is still locked. */
+    suspend fun clearDeviceLocked() {
+      dataStore.edit { it.remove(IS_DEVICE_LOCKED) }
+    }
+
+    suspend fun addOfflineUnlock(occurredAt: String) {
+      dataStore.edit { preferences ->
+        preferences[PENDING_OFFLINE_UNLOCKS] = preferences[PENDING_OFFLINE_UNLOCKS].orEmpty() + occurredAt
+      }
+    }
+
+    suspend fun removeOfflineUnlocks(occurredAt: Collection<String>) {
+      dataStore.edit { preferences ->
+        preferences[PENDING_OFFLINE_UNLOCKS] = preferences[PENDING_OFFLINE_UNLOCKS].orEmpty() - occurredAt.toSet()
+      }
+    }
+
+    private fun androidx.datastore.preferences.core.MutablePreferences.clearAttempts() {
+      remove(FAILED_LOCAL_ATTEMPTS)
+      remove(NEXT_ATTEMPT_AT)
     }
 
     /** Forgets that this phone was ever activated. Only the last user code stays, to pre-fill the next request. */
-    suspend fun deactivate() {
+    suspend fun deactivate(notice: DeactivationNotice? = null) {
       dataStore.edit { preferences ->
         preferences.putToken(null)
         preferences.remove(IS_PENDING_RESET_AFTER_PRINT)
@@ -156,17 +214,20 @@ class UserSessionStore
         preferences.remove(LOCAL_VERIFIER)
         preferences.remove(VERIFIER_SALT)
         preferences.remove(LAST_SERVER_CONFIRMED_AT)
+        preferences.clearAttempts()
+        preferences.remove(REQUIRES_ONLINE_UNLOCK)
+        preferences.remove(IS_DEVICE_LOCKED)
+        preferences.remove(PENDING_OFFLINE_UNLOCKS)
+        notice?.let { preferences[DEACTIVATION_NOTICE] = it.name }
       }
     }
 
     private fun androidx.datastore.preferences.core.MutablePreferences.putToken(token: StoredToken?) {
       if (token != null) {
         this[TOKEN] = token.token
-        this[IS_PASSWORD_EXPIRED] = token.isPasswordExpired
         token.expiresAt?.let { this[EXPIRES_AT] = it } ?: remove(EXPIRES_AT)
       } else {
         remove(TOKEN)
-        remove(IS_PASSWORD_EXPIRED)
         remove(EXPIRES_AT)
       }
     }

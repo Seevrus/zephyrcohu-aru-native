@@ -1,10 +1,14 @@
 package com.zephyr.boreal.ui.screens
 
+import androidx.lifecycle.SavedStateHandle
 import com.zephyr.boreal.R
 import com.zephyr.boreal.data.repository.ActivationFailure
 import com.zephyr.boreal.data.repository.ActivationResult
 import com.zephyr.boreal.data.repository.DeviceActivationRepository
 import com.zephyr.boreal.domain.model.SecretKind
+import com.zephyr.boreal.store.user.InMemoryDataStore
+import com.zephyr.boreal.store.user.UserSessionStore
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -21,6 +25,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -35,7 +40,8 @@ class SecretSetupViewModelTest {
   @BeforeEach
   fun setUp() {
     Dispatchers.setMain(testDispatcher)
-    viewModel = SecretSetupViewModel(repository)
+    val store = UserSessionStore(InMemoryDataStore(), CoroutineScope(testDispatcher))
+    viewModel = SecretSetupViewModel(repository, store, SavedStateHandle())
   }
 
   @AfterEach
@@ -119,7 +125,7 @@ class SecretSetupViewModelTest {
   @Test
   fun `a confirmed pin is saved and the setup is done`() =
     runTest {
-      whenever(repository.setSecret(any(), any())).thenReturn(ActivationResult.Success(Unit))
+      whenever(repository.setSecret(any(), any(), anyOrNull())).thenReturn(ActivationResult.Success(Unit))
       viewModel.chooseKind(SecretKind.PIN)
       typePin("246810")
       viewModel.onSubmit()
@@ -128,7 +134,7 @@ class SecretSetupViewModelTest {
       viewModel.onSubmit()
       advanceUntilIdle()
 
-      verify(repository).setSecret(SecretKind.PIN, "246810")
+      verify(repository).setSecret(SecretKind.PIN, "246810", null)
       assertEquals(SecretSetupEvent.Done, viewModel.events.first())
       assertTrue(viewModel.uiState.value.isBusy)
     }
@@ -136,7 +142,7 @@ class SecretSetupViewModelTest {
   @Test
   fun `going back returns to the choice and forgets the first entry`() =
     runTest {
-      whenever(repository.setSecret(any(), any())).thenReturn(ActivationResult.Success(Unit))
+      whenever(repository.setSecret(any(), any(), anyOrNull())).thenReturn(ActivationResult.Success(Unit))
       viewModel.chooseKind(SecretKind.PIN)
       typePin("246810")
       viewModel.onSubmit()
@@ -160,7 +166,7 @@ class SecretSetupViewModelTest {
         viewModel.uiState.value.message
           ?.resId,
       )
-      verify(repository, never()).setSecret(any(), any())
+      verify(repository, never()).setSecret(any(), any(), anyOrNull())
     }
 
   // Pattern
@@ -220,7 +226,7 @@ class SecretSetupViewModelTest {
   @Test
   fun `a confirmed pattern is saved as its digits`() =
     runTest {
-      whenever(repository.setSecret(any(), any())).thenReturn(ActivationResult.Success(Unit))
+      whenever(repository.setSecret(any(), any(), anyOrNull())).thenReturn(ActivationResult.Success(Unit))
       viewModel.chooseKind(SecretKind.PATTERN)
       drawPattern(1, 4, 7, 8, 9)
       viewModel.onPatternFinished()
@@ -229,7 +235,7 @@ class SecretSetupViewModelTest {
       viewModel.onPatternFinished()
       advanceUntilIdle()
 
-      verify(repository).setSecret(SecretKind.PATTERN, "14789")
+      verify(repository).setSecret(SecretKind.PATTERN, "14789", null)
     }
 
   @Test
@@ -254,7 +260,9 @@ class SecretSetupViewModelTest {
   @Test
   fun `a failed save keeps the confirmation so that it can be tried again`() =
     runTest {
-      whenever(repository.setSecret(any(), any())).thenReturn(ActivationResult.Failure(ActivationFailure.OFFLINE))
+      whenever(
+        repository.setSecret(any(), any(), anyOrNull()),
+      ).thenReturn(ActivationResult.Failure(ActivationFailure.OFFLINE))
       viewModel.chooseKind(SecretKind.PIN)
       typePin("246810")
       viewModel.onSubmit()
@@ -273,7 +281,7 @@ class SecretSetupViewModelTest {
   @Test
   fun `a secret the server already holds asks for a new activation`() =
     runTest {
-      whenever(repository.setSecret(any(), any()))
+      whenever(repository.setSecret(any(), any(), anyOrNull()))
         .thenReturn(ActivationResult.Failure(ActivationFailure.SECRET_ALREADY_SET))
       viewModel.chooseKind(SecretKind.PIN)
       typePin("246810")

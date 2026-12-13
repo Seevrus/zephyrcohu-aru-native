@@ -1,7 +1,9 @@
 package com.zephyr.boreal.security
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.util.Base64
 
@@ -32,5 +34,20 @@ class LocalVerifierTest {
   @Test
   fun `every verifier gets its own salt`() {
     assertNotEquals(verifier.create("246810").salt, verifier.create("246810").salt)
+  }
+
+  @Test
+  fun `only the secret it was made from passes the check`() {
+    val created = verifier.create("246810")
+
+    assertTrue(verifier.matches("246810", created.salt, created.value))
+    assertFalse(verifier.matches("246811", created.salt, created.value))
+  }
+
+  @Test
+  fun `a broken stored value never passes`() {
+    verifier.create("246810")
+
+    assertFalse(verifier.matches("246810", "not base64 !", "neither !"))
   }
 }

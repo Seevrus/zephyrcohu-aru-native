@@ -10,7 +10,6 @@ import com.zephyr.boreal.domain.model.User
 import com.zephyr.boreal.domain.model.UserState
 import com.zephyr.boreal.network.ConnectivityObserver
 import com.zephyr.boreal.store.print.PrintSettingsStore
-import com.zephyr.boreal.store.user.UserSessionStore
 import com.zephyr.boreal.ui.components.TileVariant
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
@@ -50,7 +49,6 @@ data class ErrandsUiState(
 class ErrandsViewModel
   @Inject
   constructor(
-    private val userSessionStore: UserSessionStore,
     private val userRepository: UserRepository,
     private val connectivityObserver: ConnectivityObserver,
     private val printSettingsStore: PrintSettingsStore,
@@ -64,8 +62,6 @@ class ErrandsViewModel
       val user: User?,
       val isOnline: Boolean,
       val hasPrinter: Boolean,
-      val isPasswordExpired: Boolean,
-      val isLoggedIn: Boolean,
       val roundsCount: Int,
     )
 
@@ -74,21 +70,18 @@ class ErrandsViewModel
         userRepository.getCurrentUser(),
         connectivityObserver.isInternetReachable,
         printSettingsStore.printSettingsState,
-        userSessionStore.userState,
         roundsRepository.getRounds(),
-      ) { userRes, isOnline, printSettings, session, roundsRes ->
+      ) { userRes, isOnline, printSettings, roundsRes ->
         ErrandsContext(
           user = userRes.getOrNull(),
           isOnline = isOnline,
           hasPrinter = printSettings.selectedPrinterMacAddress != null,
-          isPasswordExpired = session.storedToken?.isPasswordExpired == true,
-          isLoggedIn = session.storedToken?.token != null,
           roundsCount = roundsRes.getOrNull()?.size ?: 0,
         )
       }.distinctUntilChanged()
 
     private val ErrandsContext.isAccessDenied: Boolean
-      get() = !isLoggedIn || isPasswordExpired || !isOnline || !hasPrinter
+      get() = !isOnline || !hasPrinter
 
     val uiState: StateFlow<ErrandsUiState> =
       combine(

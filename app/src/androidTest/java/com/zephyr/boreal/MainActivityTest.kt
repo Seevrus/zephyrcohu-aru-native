@@ -3,13 +3,20 @@ package com.zephyr.boreal
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.zephyr.boreal.domain.model.SecretKind
+import com.zephyr.boreal.security.AndroidKeystoreDeviceKeyManager
+import com.zephyr.boreal.security.LocalVerifier
 import com.zephyr.boreal.store.core.ApplicationScope
 import com.zephyr.boreal.store.core.StoreModule
 import com.zephyr.boreal.store.user.StoredToken
@@ -30,6 +37,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
 import java.io.File
+import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -79,16 +87,37 @@ class MainActivityTest {
     }
   }
 
+  private fun enter(pin: String) {
+    pin.forEach { composeTestRule.onNodeWithTag("pin_key_$it").performScrollTo().performClick() }
+    composeTestRule.onNodeWithTag("unlock_submit").performScrollTo().performClick()
+  }
+
   @Test
-  fun anActivatedPhoneWithASecretOpensTheMainScreen() {
+  fun anActivatedPhoneWithASecretIsUnlockedWithThePin() {
     hiltRule.inject()
+    val verifier = LocalVerifier(AndroidKeystoreDeviceKeyManager()).create("246810")
     runBlocking {
-      sessionStore.recordActivated(StoredToken("token", false, "2099-01-01T00:00:00Z"), "2026-12-12T19:13:29Z")
-      sessionStore.recordSecret(SecretKind.PIN, "verifier", "salt")
+      sessionStore.recordActivated(StoredToken("token", "2099-01-01T00:00:00Z"), Instant.now().toString())
+      sessionStore.recordSecret(SecretKind.PIN, verifier.value, verifier.salt)
     }
+    val mainTitle = context.getString(R.string.screen_main_title)
 
     ActivityScenario.launch(MainActivity::class.java).use {
-      composeTestRule.onNodeWithText(context.getString(R.string.screen_main_title)).assertIsDisplayed()
+      composeTestRule.waitUntil(WAIT_MS) {
+        composeTestRule.onAllNodesWithTag("unlock_submit").fetchSemanticsNodes().isNotEmpty()
+      }
+      composeTestRule.onNodeWithText(mainTitle).assertDoesNotExist()
+
+      enter("000000")
+      composeTestRule
+        .onNodeWithText(context.getString(R.string.unlock_wrong_pin, 19))
+        .performScrollTo()
+        .assertIsDisplayed()
+
+      enter("246810")
+      composeTestRule.waitUntil(WAIT_MS) {
+        composeTestRule.onAllNodesWithText(mainTitle).fetchSemanticsNodes().isNotEmpty()
+      }
     }
   }
 
@@ -96,11 +125,15 @@ class MainActivityTest {
   fun anActivatedPhoneWithoutASecretOpensTheSecretSetup() {
     hiltRule.inject()
     runBlocking {
-      sessionStore.recordActivated(StoredToken("token", false, "2099-01-01T00:00:00Z"), "2026-12-12T19:13:29Z")
+      sessionStore.recordActivated(StoredToken("token", "2099-01-01T00:00:00Z"), "2026-12-12T19:13:29Z")
     }
 
     ActivityScenario.launch(MainActivity::class.java).use {
       composeTestRule.onNodeWithText(context.getString(R.string.secret_setup_title)).assertIsDisplayed()
     }
+  }
+
+  private companion object {
+    const val WAIT_MS = 10_000L
   }
 }

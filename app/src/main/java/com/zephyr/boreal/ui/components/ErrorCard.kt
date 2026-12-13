@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.zephyr.boreal.R
 import com.zephyr.boreal.ui.theme.BorealColors
@@ -25,12 +26,13 @@ import com.zephyr.boreal.ui.theme.NunitoSansFamily
 fun ErrorCard(
   message: String,
   modifier: Modifier = Modifier,
+  verticalPadding: Dp = 16.dp,
 ) {
   Card(
     modifier =
       modifier
         .fillMaxWidth()
-        .padding(vertical = 16.dp),
+        .padding(vertical = verticalPadding),
     shape = RoundedCornerShape(8.dp),
     colors =
       CardDefaults.cardColors(

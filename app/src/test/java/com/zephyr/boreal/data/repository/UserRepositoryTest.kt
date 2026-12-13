@@ -1,8 +1,6 @@
 package com.zephyr.boreal.data.repository
 
 import com.zephyr.boreal.api.AuthApiService
-import com.zephyr.boreal.api.dto.response.LoginResponseDto
-import com.zephyr.boreal.api.dto.response.PartialCompanyDto
 import com.zephyr.boreal.api.dto.response.TokenDto
 import com.zephyr.boreal.data.local.dao.CacheMetadataDao
 import com.zephyr.boreal.data.local.dao.UserDao
@@ -14,7 +12,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -30,25 +27,6 @@ class UserRepositoryTest {
   private val userSessionStore: UserSessionStore = mock()
   private val connectivityObserver: ConnectivityObserver = mock()
   private val cacheMetadataDao: CacheMetadataDao = mock()
-  private val context: android.content.Context = mock()
-
-  private val mockLoginResponse =
-    LoginResponseDto(
-      id = 1,
-      userName = "test@company",
-      state = UserState.IDLE,
-      name = "Test User",
-      phoneNumber = null,
-      isDev = false,
-      roles = listOf(UserRole.ADMIN),
-      storeInUseId = null,
-      storeOwnedId = null,
-      lastActive = "2026-04-03T10:00:00Z",
-      createdAt = "2026-04-03T09:00:00Z",
-      updatedAt = "2026-04-03T09:00:00Z",
-      company = PartialCompanyDto(3, "Company 3"),
-      token = TokenDto("Bearer", "mocked_token", listOf(UserRole.ADMIN)),
-    )
 
   @BeforeEach
   fun setUp() {
@@ -58,7 +36,6 @@ class UserRepositoryTest {
           storedToken =
             com.zephyr.boreal.store.user.StoredToken(
               token = "mock_token",
-              isPasswordExpired = false,
               expiresAt = "2099-01-01T00:00:00Z",
             ),
         ),
@@ -66,7 +43,6 @@ class UserRepositoryTest {
     whenever(userSessionStore.userState).thenReturn(stateFlow)
     val connectivityFlow = MutableStateFlow(true)
     whenever(connectivityObserver.isInternetReachable).thenReturn(connectivityFlow)
-    whenever(context.getString(any())).thenReturn("Error")
     repository =
       UserRepository(
         apiService,
@@ -74,72 +50,8 @@ class UserRepositoryTest {
         connectivityObserver,
         userSessionStore,
         cacheMetadataDao,
-        context,
       )
   }
-
-  @Test
-  fun `login should update session and save to dao on success`() =
-    runTest {
-      whenever(apiService.login(any())).thenReturn(mockLoginResponse)
-
-      val result = repository.login("company", "test", "password")
-
-      assertTrue(result is ApiResource.Success)
-      verify(userSessionStore).updateSession(any())
-      verify(userDao).insertUser(any())
-    }
-
-  @Test
-  fun `login should return error on failure`() =
-    runTest {
-      whenever(apiService.login(any())).thenThrow(RuntimeException("Network error"))
-
-      val result = repository.login("company", "test", "password")
-
-      assertTrue(result is ApiResource.Error)
-      assertEquals("Network error", (result as ApiResource.Error).message)
-    }
-
-  @Test
-  fun `logout should clear session, dao and cache metadata`() =
-    runTest {
-      val result = repository.logout()
-
-      assertTrue(result is ApiResource.Success)
-      verify(apiService).logout()
-      verify(userSessionStore).clearSession()
-      verify(userDao).clearUser()
-      verify(cacheMetadataDao).clearCacheMetadata("get_current_user")
-    }
-
-  @Test
-  fun `changePassword should update session and clear local cache on success`() =
-    runTest {
-      whenever(apiService.changePassword(any())).thenReturn(mockLoginResponse)
-
-      val result = repository.changePassword("newPassword")
-
-      assertTrue(result is ApiResource.Success)
-      verify(apiService).changePassword(any())
-      verify(userSessionStore).updateSession(any())
-      verify(userDao).clearUser()
-      verify(cacheMetadataDao).clearCacheMetadata("get_current_user")
-    }
-
-  @Test
-  fun `changePassword should logout and return error on 401`() =
-    runTest {
-      val responseBody = "Unauthorized".toResponseBody("application/json".toMediaType())
-      val error = retrofit2.HttpException(retrofit2.Response.error<Any>(401, responseBody))
-      whenever(apiService.changePassword(any())).thenThrow(error)
-
-      val result = repository.changePassword("newPassword")
-
-      assertTrue(result is ApiResource.Error)
-      verify(userSessionStore).clearSession()
-      verify(userDao).clearUser()
-    }
 
   private val mockCheckTokenResponse =
     com.zephyr.boreal.api.dto.response.CheckTokenResponseDto(

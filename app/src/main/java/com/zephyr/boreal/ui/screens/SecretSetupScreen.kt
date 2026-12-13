@@ -34,7 +34,6 @@ import com.zephyr.boreal.ui.components.ErrorCard
 import com.zephyr.boreal.ui.components.InfoCard
 import com.zephyr.boreal.ui.components.LoadingIndicator
 import com.zephyr.boreal.ui.components.PatternLock
-import com.zephyr.boreal.ui.components.PatternLockLogic
 import com.zephyr.boreal.ui.components.PinEntryLogic
 import com.zephyr.boreal.ui.components.PinPad
 import com.zephyr.boreal.ui.theme.BorealColors
@@ -54,7 +53,8 @@ fun SecretSetupScreen(
 ) {
   val uiState by viewModel.uiState.collectAsState()
 
-  BackHandler(enabled = uiState.step != SecretSetupStep.CHOOSE && !uiState.isBusy) { viewModel.backToChoice() }
+  val canGoBack = uiState.step == SecretSetupStep.ENTER || uiState.step == SecretSetupStep.CONFIRM
+  BackHandler(enabled = canGoBack && !uiState.isBusy) { viewModel.backToChoice() }
 
   LaunchedEffect(Unit) {
     viewModel.events.collect { event ->
@@ -67,7 +67,10 @@ fun SecretSetupScreen(
 
   Scaffold(
     modifier = modifier,
-    topBar = { BorealTopAppBar(title = stringResource(R.string.secret_setup_title)) },
+    topBar = {
+      val title = if (uiState.isChange) R.string.change_secret_title else R.string.secret_setup_title
+      BorealTopAppBar(title = stringResource(title))
+    },
     containerColor = BorealColors.Background,
   ) { padding ->
     SecretSetupContent(
@@ -79,7 +82,6 @@ fun SecretSetupScreen(
           onBackspace = viewModel::onBackspace,
           onPatternChange = viewModel::onPatternChange,
           onPatternFinished = viewModel::onPatternFinished,
-          onClear = viewModel::onClear,
           onBack = viewModel::backToChoice,
           onSubmit = viewModel::onSubmit,
           onRestartActivation = viewModel::restartActivation,
@@ -95,7 +97,6 @@ data class SecretSetupActions(
   val onBackspace: () -> Unit = {},
   val onPatternChange: (List<Int>) -> Unit = {},
   val onPatternFinished: () -> Unit = {},
-  val onClear: () -> Unit = {},
   val onBack: () -> Unit = {},
   val onSubmit: () -> Unit = {},
   val onRestartActivation: () -> Unit = {},
@@ -175,22 +176,24 @@ private fun SecretInput(
   }
 }
 
+private fun promptFor(uiState: SecretSetupUiState): Int {
+  val isPin = uiState.kind == SecretKind.PIN
+  return when (uiState.step) {
+    SecretSetupStep.OLD -> if (isPin) R.string.change_secret_old_pin else R.string.change_secret_old_pattern
+    SecretSetupStep.CONFIRM -> if (isPin) R.string.secret_setup_pin_confirm else R.string.secret_setup_pattern_confirm
+    else -> if (isPin) R.string.secret_setup_pin_enter else R.string.secret_setup_pattern_enter
+  }
+}
+
 @Composable
 private fun Entry(
   uiState: SecretSetupUiState,
   actions: SecretSetupActions,
 ) {
   val isPin = uiState.kind == SecretKind.PIN
-  val isConfirming = uiState.step == SecretSetupStep.CONFIRM
-  val prompt =
-    when {
-      isPin && isConfirming -> R.string.secret_setup_pin_confirm
-      isPin -> R.string.secret_setup_pin_enter
-      isConfirming -> R.string.secret_setup_pattern_confirm
-      else -> R.string.secret_setup_pattern_enter
-    }
+  val isOld = uiState.step == SecretSetupStep.OLD
 
-  InfoCard(message = stringResource(prompt), modifier = Modifier.fillMaxWidth())
+  InfoCard(message = stringResource(promptFor(uiState)), modifier = Modifier.fillMaxWidth())
   Spacer(modifier = Modifier.height(16.dp))
 
   if (uiState.needsReactivation) {
@@ -206,28 +209,26 @@ private fun Entry(
 
   SecretInput(uiState, actions)
 
-  val isLongEnough =
-    if (isPin) PinEntryLogic.isLongEnough(uiState.pin) else PatternLockLogic.isLongEnough(uiState.pattern)
   Spacer(modifier = Modifier.height(24.dp))
   Column(verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-    BorealButton(
-      text = stringResource(R.string.secret_setup_next),
-      variant = if (isLongEnough) ButtonVariant.OK else ButtonVariant.DISABLED,
-      onClick = actions.onSubmit,
-      modifier = Modifier.fillMaxWidth(BUTTON_WIDTH_FRACTION).testTag("secret_next"),
-    )
-    if (!isPin) {
+    // A drawn pattern is confirmed by lifting the finger, and replaced by drawing again.
+    if (isPin) {
+      val canSubmit = PinEntryLogic.isLongEnough(uiState.pin)
       BorealButton(
-        text = stringResource(R.string.secret_setup_clear),
-        onClick = actions.onClear,
-        modifier = Modifier.fillMaxWidth(BUTTON_WIDTH_FRACTION).testTag("secret_clear"),
+        text = stringResource(R.string.secret_setup_next),
+        variant = if (canSubmit) ButtonVariant.OK else ButtonVariant.DISABLED,
+        onClick = actions.onSubmit,
+        modifier = Modifier.fillMaxWidth(BUTTON_WIDTH_FRACTION).testTag("secret_next"),
       )
     }
-    BorealButton(
-      text = stringResource(R.string.secret_setup_back),
-      onClick = actions.onBack,
-      modifier = Modifier.fillMaxWidth(BUTTON_WIDTH_FRACTION).testTag("secret_back"),
-    )
+    // Leaving the current secret's step is leaving the screen, which the system back does.
+    if (!isOld) {
+      BorealButton(
+        text = stringResource(R.string.secret_setup_back),
+        onClick = actions.onBack,
+        modifier = Modifier.fillMaxWidth(BUTTON_WIDTH_FRACTION).testTag("secret_back"),
+      )
+    }
   }
   // Below the entry, so that it appearing and going does not move the pad or the pattern.
   uiState.message?.let {

@@ -1,11 +1,11 @@
 package com.zephyr.boreal.ui.screens
 
-import androidx.lifecycle.SavedStateHandle
 import com.zephyr.boreal.R
 import com.zephyr.boreal.data.repository.ActivationFailure
 import com.zephyr.boreal.data.repository.ActivationResult
 import com.zephyr.boreal.data.repository.DeviceActivationRepository
 import com.zephyr.boreal.store.user.ActivationState
+import com.zephyr.boreal.store.user.DeactivationNotice
 import com.zephyr.boreal.store.user.DeviceRecord
 import com.zephyr.boreal.store.user.UserSessionStore
 import com.zephyr.boreal.store.user.UserState
@@ -49,8 +49,8 @@ class ActivationViewModelTest {
     whenever(store.currentState()).thenReturn(UserState(device = device))
   }
 
-  private suspend fun viewModel(restart: Boolean = false): ActivationViewModel {
-    val viewModel = ActivationViewModel(repository, store, SavedStateHandle(mapOf("restart" to restart)))
+  private suspend fun viewModel(): ActivationViewModel {
+    val viewModel = ActivationViewModel(repository, store)
     testDispatcher.scheduler.advanceUntilIdle()
     return viewModel
   }
@@ -97,14 +97,13 @@ class ActivationViewModelTest {
     }
 
   @Test
-  fun `a restart forgets the old activation before asking for a new one`() =
+  fun `a phone that lost its activation is told why`() =
     runTest {
-      storedAs(DeviceRecord(userCode = "abc@002"))
+      storedAs(DeviceRecord(userCode = "abc@002", notice = DeactivationNotice.REVOKED))
+      assertEquals(ActivationMessage(R.string.activation_notice_revoked), viewModel().uiState.value.message)
 
-      val state = viewModel(restart = true).uiState.value
-
-      verify(repository).startOver()
-      assertEquals(ActivationStep.USER_CODE, state.step)
+      storedAs(DeviceRecord(notice = DeactivationNotice.KEY_MISMATCH))
+      assertEquals(ActivationMessage(R.string.activation_notice_key_mismatch), viewModel().uiState.value.message)
     }
 
   // Asking for an activation

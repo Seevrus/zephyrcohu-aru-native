@@ -1,6 +1,5 @@
 package com.zephyr.boreal.ui.screens
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zephyr.boreal.R
@@ -8,6 +7,7 @@ import com.zephyr.boreal.data.repository.ActivationFailure
 import com.zephyr.boreal.data.repository.ActivationResult
 import com.zephyr.boreal.data.repository.DeviceActivationRepository
 import com.zephyr.boreal.store.user.ActivationState
+import com.zephyr.boreal.store.user.DeactivationNotice
 import com.zephyr.boreal.store.user.UserSessionStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
@@ -61,7 +61,6 @@ class ActivationViewModel
   constructor(
     private val repository: DeviceActivationRepository,
     private val sessionStore: UserSessionStore,
-    savedStateHandle: SavedStateHandle,
   ) : ViewModel() {
     private val _uiState = MutableStateFlow(ActivationUiState())
     val uiState: StateFlow<ActivationUiState> = _uiState.asStateFlow()
@@ -71,17 +70,18 @@ class ActivationViewModel
 
     init {
       viewModelScope.launch {
-        if (savedStateHandle.get<Boolean>(RESTART_ARGUMENT) == true) {
-          repository.startOver()
-        }
-
         val device = sessionStore.currentState().device
         val userName = device.userCode.orEmpty().substringBefore('@')
         val companyCode = device.userCode?.substringAfter('@', "")?.ifBlank { null } ?: DEFAULT_COMPANY_CODE
         when (device.activationState) {
           ActivationState.NONE ->
             _uiState.update {
-              it.copy(step = ActivationStep.USER_CODE, userName = userName, companyCode = companyCode)
+              it.copy(
+                step = ActivationStep.USER_CODE,
+                userName = userName,
+                companyCode = companyCode,
+                message = device.notice?.toMessage(),
+              )
             }
           ActivationState.REQUESTED ->
             _uiState.update {
@@ -96,6 +96,12 @@ class ActivationViewModel
         }
       }
     }
+
+    private fun DeactivationNotice.toMessage(): ActivationMessage =
+      when (this) {
+        DeactivationNotice.REVOKED -> ActivationMessage(R.string.activation_notice_revoked)
+        DeactivationNotice.KEY_MISMATCH -> ActivationMessage(R.string.activation_notice_key_mismatch)
+      }
 
     fun onUserNameChange(userName: String) {
       _uiState.update { it.copy(userName = userName.filterNot(Char::isWhitespace), message = null) }
@@ -182,7 +188,6 @@ class ActivationViewModel
     }
 
     companion object {
-      const val RESTART_ARGUMENT = "restart"
       private const val CODE_LENGTH = 8
       private val USER_CODE_FORMAT = Regex("""^[^@\s]+@[^@\s]+$""")
     }

@@ -37,10 +37,8 @@ class MainScreenTest {
           uiState =
             MainScreenUiState(
               isReady = true,
-              isLoggedIn = true,
               canUseApp = true,
               isInternetReachable = true,
-              isPasswordExpired = false,
               tiles =
                 listOf(
                   TileUiModel(
@@ -72,8 +70,6 @@ class MainScreenTest {
             ),
           onNavigateToAppLocked = {},
           onNavigateToSettings = {},
-          onNavigateToLogin = {},
-          onNavigateToChangePassword = {},
           onTileClick = {},
           onDismissAlert = {},
           onDismissUpdateAlert = {},
@@ -114,8 +110,6 @@ class MainScreenTest {
             ),
           onNavigateToAppLocked = {},
           onNavigateToSettings = {},
-          onNavigateToLogin = {},
-          onNavigateToChangePassword = {},
           onTileClick = {},
           onDismissAlert = {},
           onDismissUpdateAlert = {},
@@ -154,8 +148,6 @@ class MainScreenTest {
             ),
           onNavigateToAppLocked = {},
           onNavigateToSettings = {},
-          onNavigateToLogin = {},
-          onNavigateToChangePassword = {},
           onTileClick = { clickedTile = it },
           onDismissAlert = {},
           onDismissUpdateAlert = {},
@@ -179,8 +171,6 @@ class MainScreenTest {
           uiState = MainScreenUiState(isReady = true, isUpdateAvailable = true),
           onNavigateToAppLocked = {},
           onNavigateToSettings = {},
-          onNavigateToLogin = {},
-          onNavigateToChangePassword = {},
           onTileClick = {},
           onDismissAlert = {},
           onDismissUpdateAlert = { dismissed = true },
@@ -218,8 +208,6 @@ class MainScreenTest {
             ),
           onNavigateToAppLocked = {},
           onNavigateToSettings = {},
-          onNavigateToLogin = {},
-          onNavigateToChangePassword = {},
           onTileClick = {},
           onDismissAlert = {},
           onDismissUpdateAlert = {},

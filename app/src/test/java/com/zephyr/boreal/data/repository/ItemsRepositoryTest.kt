@@ -38,7 +38,6 @@ class ItemsRepositoryTest {
           storedToken =
             com.zephyr.boreal.store.user.StoredToken(
               token = "mock_token",
-              isPasswordExpired = false,
               expiresAt = "2099-01-01T00:00:00Z",
             ),
         ),

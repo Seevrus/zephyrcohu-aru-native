@@ -135,11 +135,12 @@ hardware, the verifier can't be brute-forced off the device.
    locked) is handled by the background result: the App routes to Unlock with an online-required
    message, to Activation (revoked), or to a "device locked, contact admin" screen.
 
-**Attempts:**
-- Locally, 5 failed entries disable the local verifier until a server-confirmed unlock
-  succeeds.
-- On the server, 5 consecutive failures lock the device (`devices.locked_at`). An admin unlocks
-  it in Integra, or the user re-activates.
+**Attempts** _(revised 2026-12-13)_**:**
+- From the 5th wrong entry in a row the next one has to wait: 30 s, 1 min, 5 min, then 15 min each.
+  The phone and the server use the same schedule.
+- Locally, 20 wrong entries turn the local verifier off until a server-confirmed unlock.
+- On the server, 20 consecutive failures lock the device (`devices.locked_at`). An admin unlocks it
+  in Integra, or the user activates again.
 
 **Idle re-lock:** after **15 min** in the background _(default)_, and at every cold start.
 

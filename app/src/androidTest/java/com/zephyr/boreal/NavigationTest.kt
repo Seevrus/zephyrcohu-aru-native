@@ -11,9 +11,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.test.platform.app.InstrumentationRegistry
+import com.zephyr.boreal.ui.screens.AppGate
 import com.zephyr.boreal.ui.screens.AppLockedScreenContent
-import com.zephyr.boreal.ui.screens.LoginScreenContent
-import com.zephyr.boreal.ui.screens.LoginUiState
 import com.zephyr.boreal.ui.screens.MainScreenContent
 import com.zephyr.boreal.ui.screens.MainScreenUiState
 import com.zephyr.boreal.ui.theme.BorealTheme
@@ -26,6 +25,11 @@ class NavigationTest {
   val composeTestRule = createComposeRule()
 
   private lateinit var navController: NavController
+
+  private fun follow(gate: AppGate) {
+    val controller = navController as androidx.navigation.NavHostController
+    controller.follow(gate, checkNotNull(controller.currentDestination?.route))
+  }
 
   @Test
   fun navigationReplacement_fromAppLockedToMain_clearsBackstack() {
@@ -78,10 +82,8 @@ class NavigationTest {
                 uiState =
                   MainScreenUiState(
                     isReady = true,
-                    isLoggedIn = true,
                     canUseApp = false, // Should trigger navigation immediately
                     isInternetReachable = true,
-                    isPasswordExpired = false,
                   ),
                 onNavigateToAppLocked = {
                   navController.navigate("app_locked") {
@@ -89,8 +91,6 @@ class NavigationTest {
                   }
                 },
                 onNavigateToSettings = {},
-                onNavigateToLogin = {},
-                onNavigateToChangePassword = {},
                 onTileClick = {},
                 onDismissAlert = {},
                 onDismissUpdateAlert = {},
@@ -114,83 +114,47 @@ class NavigationTest {
   }
 
   @Test
-  fun navigation_fromMainToLogin() {
-    val context = InstrumentationRegistry.getInstrumentation().targetContext
-    val loginPrompt = context.getString(R.string.main_login_prompt)
-
+  fun locking_putsTheUnlockOnTop_andUnlockingReturnsThere() {
     composeTestRule.setContent {
       BorealTheme {
         Surface {
           navController = rememberNavController()
           NavHost(navController = navController as androidx.navigation.NavHostController, startDestination = "main") {
-            composable("main") {
-              MainScreenContent(
-                uiState =
-                  MainScreenUiState(
-                    isReady = true,
-                    isLoggedIn = false,
-                    canUseApp = null,
-                    isInternetReachable = true,
-                    isPasswordExpired = false,
-                  ),
-                onNavigateToAppLocked = {},
-                onNavigateToSettings = {},
-                onNavigateToLogin = {
-                  navController.navigate("login")
-                },
-                onNavigateToChangePassword = {},
-                onTileClick = {},
-                onDismissAlert = {},
-                onDismissUpdateAlert = {},
-              )
-            }
-            composable("login") {
-              Box {}
-            }
+            composable("main") { Box {} }
+            composable("receipts") { Box {} }
+            composable("unlock") { Box {} }
           }
         }
       }
     }
 
-    composeTestRule.onNodeWithText(loginPrompt).performClick()
+    composeTestRule.runOnIdle { navController.navigate("receipts") }
 
+    composeTestRule.runOnIdle { follow(AppGate.UNLOCK) }
+    composeTestRule.runOnIdle { assertEquals("unlock", navController.currentDestination?.route) }
+
+    composeTestRule.runOnIdle { follow(AppGate.OPEN) }
     composeTestRule.runOnIdle {
-      assertEquals("login", navController.currentDestination?.route)
+      assertEquals("receipts", navController.currentDestination?.route)
+      assertEquals("main", navController.previousBackStackEntry?.destination?.route)
     }
   }
 
   @Test
-  fun navigationReplacement_fromLoginToMain_clearsBackstack() {
+  fun unlockingAtStartUp_replacesTheUnlockWithMain() {
     composeTestRule.setContent {
       BorealTheme {
         Surface {
           navController = rememberNavController()
-          NavHost(navController = navController as androidx.navigation.NavHostController, startDestination = "login") {
-            composable("login") {
-              LoginScreenContent(
-                uiState = LoginUiState(isInternetReachable = true, userName = "abc", password = "123"),
-                onCompanyCodeChange = {},
-                onUserNameChange = {},
-                onPasswordChange = {},
-                onLogin = {
-                  navController.navigate("main") {
-                    popUpTo(0) { inclusive = true }
-                  }
-                },
-              )
-            }
-            composable("main") {
-              Box {}
-            }
+          NavHost(navController = navController as androidx.navigation.NavHostController, startDestination = "unlock") {
+            composable("main") { Box {} }
+            composable("unlock") { Box {} }
           }
         }
       }
     }
 
-    val context = InstrumentationRegistry.getInstrumentation().targetContext
-    val loginButtonLabel = context.getString(R.string.login_button_label)
-
-    composeTestRule.onNodeWithText(loginButtonLabel).performClick()
+    composeTestRule.runOnIdle { follow(AppGate.OPEN) }
 
     composeTestRule.runOnIdle {
       assertEquals("main", navController.currentDestination?.route)
@@ -213,17 +177,13 @@ class NavigationTest {
                 uiState =
                   MainScreenUiState(
                     isReady = true,
-                    isLoggedIn = true,
                     canUseApp = true,
                     isInternetReachable = true,
-                    isPasswordExpired = false,
                   ),
                 onNavigateToAppLocked = {},
                 onNavigateToSettings = {
                   navController.navigate("settings")
                 },
-                onNavigateToLogin = {},
-                onNavigateToChangePassword = {},
                 onTileClick = {},
                 onDismissAlert = {},
                 onDismissUpdateAlert = {},
@@ -283,9 +243,9 @@ class NavigationTest {
   }
 
   @Test
-  fun navigation_fromSettingsToLogin() {
+  fun navigation_fromSettingsToTheSecretChange() {
     val context = InstrumentationRegistry.getInstrumentation().targetContext
-    val loginTileTitle = context.getString(R.string.tile_login)
+    val changeTileTitle = context.getString(R.string.tile_change_secret)
 
     composeTestRule.setContent {
       BorealTheme {
@@ -297,27 +257,22 @@ class NavigationTest {
           ) {
             composable("settings") {
               com.zephyr.boreal.ui.screens.SettingsScreenContent(
-                isLoggedIn = false,
-                isIdle = false,
-                isLoading = false,
                 isInternetReachable = true,
-                onNavigateToLogin = {
-                  navController.navigate("login")
+                onNavigateToChangeSecret = {
+                  navController.navigate("secret_setup")
                 },
               )
             }
-            composable("login") {
-              Box {}
-            }
+            composable("secret_setup") { Box {} }
           }
         }
       }
     }
 
-    composeTestRule.onNodeWithText(loginTileTitle).performClick()
+    composeTestRule.onNodeWithText(changeTileTitle).performClick()
 
     composeTestRule.runOnIdle {
-      assertEquals("login", navController.currentDestination?.route)
+      assertEquals("secret_setup", navController.currentDestination?.route)
     }
   }
 }

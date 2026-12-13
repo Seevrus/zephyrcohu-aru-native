@@ -1,6 +1,7 @@
 package com.zephyr.boreal.di
 
 import com.zephyr.boreal.api.AuthInterceptor
+import com.zephyr.boreal.api.TokenAuthenticator
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.mock
@@ -11,7 +12,9 @@ class NetworkModuleTest {
   fun `OkHttpClient timeouts match the backend's execution timeout budget`() {
     val authInterceptor: AuthInterceptor = mock()
 
-    val client = NetworkModule.provideOkHttpClient(authInterceptor)
+    val tokenAuthenticator: TokenAuthenticator = mock()
+
+    val client = NetworkModule.provideOkHttpClient(authInterceptor, tokenAuthenticator)
 
     // Laravel's default max_execution_time is 30s; the client must wait at
     // least that long instead of relying on OkHttp's 10s default, otherwise

@@ -12,7 +12,9 @@ import com.zephyr.boreal.data.local.dao.UserDao
 import com.zephyr.boreal.domain.model.SecretKind
 import com.zephyr.boreal.domain.model.UserRole
 import com.zephyr.boreal.domain.model.UserState
+import com.zephyr.boreal.security.AppLock
 import com.zephyr.boreal.security.FakeDeviceKeyManager
+import com.zephyr.boreal.security.FakeTimeSource
 import com.zephyr.boreal.security.KeyEncoding
 import com.zephyr.boreal.security.LocalVerifier
 import com.zephyr.boreal.store.user.DeviceRecord
@@ -44,6 +46,7 @@ class DeviceActivationRepositoryTest {
   private val userDao: UserDao = mock()
   private val store: UserSessionStore = mock()
   private val keys = FakeDeviceKeyManager()
+  private val appLock = AppLock(FakeTimeSource())
   private lateinit var repository: DeviceActivationRepository
 
   private val deviceInfo = DeviceInfo(model = "Pixel 9", appVersion = "0.51.0")
@@ -59,6 +62,8 @@ class DeviceActivationRepositoryTest {
         sessionStore = store,
         deviceInfo = deviceInfo,
         json = Json { ignoreUnknownKeys = true },
+        standing = DeviceStanding(store, keys, userDao, mock(), appLock),
+        appLock = appLock,
       )
   }
 
@@ -184,7 +189,7 @@ class DeviceActivationRepositoryTest {
       verify(userDao).insertUser(any())
       val token = argumentCaptor<StoredToken>()
       verify(store).recordActivated(token.capture(), any())
-      assertEquals(StoredToken("1|secret", false, "2026-12-13T19:13:29.000000Z"), token.firstValue)
+      assertEquals(StoredToken("1|secret", "2026-12-13T19:13:29.000000Z"), token.firstValue)
     }
 
   @Test
@@ -322,5 +327,41 @@ class DeviceActivationRepositoryTest {
 
       assertEquals(1, keys.deleted)
       verify(store).deactivate()
+    }
+
+  @Test
+  fun `setting the secret leaves the app open`() =
+    runTest {
+      keys.generateKeyPair()
+      whenever(api.nonce()).thenReturn(DataEnvelopeDto(NonceDto("nonce-1", 60)))
+      whenever(api.setSecret(any())).thenReturn(DataEnvelopeDto(SecretSetDto("pin")))
+
+      repository.setSecret(SecretKind.PIN, "246810", "111111")
+
+      assertEquals(false, appLock.isLocked.value)
+    }
+
+  @Test
+  fun `refusals of a secret change are told apart`() =
+    runTest {
+      keys.generateKeyPair()
+      whenever(api.nonce()).thenReturn(DataEnvelopeDto(NonceDto("nonce-1", 60)))
+      val refusals =
+        listOf(
+          refusal(401, "invalid_secret", ""","attemptsLeft":17""") to
+            ActivationResult.Failure(ActivationFailure.WRONG_OLD_SECRET, attemptsLeft = 17),
+          refusal(429, "retry_later", ""","retryAfter":45""") to
+            ActivationResult.Failure(ActivationFailure.RETRY_LATER, retryAfterSeconds = 45),
+          refusal(423, "device_locked") to ActivationResult.Failure(ActivationFailure.DEVICE_LOCKED),
+        )
+
+      refusals.forEach { (error, expected) ->
+        org.mockito.kotlin
+          .doAnswer { throw error }
+          .whenever(api)
+          .setSecret(any())
+
+        assertEquals(expected, repository.setSecret(SecretKind.PIN, "246810", "111111"))
+      }
     }
 }

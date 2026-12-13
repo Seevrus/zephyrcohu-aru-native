@@ -48,7 +48,7 @@ class PartnersRepositoryTest {
   fun setUp() {
     whenever(connectivityObserver.isInternetReachable).thenReturn(MutableStateFlow(true))
     whenever(userSessionStore.userState).thenReturn(
-      MutableStateFlow(UserState(storedToken = StoredToken("token", false, "2099"))),
+      MutableStateFlow(UserState(storedToken = StoredToken("token", "2099"))),
     )
 
     repository =

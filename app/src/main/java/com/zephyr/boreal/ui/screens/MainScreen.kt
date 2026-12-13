@@ -35,8 +35,6 @@ fun MainScreen(
   modifier: Modifier = Modifier,
   onNavigateToAppLocked: () -> Unit = {},
   onNavigateToSettings: () -> Unit = {},
-  onNavigateToLogin: () -> Unit = {},
-  onNavigateToChangePassword: () -> Unit = {},
   onNavigateToErrands: () -> Unit = {},
   onNavigateToSelectPartner: () -> Unit = {},
   onNavigateToReceiptsList: () -> Unit = {},
@@ -66,8 +64,6 @@ fun MainScreen(
     uiState = uiState,
     onNavigateToAppLocked = onNavigateToAppLocked,
     onNavigateToSettings = onNavigateToSettings,
-    onNavigateToLogin = onNavigateToLogin,
-    onNavigateToChangePassword = onNavigateToChangePassword,
     onTileClick = viewModel::onTileClick,
     onDismissAlert = viewModel::dismissAlert,
     onDismissUpdateAlert = viewModel::dismissUpdateAlert,
@@ -81,15 +77,13 @@ fun MainScreenContent(
   uiState: MainScreenUiState,
   onNavigateToAppLocked: () -> Unit,
   onNavigateToSettings: () -> Unit,
-  onNavigateToLogin: () -> Unit,
-  onNavigateToChangePassword: () -> Unit,
   onTileClick: (TileUiModel<MainTileId>) -> Unit,
   onDismissAlert: () -> Unit,
   onDismissUpdateAlert: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  LaunchedEffect(uiState.isLoggedIn, uiState.canUseApp) {
-    if (uiState.isLoggedIn && uiState.canUseApp == false) {
+  LaunchedEffect(uiState.canUseApp) {
+    if (uiState.canUseApp == false) {
       onNavigateToAppLocked()
     }
   }
@@ -108,8 +102,6 @@ fun MainScreenContent(
   ) { innerPadding ->
     MainScreenBody(
       uiState = uiState,
-      onNavigateToLogin = onNavigateToLogin,
-      onNavigateToChangePassword = onNavigateToChangePassword,
       onTileClick = onTileClick,
       innerPadding = innerPadding,
     )
@@ -141,8 +133,6 @@ fun MainScreenContent(
 @Composable
 private fun MainScreenBody(
   uiState: MainScreenUiState,
-  onNavigateToLogin: () -> Unit,
-  onNavigateToChangePassword: () -> Unit,
   onTileClick: (TileUiModel<MainTileId>) -> Unit,
   innerPadding: PaddingValues,
 ) {
@@ -162,8 +152,6 @@ private fun MainScreenBody(
     ) {
       MainScreenList(
         uiState = uiState,
-        onNavigateToLogin = onNavigateToLogin,
-        onNavigateToChangePassword = onNavigateToChangePassword,
         onTileClick = onTileClick,
         modifier = Modifier.weight(1f),
       )
@@ -181,8 +169,6 @@ private fun MainScreenBody(
 @Composable
 private fun MainScreenList(
   uiState: MainScreenUiState,
-  onNavigateToLogin: () -> Unit,
-  onNavigateToChangePassword: () -> Unit,
   onTileClick: (TileUiModel<MainTileId>) -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -195,26 +181,6 @@ private fun MainScreenList(
         InfoCard(
           message = stringResource(R.string.offline_warning),
           modifier = Modifier.padding(bottom = 16.dp),
-        )
-      }
-    }
-
-    if (!uiState.isLoggedIn && uiState.isInternetReachable) {
-      item {
-        InfoCard(
-          message = stringResource(R.string.main_login_prompt),
-          modifier = Modifier.padding(bottom = 16.dp),
-          onClick = onNavigateToLogin,
-        )
-      }
-    }
-
-    if (uiState.isLoggedIn && uiState.isPasswordExpired && uiState.isInternetReachable) {
-      item {
-        InfoCard(
-          message = stringResource(R.string.change_password_expired_warning),
-          modifier = Modifier.padding(bottom = 16.dp),
-          onClick = onNavigateToChangePassword,
         )
       }
     }

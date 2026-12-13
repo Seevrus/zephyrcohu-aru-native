@@ -3,17 +3,6 @@ package com.zephyr.boreal.api.dto.request
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class LoginRequestDto(
-  val userName: String,
-  val password: String,
-)
-
-@Serializable
-data class ChangePasswordRequestDto(
-  val password: String,
-)
-
-@Serializable
 data class SelectStoreRequestDto(
   val data: SelectStoreDataDto,
 )
@@ -141,4 +130,33 @@ data class SetSecretRequestDto(
   // "pin" or "pattern"
   val kind: String,
   val secret: String,
+  // Only when changing the secret; left out of the first one
+  val oldSecret: String? = null,
+)
+
+@Serializable
+data class UnlockRequestDto(
+  val deviceFingerprint: String,
+  val nonce: String,
+  val nonceSignature: String,
+  val secret: String,
+  val appVersion: String,
+)
+
+@Serializable
+data class RefreshRequestDto(
+  val deviceFingerprint: String,
+  val nonce: String,
+  val nonceSignature: String,
+  val appVersion: String,
+)
+
+@Serializable
+data class UnlockEventDto(
+  val occurredAt: String,
+)
+
+@Serializable
+data class UnlockEventsRequestDto(
+  val events: List<UnlockEventDto>,
 )

@@ -79,11 +79,9 @@ data class RoundInfoUiModel(
 
 data class MainScreenUiState(
   val isReady: Boolean = false,
-  val isLoggedIn: Boolean = false,
   val canUseApp: Boolean? = null,
   val userName: String? = null,
   val isInternetReachable: Boolean = true,
-  val isPasswordExpired: Boolean = false,
   val tiles: List<TileUiModel<MainTileId>> = emptyList(),
   val alertState: AlertUiState? = null,
   val roundInfo: RoundInfoUiModel? = null,
@@ -124,12 +122,6 @@ class MainViewModel
       val hasPrinter: Boolean,
     )
 
-    private data class UserContext(
-      val isLoggedIn: Boolean,
-      val isPasswordExpired: Boolean,
-      val user: User?,
-    )
-
     private val deviceStateFlow =
       combine(
         connectivityObserver.isInternetReachable,
@@ -141,31 +133,23 @@ class MainViewModel
         )
       }.distinctUntilChanged()
 
-    private val userContextFlow =
-      combine(
-        userSessionStore.userState,
-        userRepository.getCurrentUser(),
-      ) { session, userResource ->
-        UserContext(
-          isLoggedIn = session.storedToken?.token != null,
-          isPasswordExpired = session.storedToken?.isPasswordExpired == true,
-          user = userResource.getOrNull(),
-        )
-      }.distinctUntilChanged()
+    private val userFlow =
+      userRepository
+        .getCurrentUser()
+        .map { it.getOrNull() }
+        .distinctUntilChanged()
 
     private val tilesFlow =
       combine(
-        userContextFlow,
+        userFlow,
         deviceStateFlow,
         receiptsStore.receipts,
-      ) { userCtx, deviceCtx, receipts ->
-        val isRoundInProgress = userCtx.user?.state == UserState.ON_ROUND
+      ) { user, deviceCtx, receipts ->
+        val isRoundInProgress = user?.state == UserState.ON_ROUND
         buildTiles(
-          isLoggedIn = userCtx.isLoggedIn,
-          isPasswordExpired = userCtx.isPasswordExpired,
           isOnline = deviceCtx.isOnline,
           hasPrinter = deviceCtx.hasPrinter,
-          user = userCtx.user,
+          user = user,
           receiptsCount = if (isRoundInProgress) receipts.size else 0,
         )
       }.distinctUntilChanged()
@@ -173,13 +157,13 @@ class MainViewModel
     val uiState: StateFlow<MainScreenUiState> =
       combine(
         isReadyFlow,
-        userContextFlow,
+        userFlow,
         deviceStateFlow,
         tilesFlow,
         alertStateFlow,
-      ) { isReady, userCtx, deviceCtx, tiles, alert ->
+      ) { isReady, user, deviceCtx, tiles, alert ->
         val roundInfo =
-          userCtx.user?.lastRound?.let { round ->
+          user?.lastRound?.let { round ->
             if (round.roundFinished == null) {
               val dateStr =
                 try {
@@ -205,11 +189,9 @@ class MainViewModel
 
         MainScreenUiState(
           isReady = isReady,
-          isLoggedIn = userCtx.isLoggedIn,
-          canUseApp = userCtx.user?.canUseApp,
-          userName = userCtx.user?.userName,
+          canUseApp = user?.canUseApp,
+          userName = user?.userName,
           isInternetReachable = deviceCtx.isOnline,
-          isPasswordExpired = userCtx.isPasswordExpired,
           alertState = alert,
           tiles = tiles,
           roundInfo = roundInfo,
@@ -230,10 +212,10 @@ class MainViewModel
       }
       viewModelScope.launch { consumePendingResetAfterPrint() }
       viewModelScope.launch {
-        combine(userContextFlow, deviceStateFlow) { userCtx, deviceCtx -> userCtx to deviceCtx }
+        combine(userFlow, deviceStateFlow) { user, deviceCtx -> user to deviceCtx }
           .distinctUntilChanged()
-          .collect { (userCtx, deviceCtx) ->
-            refreshStateDrivenData(userCtx, deviceCtx)
+          .collect { (user, deviceCtx) ->
+            refreshStateDrivenData(user, deviceCtx)
           }
       }
       viewModelScope.launch {
@@ -249,14 +231,14 @@ class MainViewModel
     }
 
     private suspend fun refreshStateDrivenData(
-      userCtx: UserContext,
+      user: User?,
       deviceCtx: DeviceState,
     ) {
-      if (!userCtx.isLoggedIn || userCtx.isPasswordExpired || !deviceCtx.isOnline) {
+      if (!deviceCtx.isOnline) {
         return
       }
 
-      when (userCtx.user?.state) {
+      when (user?.state) {
         UserState.LOADING -> {
           itemsRepository.getItems().first()
           storesRepository.getStores().first()
@@ -267,7 +249,7 @@ class MainViewModel
           partnersRepository.getPartnerLists().first()
           partnersRepository.getPartners().first()
           itemsRepository.getPriceLists().first()
-          ensureStoreSessionPopulated(userCtx.user.storeInUseId)
+          ensureStoreSessionPopulated(user.storeInUseId)
         }
         else -> {}
       }
@@ -293,31 +275,24 @@ class MainViewModel
       receiptsStore.resetReceipts()
       storeSessionStore.resetSelectedStoreCurrentState()
       userSessionStore.setPendingResetAfterPrint(false)
-
-      val storedToken = userSessionStore.userState.first().storedToken
-      if (storedToken != null && !storedToken.isTokenExpired) {
-        userRepository.logout()
-      }
+      // The round is over, so whatever is cached about the user is out of date.
+      cacheMetadataDao.clearCacheMetadata("get_current_user")
     }
 
     private fun buildTiles(
-      isLoggedIn: Boolean,
-      isPasswordExpired: Boolean,
       isOnline: Boolean,
       hasPrinter: Boolean,
       user: User?,
       receiptsCount: Int,
     ): List<TileUiModel<MainTileId>> =
       listOf(
-        createStorageTile(isLoggedIn, isPasswordExpired, isOnline, hasPrinter, user),
-        createSellTile(isLoggedIn, hasPrinter, user),
-        createErrandsTile(isLoggedIn, isPasswordExpired, isOnline, hasPrinter),
-        createReceiptsTile(isLoggedIn, hasPrinter, receiptsCount),
+        createStorageTile(isOnline, hasPrinter, user),
+        createSellTile(hasPrinter, user),
+        createErrandsTile(isOnline, hasPrinter),
+        createReceiptsTile(hasPrinter, receiptsCount),
       )
 
     private fun createStorageTile(
-      isLoggedIn: Boolean,
-      isPasswordExpired: Boolean,
       isOnline: Boolean,
       hasPrinter: Boolean,
       user: User?,
@@ -326,8 +301,6 @@ class MainViewModel
       var messageResId: Int? = null
 
       when {
-        !isLoggedIn -> messageResId = R.string.disabled_tile_logged_out
-        isPasswordExpired -> messageResId = R.string.change_password_expired_warning
         user != null && !user.canLoadAnyStore && !user.canLoadStore -> messageResId = R.string.disabled_tile_no_role
         !isOnline -> messageResId = R.string.disabled_tile_offline
         !hasPrinter -> messageResId = R.string.disabled_tile_no_printer
@@ -350,7 +323,6 @@ class MainViewModel
     }
 
     private fun createSellTile(
-      isLoggedIn: Boolean,
       hasPrinter: Boolean,
       user: User?,
     ): TileUiModel<MainTileId> {
@@ -358,7 +330,6 @@ class MainViewModel
       var messageResId: Int? = null
 
       when {
-        !isLoggedIn -> messageResId = R.string.disabled_tile_logged_out
         !hasPrinter -> messageResId = R.string.disabled_tile_no_printer
         user != null -> {
           if (user.state == UserState.ON_ROUND) {
@@ -379,8 +350,6 @@ class MainViewModel
     }
 
     private fun createErrandsTile(
-      isLoggedIn: Boolean,
-      isPasswordExpired: Boolean,
       isOnline: Boolean,
       hasPrinter: Boolean,
     ): TileUiModel<MainTileId> {
@@ -388,8 +357,6 @@ class MainViewModel
       var messageResId: Int? = null
 
       when {
-        !isLoggedIn -> messageResId = R.string.disabled_tile_logged_out
-        isPasswordExpired -> messageResId = R.string.change_password_expired_warning
         !isOnline -> messageResId = R.string.disabled_tile_offline
         hasPrinter -> state = TileVariant.NEUTRAL
         else -> messageResId = R.string.disabled_tile_no_printer
@@ -405,7 +372,6 @@ class MainViewModel
     }
 
     private fun createReceiptsTile(
-      isLoggedIn: Boolean,
       hasPrinter: Boolean,
       receiptsCount: Int,
     ): TileUiModel<MainTileId> {
@@ -413,7 +379,6 @@ class MainViewModel
       var messageResId: Int? = null
 
       when {
-        !isLoggedIn -> messageResId = R.string.disabled_tile_logged_out
         !hasPrinter -> messageResId = R.string.disabled_tile_no_printer
         receiptsCount > 0 -> state = TileVariant.NEUTRAL
         else -> messageResId = R.string.disabled_tile_no_receipts

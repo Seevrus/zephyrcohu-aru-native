@@ -51,7 +51,7 @@ class BaseRepositoryTest {
     val userStateFlow =
       MutableStateFlow(
         UserState(
-          storedToken = StoredToken("token", false, "2099-01-01T00:00:00Z"),
+          storedToken = StoredToken("token", "2099-01-01T00:00:00Z"),
         ),
       )
     whenever(userSessionStore.userState).thenReturn(userStateFlow)

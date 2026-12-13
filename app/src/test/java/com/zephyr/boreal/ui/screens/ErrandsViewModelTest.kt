@@ -9,9 +9,6 @@ import com.zephyr.boreal.domain.model.User
 import com.zephyr.boreal.network.ConnectivityObserver
 import com.zephyr.boreal.store.print.PrintSettingsState
 import com.zephyr.boreal.store.print.PrintSettingsStore
-import com.zephyr.boreal.store.user.StoredToken
-import com.zephyr.boreal.store.user.UserSessionStore
-import com.zephyr.boreal.store.user.UserState
 import com.zephyr.boreal.ui.components.TileVariant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -34,7 +31,6 @@ import org.mockito.kotlin.whenever
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ErrandsViewModelTest {
-  private val userSessionStore: UserSessionStore = mock()
   private val userRepository: UserRepository = mock()
   private val connectivityObserver: ConnectivityObserver = mock()
   private val printSettingsStore: PrintSettingsStore = mock()
@@ -42,7 +38,6 @@ class ErrandsViewModelTest {
   private val testDispatcher = StandardTestDispatcher()
 
   private val isInternetReachableFlow = MutableStateFlow(true)
-  private val userStoreStateFlow = MutableStateFlow(UserState())
   private val printSettingsFlow = MutableStateFlow(PrintSettingsState())
   private val currentUserFlow = MutableStateFlow<ApiResource<User>>(ApiResource.Loading())
   private val roundsFlow = MutableStateFlow<ApiResource<List<Round>>>(ApiResource.Success(emptyList()))
@@ -52,7 +47,6 @@ class ErrandsViewModelTest {
     Dispatchers.setMain(testDispatcher)
     whenever(userRepository.getCurrentUser()).thenReturn(currentUserFlow)
     whenever(connectivityObserver.isInternetReachable).thenReturn(isInternetReachableFlow)
-    whenever(userSessionStore.userState).thenReturn(userStoreStateFlow)
     whenever(printSettingsStore.printSettingsState).thenReturn(printSettingsFlow)
     whenever(roundsRepository.getRounds()).thenReturn(roundsFlow)
   }
@@ -64,7 +58,6 @@ class ErrandsViewModelTest {
 
   private fun createViewModel() =
     ErrandsViewModel(
-      userSessionStore,
       userRepository,
       connectivityObserver,
       printSettingsStore,
@@ -75,7 +68,6 @@ class ErrandsViewModelTest {
   fun `should navigate back if offline`() =
     runTest {
       isInternetReachableFlow.value = false
-      userStoreStateFlow.value = UserState(storedToken = StoredToken("token", false, "2099"))
       printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = "00:11:22:33:44:55")
 
       val viewModel = createViewModel()
@@ -94,26 +86,6 @@ class ErrandsViewModelTest {
   fun `should navigate back if printer is missing`() =
     runTest {
       printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = null)
-      userStoreStateFlow.value = UserState(storedToken = StoredToken("token", false, "2099"))
-      isInternetReachableFlow.value = true
-
-      val viewModel = createViewModel()
-      val uiStateJob = backgroundScope.launch { viewModel.uiState.collect() }
-      val events = mutableListOf<ErrandsEvent>()
-      val job = launch { viewModel.events.collect { events.add(it) } }
-
-      runCurrent()
-
-      assertTrue(events.contains(ErrandsEvent.NavigateBack))
-      job.cancel()
-      uiStateJob.cancel()
-    }
-
-  @Test
-  fun `should navigate back if password is expired`() =
-    runTest {
-      userStoreStateFlow.value = UserState(storedToken = StoredToken("token", true, "2099-01-01T00:00:00Z"))
-      printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = "00:11:22:33:44:55")
       isInternetReachableFlow.value = true
 
       val viewModel = createViewModel()
@@ -131,7 +103,6 @@ class ErrandsViewModelTest {
   @Test
   fun `tiles should be present when ready and access allowed`() =
     runTest {
-      userStoreStateFlow.value = UserState(storedToken = StoredToken("token", false, "2099"))
       printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = "00:11:22:33:44:55")
       isInternetReachableFlow.value = true
 
@@ -154,7 +125,6 @@ class ErrandsViewModelTest {
   @Test
   fun `Start tile should be OK when user is IDLE`() =
     runTest {
-      userStoreStateFlow.value = UserState(storedToken = StoredToken("token", false, "2099"))
       printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = "00:11:22:33:44:55")
       isInternetReachableFlow.value = true
 
@@ -175,7 +145,6 @@ class ErrandsViewModelTest {
   @Test
   fun `Start tile should be DISABLED with message when user is ON_ROUND`() =
     runTest {
-      userStoreStateFlow.value = UserState(storedToken = StoredToken("token", false, "2099"))
       printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = "00:11:22:33:44:55")
       isInternetReachableFlow.value = true
 
@@ -197,7 +166,6 @@ class ErrandsViewModelTest {
   @Test
   fun `End tile should be WARNING when user is ON_ROUND and online`() =
     runTest {
-      userStoreStateFlow.value = UserState(storedToken = StoredToken("token", false, "2099"))
       printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = "00:11:22:33:44:55")
       isInternetReachableFlow.value = true
 
@@ -218,7 +186,6 @@ class ErrandsViewModelTest {
   @Test
   fun `End tile should be DISABLED when user is IDLE`() =
     runTest {
-      userStoreStateFlow.value = UserState(storedToken = StoredToken("token", false, "2099"))
       printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = "00:11:22:33:44:55")
       isInternetReachableFlow.value = true
 
@@ -240,7 +207,6 @@ class ErrandsViewModelTest {
   @Test
   fun `List tile should be NEUTRAL when rounds are present`() =
     runTest {
-      userStoreStateFlow.value = UserState(storedToken = StoredToken("token", false, "2099"))
       printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = "00:11:22:33:44:55")
       isInternetReachableFlow.value = true
       roundsFlow.value = ApiResource.Success(listOf(mock<Round>()))
@@ -258,7 +224,6 @@ class ErrandsViewModelTest {
   @Test
   fun `List tile should be DISABLED when no rounds are present`() =
     runTest {
-      userStoreStateFlow.value = UserState(storedToken = StoredToken("token", false, "2099"))
       printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = "00:11:22:33:44:55")
       isInternetReachableFlow.value = true
       roundsFlow.value = ApiResource.Success(emptyList())
@@ -277,7 +242,6 @@ class ErrandsViewModelTest {
   @Test
   fun `Clicking disabled tile should trigger alert`() =
     runTest {
-      userStoreStateFlow.value = UserState(storedToken = StoredToken("token", false, "2099"))
       printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = "00:11:22:33:44:55")
       isInternetReachableFlow.value = true
       roundsFlow.value = ApiResource.Success(emptyList()) // Disables LIST tile
@@ -303,7 +267,6 @@ class ErrandsViewModelTest {
   @Test
   fun `Alert dismissal should clear alert state`() =
     runTest {
-      userStoreStateFlow.value = UserState(storedToken = StoredToken("token", false, "2099"))
       printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = "00:11:22:33:44:55")
       isInternetReachableFlow.value = true
       roundsFlow.value = ApiResource.Success(emptyList())
@@ -327,7 +290,6 @@ class ErrandsViewModelTest {
   @Test
   fun `Clicking enabled End tile should emit NavigateToEndErrand`() =
     runTest {
-      userStoreStateFlow.value = UserState(storedToken = StoredToken("token", false, "2099"))
       printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = "00:11:22:33:44:55")
       isInternetReachableFlow.value = true
 

@@ -25,6 +25,9 @@ internal fun ActivationResult.Failure.toMessage(): ActivationMessage =
     ActivationFailure.ATTEMPTS_EXHAUSTED -> ActivationMessage(R.string.activation_error_attempts_exhausted)
     ActivationFailure.SECRET_ALREADY_SET -> ActivationMessage(R.string.secret_setup_already_set)
     ActivationFailure.FINGERPRINT_MISMATCH -> ActivationMessage(R.string.activation_error_fingerprint)
+    ActivationFailure.WRONG_OLD_SECRET -> ActivationMessage(R.string.change_secret_wrong_old, attemptsLeft)
+    ActivationFailure.RETRY_LATER -> ActivationMessage(R.string.change_secret_retry_later, retryAfterSeconds)
+    ActivationFailure.DEVICE_LOCKED -> ActivationMessage(R.string.device_locked_message)
     ActivationFailure.UNKNOWN -> ActivationMessage(R.string.activation_error_unknown)
   }
 

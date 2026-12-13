@@ -40,6 +40,7 @@ import org.mockito.kotlin.whenever
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PrintEndErrandViewModelTest {
+  private val cacheMetadataDao: com.zephyr.boreal.data.local.dao.CacheMetadataDao = mock()
   private val userRepository: UserRepository = mock()
   private val receiptsStore: ReceiptsStore = mock()
   private val storeSessionStore: StoreSessionStore = mock()
@@ -151,7 +152,14 @@ class PrintEndErrandViewModelTest {
   }
 
   private fun createViewModel() =
-    PrintEndErrandViewModel(userRepository, receiptsStore, storeSessionStore, userSessionStore, testDispatcher)
+    PrintEndErrandViewModel(
+      userRepository,
+      cacheMetadataDao,
+      receiptsStore,
+      storeSessionStore,
+      userSessionStore,
+      testDispatcher,
+    )
 
   @Test
   fun `isPrintEnabled is true and text is built when user and lastRound are available`() =
@@ -312,7 +320,7 @@ class PrintEndErrandViewModelTest {
     }
 
   @Test
-  fun `confirmExit dismisses the dialog and runs the reset-and-logout sequence`() =
+  fun `confirmExit dismisses the dialog and runs the reset sequence`() =
     runTest {
       receiptsFlow.value = listOf(buildReceipt(1))
 
@@ -331,13 +339,13 @@ class PrintEndErrandViewModelTest {
       verify(receiptsStore).resetReceipts()
       verify(storeSessionStore).resetSelectedStoreCurrentState()
       verify(userSessionStore).setPendingResetAfterPrint(false)
-      verify(userRepository).logout()
+      verify(cacheMetadataDao).clearCacheMetadata("get_current_user")
       assertTrue(exited)
       uiStateJob.cancel()
     }
 
   @Test
-  fun `exit runs the reset-and-logout sequence exactly once across both the button and back-press paths`() =
+  fun `exit runs the reset sequence exactly once across both the button and back-press paths`() =
     runTest {
       receiptsFlow.value = emptyList()
 
@@ -353,7 +361,7 @@ class PrintEndErrandViewModelTest {
       verify(receiptsStore, times(1)).resetReceipts()
       verify(storeSessionStore, times(1)).resetSelectedStoreCurrentState()
       verify(userSessionStore, times(1)).setPendingResetAfterPrint(false)
-      verify(userRepository, times(1)).logout()
+      verify(cacheMetadataDao, times(1)).clearCacheMetadata("get_current_user")
       assertEquals(1, exitCount)
       uiStateJob.cancel()
     }

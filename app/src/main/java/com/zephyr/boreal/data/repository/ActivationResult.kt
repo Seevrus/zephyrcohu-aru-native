@@ -18,6 +18,15 @@ enum class ActivationFailure {
   /** The server already holds a secret this phone never saw: only a new activation helps. */
   SECRET_ALREADY_SET,
 
+  /** Changing the secret: the old one was wrong. */
+  WRONG_OLD_SECRET,
+
+  /** Too many wrong entries: the server takes none for a while. */
+  RETRY_LATER,
+
+  /** An administrator locked the phone. */
+  DEVICE_LOCKED,
+
   /** The server computes this phone's fingerprint differently: the key was not sent correctly. */
   FINGERPRINT_MISMATCH,
   UNKNOWN,
@@ -31,5 +40,6 @@ sealed interface ActivationResult<out T> {
   data class Failure(
     val kind: ActivationFailure,
     val attemptsLeft: Int? = null,
+    val retryAfterSeconds: Int? = null,
   ) : ActivationResult<Nothing>
 }

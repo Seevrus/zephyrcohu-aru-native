@@ -1,6 +1,8 @@
 package com.zephyr.boreal.security
 
+import java.security.MessageDigest
 import java.security.SecureRandom
+import java.util.Base64
 import javax.inject.Inject
 
 /**
@@ -24,9 +26,24 @@ class LocalVerifier
     fun create(secret: String): Verifier {
       keys.generateHmacKey()
       val salt = ByteArray(SALT_BYTES).also(random::nextBytes)
-      val mac = keys.hmac(salt + secret.toByteArray(Charsets.UTF_8))
-      return Verifier(salt = KeyEncoding.base64(salt), value = KeyEncoding.base64(mac))
+      return Verifier(salt = KeyEncoding.base64(salt), value = KeyEncoding.base64(mac(salt, secret)))
     }
+
+    /** Whether [secret] is the one the verifier was made from. False if anything is unreadable. */
+    fun matches(
+      secret: String,
+      salt: String,
+      value: String,
+    ): Boolean =
+      runCatching {
+        val decoder = Base64.getDecoder()
+        MessageDigest.isEqual(mac(decoder.decode(salt), secret), decoder.decode(value))
+      }.getOrDefault(false)
+
+    private fun mac(
+      salt: ByteArray,
+      secret: String,
+    ): ByteArray = keys.hmac(salt + secret.toByteArray(Charsets.UTF_8))
 
     private companion object {
       const val SALT_BYTES = 16

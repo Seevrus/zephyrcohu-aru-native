@@ -37,32 +37,17 @@
     <string name="print_end_errand_exit_confirm_title">Megerősítés szükséges</string>
     <string name="print_end_errand_exit_confirm_message">Biztosan ki szeretne lépni? A későbbiekben a Lezárt körök menüpontból lesz lehetőség nyomtatásra.</string>
     <string name="screen_print_title">Nyomtatás</string>
-    <string name="tile_login">Bejelentkezés</string>
-    <string name="tile_change_password">Jelszó megváltoztatása</string>
+    <string name="tile_change_secret">PIN-kód / minta módosítása</string>
     <string name="tile_print_settings">Nyomtatási beállítások</string>
-    <string name="tile_logout">Kijelentkezés</string>
     <string name="settings_icon_description">Beállítások</string>
 
     <!-- Login -->
-    <string name="screen_login_title">Bejelentkezés</string>
-    <string name="login_welcome_message">Üdvözöljük a Zephyr Boreal áruforgalmi alkalmazásban! Kérem jelentkezzen be.</string>
-    <string name="login_relogin_message">A rendszer tétlenség miatt kijelentkeztett Önt. Kérem, adja meg újból a jelszavát.</string>
-    <string name="login_loading_message">Bejelentkezés folyamatban…</string>
     <string name="login_company_label">Cég</string>
     <string name="login_username_label">Felhasználónév</string>
-    <string name="login_password_label">Jelszó</string>
-    <string name="login_button_label">Bejelentkezés</string>
-    <string name="login_error_invalid_credentials">Hibás felhasználónév / jelszó!</string>
-    <string name="login_error_invalid_format">A felhasználónév vagy jelszó formátuma nem megfelelő.</string>
-    <string name="login_error_already_logged_in">Ezzel a felhasználóval egy másik eszközről már bejelentkeztek.</string>
-    <string name="login_error_locked">Túl sok sikertelen bejelentkezési kísérlet miatt a felhasználót zároltuk.</string>
-    <string name="login_error_unexpected">Váratlan hiba lépett fel a bejelentkezés során.</string>
 
     <string name="company_akro_bekes">Akro-Békés</string>
     <string name="company_hunland_walnut">Hunland Walnut</string>
     <string name="company_teszt_ceg">TESZT CÉG</string>
-
-    <string name="main_login_prompt">Az eszköz munkamenete lejárt. A folytatáshoz kérem aktiválja újra az eszközt.</string>
 
     <!-- Print Settings -->
     <string name="print_settings_permission_error">Nincs Bluetooth jogosultság! Kérem engedélyezze az alkalmazás beállításaiban a nyomtatáshoz.</string>
@@ -94,18 +79,6 @@
     <string name="bluetooth_dev_test_device">Fejlesztői teszt</string>
     <string name="offline_warning">Az alkalmazás jelenleg internetkapcsolat nélkül működik.</string>
 
-    <!-- Change Password -->
-    <string name="change_password_title">Új jelszó</string>
-    <string name="change_password_rules">Az új jelszóra vonatkozó szabályok:\n• Megengedett karakterek: angol ábécé kis- és nagybetűi és arab számjegyek\n• Pontosan 10 karakter hosszúságú\n• Nem egyezhet meg a korábbi 10 jelszóval</string>
-    <string name="change_password_button">Jelszó megváltoztatása</string>
-    <string name="change_password_loading">Jelszóváltoztatás folyamatban…</string>
-    <string name="change_password_success">Jelszó megváltoztatása sikeres.</string>
-    <string name="change_password_error_400">A jelszó nem egyezhet meg a korábbi 10 jelszóval.</string>
-    <string name="change_password_error_401">A jelszó megváltoztatásához újra be kell jelentkeznie.</string>
-    <string name="change_password_error_422">A jelszó formátuma nem megfelelő.</string>
-    <string name="change_password_error_unexpected">Váratlan hiba lépett fel a jelszóváltoztatás során.</string>
-    <string name="change_password_expired_warning">Az Ön jelszava lejárt, kérem változtassa meg.</string>
-    <string name="change_password_invalid_format">A választott jelszó nem felel meg a szabályoknak.</string>
 
     <!-- Errands -->
     <string name="screen_errands_title">Körök</string>
@@ -118,7 +91,6 @@
     <string name="errands_list_disabled_empty">Nincsenek elérhető körök.</string>
 
     <!-- Tile States & Alerts -->
-    <string name="disabled_tile_logged_out">A funkció csak bejelentkezés után elérhető.</string>
     <string name="disabled_tile_no_printer">Nincs nyomtató kiválasztva.</string>
     <string name="disabled_tile_no_role">Nincs megfelelő szerepkör.</string>
     <string name="disabled_tile_offline">A funkció csak online érhető el.</string>
@@ -370,7 +342,6 @@
     <string name="secret_setup_pattern_enter">Rajzolja meg az új mintát (legalább 5 pont).</string>
     <string name="secret_setup_pattern_confirm">Rajzolja meg újra ugyanazt a mintát.</string>
     <string name="secret_setup_next">Tovább</string>
-    <string name="secret_setup_clear">Törlés</string>
     <string name="secret_setup_saving">Mentés…</string>
     <string name="secret_setup_mismatch">A két megadás nem egyezik. Kérem, kezdje elölről.</string>
     <string name="secret_setup_pin_too_short">A PIN-kód legalább 6 számjegyű legyen.</string>
@@ -379,6 +350,32 @@
     <string name="secret_setup_reactivate_button">Új aktiválás</string>
     <string name="pin_pad_delete">Törlés</string>
     <string name="pin_pad_digits_entered">%1$d számjegy megadva</string>
-    <string name="pattern_lock_dot">%1$d. pont</string>
-    <string name="pattern_lock_dot_selected">%1$d. pont, kiválasztva</string>
+
+    <!-- Unlock -->
+    <string name="unlock_title">Feloldás</string>
+    <string name="unlock_prompt_pin">Adja meg a PIN-kódját (%1$s).</string>
+    <string name="unlock_prompt_pattern">Rajzolja meg a feloldási mintát (%1$s).</string>
+    <string name="unlock_submit">Feloldás</string>
+    <string name="unlock_wrong_pin">Hibás PIN-kód. Még %1$d próbálkozása van.</string>
+    <string name="unlock_wrong_pattern">Hibás minta. Még %1$d próbálkozása van.</string>
+    <string name="unlock_wrong_pin_online">Hibás PIN-kód.</string>
+    <string name="unlock_wrong_pattern_online">Hibás minta.</string>
+    <string name="unlock_wait">Túl sok hibás próbálkozás. Próbálja újra %1$d:%2$02d múlva.</string>
+    <string name="unlock_needs_internet">A feloldáshoz internetkapcsolat szükséges.</string>
+    <string name="unlock_failed">A feloldás nem sikerült. Kérem, próbálja újra.</string>
+    <string name="unlock_forgot_pin">Elfelejtette a PIN-kódot?</string>
+    <string name="unlock_forgot_pattern">Elfelejtette a mintát?</string>
+    <string name="unlock_forgot_title">Új aktiválás</string>
+    <string name="unlock_forgot_message">Ez nem feloldás. Az eszköz aktiválása törlődik, és egy adminisztrátornak újra jóvá kell hagynia. Biztosan folytatja?</string>
+    <string name="unlock_forgot_confirm">Új aktiválás</string>
+    <string name="unlock_forgot_cancel">Mégse</string>
+    <string name="device_locked_message">Az eszköz zárolva, keresse az adminisztrátort.</string>
+    <string name="device_locked_retry">Újrapróbálás</string>
+    <string name="activation_notice_revoked">Az eszközt egy adminisztrátor letiltotta. A használathoz újra kell aktiválni.</string>
+    <string name="activation_notice_key_mismatch">Az eszközt újra kell aktiválni.</string>
+    <string name="change_secret_title">PIN-kód / minta módosítása</string>
+    <string name="change_secret_old_pin">Adja meg a jelenlegi PIN-kódot.</string>
+    <string name="change_secret_old_pattern">Rajzolja meg a jelenlegi mintát.</string>
+    <string name="change_secret_wrong_old">A jelenlegi PIN-kód vagy minta hibás. Még %1$d próbálkozása van.</string>
+    <string name="change_secret_retry_later">Túl sok hibás próbálkozás. Próbálja újra %1$d másodperc múlva.</string>
 </resources>

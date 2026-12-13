@@ -2,6 +2,7 @@ package com.zephyr.boreal.ui.screens
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.zephyr.boreal.data.local.dao.CacheMetadataDao
 import com.zephyr.boreal.data.repository.UserRepository
 import com.zephyr.boreal.di.DefaultDispatcher
 import com.zephyr.boreal.domain.utils.DevPrintFileNameBuilder
@@ -35,6 +36,7 @@ class PrintEndErrandViewModel
   @Inject
   constructor(
     private val userRepository: UserRepository,
+    private val cacheMetadataDao: CacheMetadataDao,
     private val receiptsStore: ReceiptsStore,
     private val storeSessionStore: StoreSessionStore,
     private val userSessionStore: UserSessionStore,
@@ -119,7 +121,8 @@ class PrintEndErrandViewModel
         receiptsStore.resetReceipts()
         storeSessionStore.resetSelectedStoreCurrentState()
         userSessionStore.setPendingResetAfterPrint(false)
-        userRepository.logout()
+        // The round is over, so whatever is cached about the user is out of date.
+        cacheMetadataDao.clearCacheMetadata("get_current_user")
         onExit()
       }
     }

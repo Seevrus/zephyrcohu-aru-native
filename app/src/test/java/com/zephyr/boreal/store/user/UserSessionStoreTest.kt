@@ -84,17 +84,6 @@ class UserSessionStoreTest {
     }
 
   @Test
-  fun `clearSession also clears the pending reset flag`() =
-    runTest(testDispatcher) {
-      val store = createStore()
-      store.setPendingResetAfterPrint(true)
-
-      store.clearSession()
-
-      assertFalse(store.isPendingResetAfterPrint.first())
-    }
-
-  @Test
   fun `a new store has no activation`() =
     runTest(testDispatcher) {
       val state = createStore().currentState()
@@ -123,7 +112,7 @@ class UserSessionStoreTest {
       val store = createStore()
       store.recordActivationRequest(42, "4F2A-91C0-1B3D-77AE", "abc@002")
 
-      store.recordActivated(StoredToken("tok", false, "2026-12-13T19:13:29.000000Z"), "2026-12-12T19:13:29Z")
+      store.recordActivated(StoredToken("tok", "2026-12-13T19:13:29.000000Z"), "2026-12-12T19:13:29Z")
 
       val state = store.currentState()
       assertEquals(ActivationState.ACTIVATED, state.device.activationState)
@@ -147,26 +136,11 @@ class UserSessionStoreTest {
     }
 
   @Test
-  fun `clearSession ends the token but keeps the activation and the secret`() =
-    runTest(testDispatcher) {
-      val store = createStore()
-      store.recordActivated(StoredToken("tok", false, null), "2026-12-12T19:13:29Z")
-      store.recordSecret(SecretKind.PIN, "verifier", "salt")
-
-      store.clearSession()
-
-      val state = store.currentState()
-      assertNull(state.storedToken)
-      assertEquals(ActivationState.ACTIVATED, state.device.activationState)
-      assertTrue(state.device.hasSecret)
-    }
-
-  @Test
   fun `deactivate wipes the phone's record but keeps the last user code`() =
     runTest(testDispatcher) {
       val store = createStore()
       store.recordActivationRequest(42, "4F2A-91C0-1B3D-77AE", "abc@002")
-      store.recordActivated(StoredToken("tok", false, null), "2026-12-12T19:13:29Z")
+      store.recordActivated(StoredToken("tok", null), "2026-12-12T19:13:29Z")
       store.recordSecret(SecretKind.PIN, "verifier", "salt")
 
       store.deactivate()
@@ -174,5 +148,57 @@ class UserSessionStoreTest {
       val state = store.currentState()
       assertNull(state.storedToken)
       assertEquals(DeviceRecord(userCode = "abc@002"), state.device)
+    }
+
+  @Test
+  fun `a new secret forgets the wrong entries`() =
+    runTest(testDispatcher) {
+      val store = createStore()
+      store.recordFailedAttempt(7, "2026-12-13T08:05:00Z")
+      store.requireOnlineUnlock()
+
+      store.recordSecret(SecretKind.PIN, "value", "salt")
+
+      val device = store.currentState().device
+      assertEquals(0, device.failedLocalAttempts)
+      assertNull(device.nextAttemptAt)
+      assertFalse(device.requiresOnlineUnlock)
+    }
+
+  @Test
+  fun `a locked phone loses its session until the server issues one again`() =
+    runTest(testDispatcher) {
+      val store = createStore()
+      store.recordActivated(StoredToken("tok", null), "2026-12-12T19:13:29Z")
+
+      store.recordDeviceLocked()
+      assertNull(store.currentState().storedToken)
+      assertTrue(store.currentState().device.isDeviceLocked)
+
+      store.recordSessionConfirmed(StoredToken("next", null), "2026-12-13T08:00:00Z")
+      assertFalse(store.currentState().device.isDeviceLocked)
+      assertEquals("2026-12-13T08:00:00Z", store.currentState().device.lastServerConfirmedAt)
+    }
+
+  @Test
+  fun `deactivating drops the queued unlocks and keeps the reason`() =
+    runTest(testDispatcher) {
+      val store = createStore()
+      store.addOfflineUnlock("2026-12-13T09:00:00Z")
+      store.addOfflineUnlock("2026-12-13T08:00:00Z")
+      assertEquals(
+        listOf("2026-12-13T08:00:00Z", "2026-12-13T09:00:00Z"),
+        store.currentState().device.pendingOfflineUnlocks,
+      )
+
+      store.deactivate(DeactivationNotice.REVOKED)
+
+      assertTrue(
+        store
+          .currentState()
+          .device.pendingOfflineUnlocks
+          .isEmpty(),
+      )
+      assertEquals(DeactivationNotice.REVOKED, store.currentState().device.notice)
     }
 }

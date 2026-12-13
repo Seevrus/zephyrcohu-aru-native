@@ -4,9 +4,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.InjectionScope
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import com.zephyr.boreal.ui.theme.BorealTheme
 import org.junit.Assert.assertEquals
@@ -86,21 +86,15 @@ class PatternLockTest {
   }
 
   @Test
-  fun tappingTheDotsInOrderBuildsThePatternWithoutFinishing() {
+  fun tappingDotsNeitherAddsToNorReplacesAPattern() {
     show()
+    drag(1, 2, 3)
 
-    listOf(5, 6, 9).forEach { composeTestRule.onNodeWithTag("pattern_dot_$it").performClick() }
+    composeTestRule.onNodeWithTag("pattern_lock").performTouchInput {
+      listOf(5, 6).forEach { click(center(it)) }
+    }
 
-    assertEquals(listOf(5, 6, 9), pattern)
-    assertEquals(0, finished)
-  }
-
-  @Test
-  fun aDotTappedTwiceIsAddedOnce() {
-    show()
-
-    repeat(2) { composeTestRule.onNodeWithTag("pattern_dot_4").performClick() }
-
-    assertEquals(listOf(4), pattern)
+    assertEquals(listOf(1, 2, 3), pattern)
+    assertEquals(1, finished)
   }
 }

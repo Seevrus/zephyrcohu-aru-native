@@ -10,6 +10,8 @@ import com.zephyr.boreal.api.PartnerApiService
 import com.zephyr.boreal.api.ReceiptApiService
 import com.zephyr.boreal.api.RoundApiService
 import com.zephyr.boreal.api.StoreApiService
+import com.zephyr.boreal.api.TokenAuthenticator
+import com.zephyr.boreal.api.redactingLoggingInterceptor
 import com.zephyr.boreal.network.AndroidConnectivityObserver
 import com.zephyr.boreal.network.AppUpdateChecker
 import com.zephyr.boreal.network.ConnectivityObserver
@@ -24,11 +26,16 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
-import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import java.util.concurrent.TimeUnit
+import javax.inject.Qualifier
 import javax.inject.Singleton
+
+/** The device API on a client that does not renew sessions, for the calls that make them. */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class SessionApi
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -61,36 +68,61 @@ object NetworkModule {
       coerceInputValues = true
     }
 
-  @Provides
-  @Singleton
-  fun provideOkHttpClient(authInterceptor: AuthInterceptor): OkHttpClient {
-    val logging =
-      HttpLoggingInterceptor().apply {
-        level = HttpLoggingInterceptor.Level.BODY
-      }
-    return OkHttpClient
+  private fun clientBuilder(): OkHttpClient.Builder =
+    OkHttpClient
       .Builder()
       .connectTimeout(NETWORK_TIMEOUT.first, NETWORK_TIMEOUT.second)
       .readTimeout(NETWORK_TIMEOUT.first, NETWORK_TIMEOUT.second)
       .writeTimeout(NETWORK_TIMEOUT.first, NETWORK_TIMEOUT.second)
-      .addInterceptor(authInterceptor)
-      .addInterceptor(logging)
+
+  private fun retrofit(
+    client: OkHttpClient,
+    json: Json,
+  ): Retrofit =
+    Retrofit
+      .Builder()
+      .baseUrl(BuildConfig.BASE_URL)
+      .client(client)
+      .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
       .build()
-  }
+
+  @Provides
+  @Singleton
+  fun provideOkHttpClient(
+    authInterceptor: AuthInterceptor,
+    tokenAuthenticator: TokenAuthenticator,
+  ): OkHttpClient =
+    clientBuilder()
+      .addInterceptor(authInterceptor)
+      .addInterceptor(redactingLoggingInterceptor())
+      .authenticator(tokenAuthenticator)
+      .build()
 
   @Provides
   @Singleton
   fun provideRetrofit(
     okHttpClient: OkHttpClient,
     json: Json,
-  ): Retrofit {
-    val contentType = "application/json".toMediaType()
-    return Retrofit
-      .Builder()
-      .baseUrl(BuildConfig.BASE_URL)
-      .client(okHttpClient)
-      .addConverterFactory(json.asConverterFactory(contentType))
-      .build()
+  ): Retrofit = retrofit(okHttpClient, json)
+
+  @Provides
+  @Singleton
+  @SessionApi
+  fun provideSessionApiService(json: Json): DeviceAuthApiService {
+    val client =
+      clientBuilder()
+        .addInterceptor { chain ->
+          chain.proceed(
+            chain
+              .request()
+              .newBuilder()
+              .header("Accept", "application/json")
+              .build(),
+          )
+        }.addInterceptor(redactingLoggingInterceptor())
+        .build()
+
+    return retrofit(client, json).create(DeviceAuthApiService::class.java)
   }
 
   @Provides

@@ -52,7 +52,7 @@ The task files are authoritative where the two disagree (they carry the later de
 | 08 | Device activation | BE | 20 | — | ✅ |
 | 09 | Device unlock, sessions, step-up; retire app passwords | BE | 20 | 08 | ✅ |
 | 10 | Device key, activation & PIN/pattern setup | App | 20 | 08, 09 | ✅ |
-| 11 | Unlock, sessions, removing password login & round-end logout | App | 20 | 10 | ⬜ |
+| 11 | Unlock, sessions, removing password login & round-end logout | App | 20 | 10 | ✅ |
 | 12 | Step-up before round start and load start | App | 20 | 11 | ⬜ |
 | 13 | Partner type, private persons, active flag | BE | 26, 28 | — | ⬜ |
 | 14 | Private-person partners & active filtering | App | 26, 28 | 13 | ⬜ |
@@ -147,9 +147,10 @@ Tasks 21, 23, 24 and 25 are independent fillers, usable at any point.
 | 2026-12-11 | Activation code: the approver chooses email or on-screen (shown once, only the hash stored). If email can't be done, the code is shown; a missing address is not an error. |
 | 2026-12-12 | Task 09: passwords follow NIST SP 800-63B (16–64 characters, no composition rules, no expiry); a user without an `I`/`AM` role gets the same 401 as an unknown user on password login; nonces and step-up grants live in the file cache. |
 | 2026-12-12 | Task 10: after activation the BE sets `last_active` (the App cannot parse a null); the activation record is kept out of Auto Backup; until Task 11 an ended session means activating again. |
+| 2026-12-13 | Wrong PIN/pattern: growing waits (30 s from the 5th, then 1, 5 and 15 min), and the admin lock only at the 20th wrong entry the server sees. Offline grace stays 24 h. A role change ends the phone's token. |
 
 **Defaults set by the planner** (overrule if needed):
-- activation request TTL 10 min; 5 failed unlocks → device lock;
+- activation request TTL 10 min; 20 wrong entries → device lock (waits from the 5th);
 - idle re-lock after 15 min in the background;
 - PIN at least 6 digits; pattern at least 5 dots;
 - Integra passwords 12–64 characters;

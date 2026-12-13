@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.zephyr.boreal.R
 import com.zephyr.boreal.ui.components.BorealTopAppBar
@@ -71,6 +72,7 @@ fun AppLockedScreenContent(
     ) {
       ErrorCard(
         message = stringResource(R.string.app_locked_message, userName),
+        modifier = Modifier.padding(horizontal = 16.dp),
       )
     }
   }

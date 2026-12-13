@@ -60,3 +60,10 @@ nonce from `auth/nonce` each time); the grant lasts 120 s and is used up by the 
 shows it, even one that then fails validation. A missing or used grant is `403 step_up_required`.
 A wrong secret counts towards the same lockout as unlock (`401 invalid_secret` + `attemptsLeft`,
 `423 device_locked` at the 5th).
+
+## Notes from Task 11
+
+- `auth/step-up` shares the wrong-entry counter: besides `401 invalid_secret` (+ `attemptsLeft`,
+  `retryAfter`) it can answer `429 retry_later` + `retryAfter`; show the wait.
+- Route the call through the main `DeviceAuthApiService`: an expired token is renewed by
+  `TokenAuthenticator`, and `423`/`403` device answers are handled by `AuthInterceptor`.
