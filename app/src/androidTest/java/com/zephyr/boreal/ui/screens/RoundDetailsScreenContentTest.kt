@@ -1,10 +1,12 @@
 package com.zephyr.boreal.ui.screens
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import com.zephyr.boreal.ComposeContentTestActivity
+import com.zephyr.boreal.R
 import com.zephyr.boreal.domain.model.Round
 import com.zephyr.boreal.domain.model.RoundPartnerList
 import com.zephyr.boreal.domain.model.RoundStore
@@ -44,6 +46,13 @@ class RoundDetailsScreenContentTest {
     }
   }
 
+  private fun string(id: Int) = composeTestRule.activity.getString(id)
+
+  // The printer section reads this device's Bluetooth and printer settings; its status line is there either way.
+  private fun printerStatusLine() =
+    hasText(string(R.string.printer_connector_bluetooth_on)) or
+      hasText(string(R.string.printer_connector_bluetooth_off))
+
   @Test
   fun loadingStateShowsIndicatorAndHidesContent() {
     setContent(uiState = RoundDetailsUiState(isLoading = true))
@@ -73,7 +82,8 @@ class RoundDetailsScreenContentTest {
   fun printSectionHiddenWhenTextToPrintIsNull() {
     setContent(uiState = RoundDetailsUiState(isLoading = false, round = buildRound(), textToPrint = null))
 
-    composeTestRule.onNodeWithText("Kapcsolódás a nyomtatóhoz").assertDoesNotExist()
+    composeTestRule.onNodeWithText(string(R.string.print_end_errand_print_intro)).assertDoesNotExist()
+    composeTestRule.onNode(printerStatusLine()).assertDoesNotExist()
   }
 
   @Test
@@ -88,6 +98,7 @@ class RoundDetailsScreenContentTest {
         ),
     )
 
-    composeTestRule.onNodeWithText("Kapcsolódás a nyomtatóhoz").assertIsDisplayed()
+    composeTestRule.onNodeWithText(string(R.string.print_end_errand_print_intro)).assertIsDisplayed()
+    composeTestRule.onNode(printerStatusLine()).assertIsDisplayed()
   }
 }
