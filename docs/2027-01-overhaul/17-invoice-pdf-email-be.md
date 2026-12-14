@@ -98,3 +98,63 @@ Tasks 05 and 16.
 ## References
 `app/Console/Kernel.php`, `config/queue.php`, `app/Http/Controllers/ReceiptController.php`,
 `app/Mail/*`; the `laravel-best-practices` skill (mail, scheduling, queue rules).
+
+## Manual test guide
+
+In the BE repo. The App has no email field until Task 18, so an address is set by hand.
+
+1. `php artisan migrate`.
+2. Give a receipt an address and queue it (use your own address; `.env` sends by SMTP):
+   ```
+   php artisan tinker --execute '$r = App\Models\Receipt::latest("id")->first(); $r->forceFill(["email" => "you@example.com"])->save(); App\Jobs\SendReceiptInvoice::dispatch($r, App\Enums\ReceiptDocument::Invoice);'
+   ```
+3. `php artisan queue:work --stop-when-empty`. Expect the mail with the PDF, the file under
+   `storage/app/private/invoices/`, and `email_sent_to` / `email_sent_at` on the row.
+4. Compare the PDF with the printout of the same receipt. Try one long enough for two pages.
+5. Cancel that receipt on the phone, run the worker again: the storno arrives as a second mail.
+6. In Postman (Integra token): download both PDFs, delete them, download again (rendered anew),
+   then the bulk delete.
+
+## Deployment notes
+
+- `composer install` (new: `dompdf/dompdf`), `php artisan migrate` (`jobs`, `failed_jobs`, seven
+  columns on `receipts`).
+- `QUEUE_CONNECTION` must be `database` (the default) or unset, not `sync`.
+- Cron has to run `php artisan schedule:run` **every minute**.
+- `MAIL_FROM_ADDRESS` / `MAIL_FROM_NAME` are the sender of the invoices.
+- A mail that failed three times is in `failed_jobs`; `php artisan queue:retry all` sends it again.
+
+## Status
+
+Done (2026-12-14), not yet checked by the user.
+
+**Built**
+- `App\Jobs\SendReceiptInvoice(receipt, document)`: 3 tries (after 1 and 5 minutes), skips what
+  is already sent, dropped if the receipt is gone. Queued after commit by `create_receipts` (new
+  `data.*.email`, `nullable|string|email|max:255`) and by the first cancel of a receipt with an
+  address.
+- `App\Mail\ReceiptInvoice`, views `emails/receiptInvoice(-text)`, attachments
+  `szamla-{n}-{yy}.pdf` / `sztorno-{n}-{yy}.pdf`.
+- `App\Services\Receipts\`: `ReceiptPaginator` (62 lines, breaks after a separator or blank
+  line), `ReceiptPdfRenderer` (A4, DejaVu Sans Mono 9 pt, 67 columns centred, "n / N"),
+  `ReceiptPdfStore`. Files: `invoices/{company}/{year}/{receipt}[-storno].pdf` on the private disk.
+- `receipts`: `email`, `email_sent_to`, `email_sent_at`, `pdf_path`, `storno_email_sent_to`,
+  `storno_email_sent_at`, `storno_pdf_path`.
+- API (ability `I`): `GET receipts/{id}/pdf`, `GET receipts/{id}/storno-pdf`,
+  `DELETE receipts/{id}/pdf` (204, both files), `POST receipts/pdf/delete` →
+  `{data:{deleted}}`. `ReceiptResource` adds `email`, `emailSentTo`, `emailSentAt`, `hasPdf`,
+  `stornoEmailSentTo`, `stornoEmailSentAt`, `hasStornoPdf`. Deleting a receipt removes its files.
+- Scheduler: `queue:work` every minute, overlap lock of 5 minutes.
+
+**Differs from the text above**
+- The storno is a document of its own (user decision): own columns and endpoint.
+- The 67 columns do not fill the A4 width (user decision): the PDF should look like the slip.
+- The print text has no Datecs tags, so there was nothing to strip.
+
+**Seen, not changed**
+- The printed storno number carries the invoice's year code, not `cancel_year_code` (same in the
+  App), so a storno made in the next year would show the old year. The PDF and mail follow the print.
+- Sending does not reset `last_downloaded_at`: Integra sees the sent-at fields only on a full query.
+
+**Verified**: 343 Pest tests passed, Pint, `composer validate`; two sample PDFs looked at.
+Manual test (user, 2026-12-14): the mail arrived and the PDF looks right.

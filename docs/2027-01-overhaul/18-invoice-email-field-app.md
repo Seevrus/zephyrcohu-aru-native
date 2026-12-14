@@ -34,8 +34,8 @@ is küldeni, ha az ügyfélnek nincs email címe."
   email itself.
 
 ## API requirements
-`POST receipts` gains `data.*.email` (`nullable|email:rfc`). Add it to the BE
-`CreateReceiptsRequest` here if Task 17 hasn't.
+`POST receipts` takes `data.*.email` (`nullable|string|email|max:255`, added by Task 17). An
+address that fails it rejects the whole upload, so the App's validation must not be looser.
 
 ## UI/UX notes
 `BorealTextInput` with an email keyboard, labelled "Számla küldése e-mailben". A helper text
