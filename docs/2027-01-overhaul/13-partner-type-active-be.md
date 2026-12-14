@@ -73,3 +73,25 @@ Nothing technically. Phase 3 in the order.
 `app/Models/Partner.php`, `app/Http/Controllers/PartnerController.php`, `PartnerListController.php`,
 `app/Http/Requests/CreatePartnersRequest.php`, `UpdatePartnerRequest.php`,
 `CreateReceiptsRequest.php`, `FinishRoundRequest.php`, `app/Http/Resources/Partner*`.
+
+## Status
+
+Done (2026-12-14). BE only.
+
+- Migration `add_partner_type_and_active`: `partners.type` (default `C`), `partners.is_active` (default
+  true), `receipts.buyer_type` and `round_receipts.buyer_type` (existing rows `C`).
+  `App\Enums\PartnerType`: `C` company, `P` private person.
+- Partners: `type` is required on create, `isActive` defaults to true; both are optional on update and
+  returned by every partner payload.
+- **Decision (user):** a company needs a VAT number (422 on `data.vatNumber`). On update it is checked
+  only when `type` or `vatNumber` is sent, so older companies without one can still be edited.
+- **Decision (user):** the round summary carries the buyer type too.
+- `buyer.type` (`C`/`P`) is required on `POST receipts` and on finishing a round, and returned by both.
+  The VAT number stays optional on receipts, also for a company.
+- A token without `I` sees only active partners: partner list and single partner (404), and the partner
+  ids inside partner lists.
+- Fixed on the way: renaming a partner list did not load its partners.
+- The Postman collection has the new fields.
+
+Verified: 279 Pest tests and the concurrency group. Until Task 14 the App gets 422 when it uploads receipts
+or finishes a round.

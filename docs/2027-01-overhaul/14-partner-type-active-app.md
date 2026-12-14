@@ -34,6 +34,13 @@ reporting.
   removed from Room, not left over from an upsert. Verify the current DAO behaviour and fix it if
   needed. This is what makes "the app doesn't see the inactive partner" true.
 
+## Notes from Task 13
+- Finishing a round also requires `buyer.type` on every receipt of the summary (`FinishRoundReceiptBuyerDto`),
+  not only the uploaded receipts. The receipt and round payloads return it.
+- `PartnerDao.insertPartners` only upserts, so a deactivated partner stays in Room until the cache is
+  replaced.
+- A partner with `type` `C` always has a VAT number when it is created or changed; older rows may not.
+
 ## Behavioral requirements
 - Add partner (`AddPartnerScreen`/`AddPartnerViewModel`):
   - a type selector (Cég / Magánszemély);
