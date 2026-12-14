@@ -49,7 +49,7 @@ data class PersistedReceiptUser(
   val id: Int,
   val userName: String,
   val name: String,
-  val phoneNumber: String,
+  val phoneNumber: String?,
 )
 
 @Serializable

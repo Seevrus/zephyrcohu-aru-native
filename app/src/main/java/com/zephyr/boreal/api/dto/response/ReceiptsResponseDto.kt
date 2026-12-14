@@ -43,7 +43,7 @@ data class ReceiptUserDto(
   val id: Int,
   val userName: String,
   val name: String,
-  val phoneNumber: String,
+  val phoneNumber: String? = null,
 )
 
 /**

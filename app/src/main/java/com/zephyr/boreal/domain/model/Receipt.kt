@@ -53,7 +53,7 @@ data class ReceiptUser(
   val id: Int,
   val userName: String,
   val name: String,
-  val phoneNumber: String,
+  val phoneNumber: String?,
 )
 
 data class ReceiptVendor(
