@@ -11,7 +11,6 @@ import com.zephyr.boreal.data.mapper.toDomain
 import com.zephyr.boreal.data.mapper.toEntity
 import com.zephyr.boreal.domain.model.DraftOrder
 import com.zephyr.boreal.domain.model.DraftReceipt
-import com.zephyr.boreal.domain.model.InvoiceType
 import com.zephyr.boreal.domain.model.Receipt
 import com.zephyr.boreal.domain.model.ReceiptBuyer
 import com.zephyr.boreal.domain.model.ReceiptItem
@@ -136,7 +135,6 @@ class ReceiptsStoreTest {
       buyer = buyer,
       invoiceDate = "2026-07-01",
       fulfillmentDate = "2026-07-09",
-      invoiceType = InvoiceType.PAPER,
       paidDate = "2026-07-09",
       user = null,
       items = listOf(buildReceiptItem(id)),
@@ -185,19 +183,6 @@ class ReceiptsStoreTest {
       val captor = argumentCaptor<ReceiptEntity>()
       verify(receiptDao).insertReceipt(captor.capture())
       assertEquals(receipt.toEntity(), captor.firstValue)
-    }
-
-  @Test
-  fun `markReceiptPrinted flips isPrinted true on the correct receipt only`() =
-    runTest(testDispatcher) {
-      val receiptDao: ReceiptDao = mock()
-      whenever(receiptDao.getAllReceipts()).thenReturn(flowOf(emptyList()))
-      val store = ReceiptsStore(receiptDao, createTestDataStore(), testScope)
-      runCurrent()
-
-      store.markReceiptPrinted(42)
-
-      verify(receiptDao).updatePrintedState(42, true)
     }
 
   @Test
@@ -327,6 +312,24 @@ class ReceiptsStoreTest {
       runCurrent()
 
       assertNull(secondStore.currentReceipt.value)
+    }
+
+  @Test
+  fun `a draft stored with an invoice type is still restored`() =
+    runTest(testDispatcher) {
+      val receiptDao: ReceiptDao = mock()
+      whenever(receiptDao.getAllReceipts()).thenReturn(flowOf(emptyList()))
+      val oldDataStore = FakeDataStore()
+      oldDataStore.edit {
+        it[stringPreferencesKey("draft_sell_flow_state")] =
+          """{"currentReceipt":{"partnerId":9,"paymentDays":8,"invoiceType":"PAPER"}}"""
+      }
+
+      val store = ReceiptsStore(receiptDao, oldDataStore, testScope)
+      runCurrent()
+
+      assertEquals(9, store.currentReceipt.value?.partnerId)
+      assertEquals(8, store.currentReceipt.value?.paymentDays)
     }
 
   @Test

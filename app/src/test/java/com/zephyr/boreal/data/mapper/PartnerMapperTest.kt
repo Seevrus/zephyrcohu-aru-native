@@ -13,7 +13,7 @@ class PartnerMapperTest {
   ): PartnerResponseDataDto =
     NetworkModule.provideJson().decodeFromString(
       """{"id":1,"code":"C","siteCode":"S","type":"$type","isActive":$isActive,"vatNumber":null,
-        "invoiceType":"P","invoiceCopies":1,"paymentDays":0,"locations":[],
+        "paymentDays":0,"locations":[],
         "createdAt":"","updatedAt":""}""",
     )
 

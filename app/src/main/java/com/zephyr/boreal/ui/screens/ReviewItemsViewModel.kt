@@ -8,7 +8,6 @@ import com.zephyr.boreal.data.repository.ReceiptsRepository
 import com.zephyr.boreal.data.repository.UserRepository
 import com.zephyr.boreal.domain.model.DraftReceipt
 import com.zephyr.boreal.domain.model.DraftReceiptItem
-import com.zephyr.boreal.domain.model.InvoiceType
 import com.zephyr.boreal.domain.model.ReceiptOtherItem
 import com.zephyr.boreal.domain.model.User
 import com.zephyr.boreal.domain.utils.AmountRounding
@@ -234,7 +233,7 @@ class ReviewItemsViewModel
       val fulfillmentDate = invoiceDate.plusDays((draft.paymentDays ?: 0).toLong())
 
       val roundedAmount =
-        if (draft.invoiceType == InvoiceType.PAPER) {
+        if ((draft.paymentDays ?: 0) == 0) {
           round(totals.grossAmount / ROUNDING_STEP) * ROUNDING_STEP
         } else {
           totals.grossAmount

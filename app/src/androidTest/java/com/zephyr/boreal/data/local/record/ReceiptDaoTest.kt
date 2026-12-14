@@ -3,7 +3,6 @@ package com.zephyr.boreal.data.local.record
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.zephyr.boreal.domain.model.InvoiceType
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -82,7 +81,6 @@ class ReceiptDaoTest {
     buyer = buyer,
     invoiceDate = "2026-07-01",
     fulfillmentDate = "2026-07-09",
-    invoiceType = InvoiceType.PAPER,
     paidDate = "2026-07-09",
     user = null,
     items = emptyList(),

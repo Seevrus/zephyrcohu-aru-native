@@ -4,7 +4,6 @@ import com.zephyr.boreal.di.NetworkModule
 import com.zephyr.boreal.domain.model.Company
 import com.zephyr.boreal.domain.model.DraftReceipt
 import com.zephyr.boreal.domain.model.DraftReceiptItem
-import com.zephyr.boreal.domain.model.InvoiceType
 import com.zephyr.boreal.domain.model.PartnerType
 import com.zephyr.boreal.domain.model.ReceiptBuyer
 import com.zephyr.boreal.domain.model.ReceiptOtherItem
@@ -105,7 +104,6 @@ class ReceiptRequestBuilderTest {
       partnerSiteCode = "S001",
       buyer = buyer,
       paymentDays = 8,
-      invoiceType = InvoiceType.PAPER,
       items = listOf(item),
       otherItems = listOf(otherItem),
     )
@@ -137,7 +135,6 @@ class ReceiptRequestBuilderTest {
     assertEquals("S001", request.partnerSiteCode)
     assertEquals(101, request.serialNumber)
     assertEquals(2026, request.yearCode)
-    assertEquals(InvoiceType.PAPER, request.invoiceType)
     assertEquals(8, request.paymentDays)
     assertEquals("2026-07-01", request.invoiceDate)
     assertEquals("2026-07-09", request.fulfillmentDate)

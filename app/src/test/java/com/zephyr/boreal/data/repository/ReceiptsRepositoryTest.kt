@@ -9,7 +9,6 @@ import com.zephyr.boreal.api.dto.response.ReceiptVatAmountDto
 import com.zephyr.boreal.api.dto.response.ReceiptVendorDto
 import com.zephyr.boreal.api.dto.response.ReceiptsResponseDto
 import com.zephyr.boreal.data.local.dao.CacheMetadataDao
-import com.zephyr.boreal.domain.model.InvoiceType
 import com.zephyr.boreal.domain.model.PartnerType
 import com.zephyr.boreal.network.ConnectivityObserver
 import com.zephyr.boreal.store.user.UserSessionStore
@@ -51,7 +50,6 @@ class ReceiptsRepositoryTest {
       buyer = buyer,
       invoiceDate = "2026-07-18",
       fulfillmentDate = "2026-07-18",
-      invoiceType = InvoiceType.PAPER,
       paymentDays = 0,
       paidDate = "2026-07-18",
       items = emptyList(),
@@ -79,7 +77,6 @@ class ReceiptsRepositoryTest {
       buyer = buyer,
       invoiceDate = "2026-07-18",
       fulfillmentDate = "2026-07-18",
-      invoiceType = InvoiceType.PAPER,
       paidDate = "2026-07-18",
       items = emptyList(),
       otherItems = emptyList(),

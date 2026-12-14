@@ -1,6 +1,5 @@
 package com.zephyr.boreal.api.dto.response
 
-import com.zephyr.boreal.domain.model.InvoiceType
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -10,7 +9,6 @@ data class RoundReceiptDto(
   val yearCode: Int,
   val cancelSerialNumber: Int? = null,
   val cancelYearCode: Int? = null,
-  val invoiceType: InvoiceType,
   val paymentDays: Int,
   val buyer: RoundReceiptBuyerDto,
   val quantity: Double,

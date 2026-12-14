@@ -18,7 +18,7 @@ class ReceiptResponseDecodingTest {
           "buyer":{"id":1,"type":"P","name":"B","country":"HU","postalCode":"1","city":"C","address":"A",
             "deliveryName":"B","deliveryCountry":"HU","deliveryPostalCode":"1","deliveryCity":"C",
             "deliveryAddress":"A","vatNumber":null},
-          "invoiceDate":"2026-12-14","fulfillmentDate":"2026-12-14","invoiceType":"P",
+          "invoiceDate":"2026-12-14","fulfillmentDate":"2026-12-14",
           "paidDate":"2026-12-14","user":{"id":1,"userName":"u","name":"n","phoneNumber":"p"},
           "items":[],"otherItems":[],"quantity":1,"netAmount":1,"vatAmount":0,"grossAmount":1,
           "vatAmounts":[],"roundAmount":0,"roundedAmount":1,"createdAt":"","updatedAt":""}""",

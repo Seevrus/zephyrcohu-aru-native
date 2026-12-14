@@ -6,7 +6,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.zephyr.boreal.ComposeContentTestActivity
-import com.zephyr.boreal.domain.model.InvoiceType
 import com.zephyr.boreal.domain.model.Receipt
 import com.zephyr.boreal.domain.model.ReceiptBuyer
 import com.zephyr.boreal.domain.model.ReceiptVendor
@@ -75,7 +74,6 @@ class SummaryScreenContentTest {
       buyer = buyer,
       invoiceDate = "2026-07-01",
       fulfillmentDate = "2026-07-09",
-      invoiceType = InvoiceType.PAPER,
       paidDate = "2026-07-09",
       user = null,
       items = emptyList(),

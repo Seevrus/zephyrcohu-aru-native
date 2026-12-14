@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import com.zephyr.boreal.data.repository.ApiResource
 import com.zephyr.boreal.data.repository.PartnersRepository
 import com.zephyr.boreal.domain.model.DraftReceipt
-import com.zephyr.boreal.domain.model.InvoiceType
 import com.zephyr.boreal.domain.model.PartnerType
 import com.zephyr.boreal.domain.model.ReceiptBuyer
 import com.zephyr.boreal.domain.model.TaxPayer
@@ -201,7 +200,6 @@ class AddPartnerViewModel
           partnerSiteCode = "",
           buyer = buyer,
           paymentDays = 0,
-          invoiceType = InvoiceType.PAPER,
         ),
       )
     }

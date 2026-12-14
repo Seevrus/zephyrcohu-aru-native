@@ -1,7 +1,6 @@
 package com.zephyr.boreal.ui.screens
 
 import androidx.lifecycle.SavedStateHandle
-import com.zephyr.boreal.domain.model.InvoiceType
 import com.zephyr.boreal.domain.model.Receipt
 import com.zephyr.boreal.domain.model.ReceiptBuyer
 import com.zephyr.boreal.domain.model.ReceiptVendor
@@ -89,7 +88,6 @@ class SummaryViewModelTest {
     buyer = buyer,
     invoiceDate = "2026-07-01",
     fulfillmentDate = "2026-07-09",
-    invoiceType = InvoiceType.PAPER,
     paidDate = "2026-07-09",
     user = null,
     items = emptyList(),

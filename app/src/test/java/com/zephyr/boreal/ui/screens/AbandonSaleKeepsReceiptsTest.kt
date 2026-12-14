@@ -7,7 +7,6 @@ import com.zephyr.boreal.data.repository.ItemsRepository
 import com.zephyr.boreal.data.repository.UserRepository
 import com.zephyr.boreal.domain.model.DraftReceipt
 import com.zephyr.boreal.domain.model.DraftReceiptItem
-import com.zephyr.boreal.domain.model.InvoiceType
 import com.zephyr.boreal.domain.model.Receipt
 import com.zephyr.boreal.domain.model.ReceiptBuyer
 import com.zephyr.boreal.domain.model.ReceiptVendor
@@ -67,11 +66,6 @@ class AbandonSaleKeepsReceiptsTest {
     override suspend fun clearReceipts() {
       receipts.value = emptyList()
     }
-
-    override suspend fun updatePrintedState(
-      id: Int,
-      isPrinted: Boolean,
-    ) = Unit
   }
 
   private val testDispatcher = UnconfinedTestDispatcher()
@@ -217,7 +211,6 @@ class AbandonSaleKeepsReceiptsTest {
         ),
       invoiceDate = "2026-07-01",
       fulfillmentDate = "2026-07-09",
-      invoiceType = InvoiceType.PAPER,
       paidDate = "2026-07-09",
       user = null,
       items = emptyList(),

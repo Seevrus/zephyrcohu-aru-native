@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.zephyr.boreal.domain.model.InvoiceType
 import com.zephyr.boreal.domain.model.PartnerType
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -51,8 +50,6 @@ class PartnerDaoTest {
       type = PartnerType.PRIVATE_PERSON,
       isActive = true,
       vatNumber = null,
-      invoiceType = InvoiceType.PAPER,
-      invoiceCopies = 1,
       paymentDays = 0,
       iban = null,
       bankAccount = null,

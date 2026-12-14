@@ -5,7 +5,6 @@ import com.zephyr.boreal.api.dto.request.CreateCancelReceiptDataDto
 import com.zephyr.boreal.data.repository.ApiResource
 import com.zephyr.boreal.data.repository.ReceiptsRepository
 import com.zephyr.boreal.data.repository.UserRepository
-import com.zephyr.boreal.domain.model.InvoiceType
 import com.zephyr.boreal.domain.model.Receipt
 import com.zephyr.boreal.domain.model.ReceiptBuyer
 import com.zephyr.boreal.domain.model.ReceiptItem
@@ -129,7 +128,6 @@ class ReceiptDetailsViewModelTest {
     buyer = buyer,
     invoiceDate = "2026-07-01",
     fulfillmentDate = "2026-07-09",
-    invoiceType = InvoiceType.PAPER,
     paidDate = "2026-07-09",
     user = null,
     items = items,

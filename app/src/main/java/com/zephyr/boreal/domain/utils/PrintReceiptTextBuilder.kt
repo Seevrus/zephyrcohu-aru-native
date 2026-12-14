@@ -1,6 +1,5 @@
 package com.zephyr.boreal.domain.utils
 
-import com.zephyr.boreal.domain.model.InvoiceType
 import com.zephyr.boreal.domain.model.Partner
 import com.zephyr.boreal.domain.model.Receipt
 import com.zephyr.boreal.domain.model.ReceiptItem
@@ -11,14 +10,13 @@ import java.text.Collator
 import java.util.Locale
 
 /**
- * Ports RN's `createPrintReceipt.ts` + `usePrintSection.ts` copy-count logic verbatim, including
- * its row-width contract (67 characters) and literal Hungarian body text. This is receipt-body
- * text sent directly to the Datecs printer, not app UI copy, so it lives here rather than
- * `strings.xml` — matching how the RN app kept it out of its i18n layer too.
+ * Ports RN's `createPrintReceipt.ts`, including its row-width contract (67 characters) and literal
+ * Hungarian body text. Every invoice is electronic, so each print is the same single "Eredeti".
+ * This is receipt-body text sent directly to the Datecs printer, not app UI copy, so it lives here
+ * rather than `strings.xml` — matching how the RN app kept it out of its i18n layer too.
  */
 object PrintReceiptTextBuilder {
   private const val ROW_WIDTH = 67
-  private const val DEFAULT_COPIES = 3
   private const val AMOUNT_FIELD_WIDTH = 10
   private const val VAT_RATE_FIELD_WIDTH = 3
 
@@ -52,9 +50,12 @@ object PrintReceiptTextBuilder {
     "A számlán  szereplő  csomagolóanyagok  mentesek  a termékdíjfizetés\n" +
       "alól, a termékdíj megfizetésre került. A NÉTA az eladót terheli."
 
+  private const val COPIES_LABEL = "Eredeti"
+
   private const val FOOTER =
     "                      --------------------      -------------------\n" +
       "                              eladó                     vevő\n" +
+      "Ez egy elektronikus számla, ami 1 eredeti példányban készült.\n" +
       "KÖSZÖNJÜK A VÁSÁRLÁST! --------------------------------------------"
 
   private data class PrintLineItem(
@@ -72,40 +73,13 @@ object PrintReceiptTextBuilder {
     val comment: String?,
   )
 
-  fun copyCount(
-    partner: Partner?,
-    receipt: Receipt,
-  ): Int =
-    when {
-      partner == null -> DEFAULT_COPIES
-      receipt.isPrinted || partner.invoiceType == InvoiceType.ELECTRONIC -> 2
-      else -> partner.invoiceCopies
-    }
-
-  fun receiptFormatLabel(partner: Partner?): String =
-    if (partner?.invoiceType == InvoiceType.ELECTRONIC) "elektronikus" else "papír alapú"
-
   fun build(
     isCancel: Boolean,
     user: User,
     receipt: Receipt,
     partner: Partner?,
   ): String {
-    val copies = copyCount(partner, receipt)
-    return (1..copies)
-      .joinToString(separator = "\n\n\n${"-".repeat(ROW_WIDTH)}\n\n\n") { copy ->
-        oneReceiptBody(isCancel, user, receipt, partner, copy)
-      }
-  }
-
-  private fun oneReceiptBody(
-    isCancel: Boolean,
-    user: User,
-    receipt: Receipt,
-    partner: Partner?,
-    copy: Int,
-  ): String {
-    val header = header(isCancel, receipt, partner, copy)
+    val header = header(isCancel, receipt)
     val vendor = vendorBlock(receipt)
     val buyer = buyerBlock(receipt)
     val hasDeliveryData = receipt.buyer.deliveryName.isNotEmpty()
@@ -130,8 +104,6 @@ object PrintReceiptTextBuilder {
   private fun header(
     isCancel: Boolean,
     receipt: Receipt,
-    partner: Partner?,
-    copy: Int,
   ): String {
     val displayedCancelSerialNumber =
       if (isCancel) "${receipt.cancelSerialNumber}/${receipt.yearCode}" else null
@@ -148,17 +120,10 @@ object PrintReceiptTextBuilder {
         "SZÁMLA\n------"
       }
 
-    val copiesLabel =
-      if (partner?.invoiceType == InvoiceType.ELECTRONIC || receipt.isPrinted) {
-        "Másolat"
-      } else {
-        "Eredeti: $copy./${partner?.invoiceCopies ?: DEFAULT_COPIES} példány"
-      }
-
     val headerSn = if (isCancel) requireNotNull(displayedCancelSerialNumber) else displayedSerialNumber
-    val remainingSpaceBetweenSnAndCopies = ROW_WIDTH - headerSn.length - copiesLabel.length - 2
+    val remainingSpaceBetweenSnAndCopies = ROW_WIDTH - headerSn.length - COPIES_LABEL.length - 2
 
-    return "$title\n$headerSn ${padRightSide("", remainingSpaceBetweenSnAndCopies, "-")} $copiesLabel"
+    return "$title\n$headerSn ${padRightSide("", remainingSpaceBetweenSnAndCopies, "-")} $COPIES_LABEL"
   }
 
   private fun vendorBlock(receipt: Receipt): String =

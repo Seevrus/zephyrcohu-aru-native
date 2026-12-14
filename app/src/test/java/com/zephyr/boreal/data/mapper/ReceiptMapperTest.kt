@@ -2,7 +2,6 @@ package com.zephyr.boreal.data.mapper
 
 import com.zephyr.boreal.domain.model.DiscountType
 import com.zephyr.boreal.domain.model.DraftReceiptItem
-import com.zephyr.boreal.domain.model.InvoiceType
 import com.zephyr.boreal.domain.model.Receipt
 import com.zephyr.boreal.domain.model.ReceiptBuyer
 import com.zephyr.boreal.domain.model.ReceiptItem
@@ -221,7 +220,6 @@ class ReceiptMapperTest {
         ),
       invoiceDate = "2026-07-18",
       fulfillmentDate = "2026-07-19",
-      invoiceType = InvoiceType.ELECTRONIC,
       paidDate = "2026-07-20",
       user =
         ReceiptUser(

@@ -17,7 +17,6 @@ data class Receipt(
   val buyer: ReceiptBuyer,
   val invoiceDate: String, // yyyy-MM-dd
   val fulfillmentDate: String, // yyyy-MM-dd
-  val invoiceType: InvoiceType,
   val paidDate: String, // yyyy-MM-dd
   val user: ReceiptUser?,
   val items: List<ReceiptItem> = emptyList(),
@@ -32,7 +31,6 @@ data class Receipt(
   val lastDownloadedAt: String?, // UTC
   val createdAt: String,
   val updatedAt: String,
-  val isPrinted: Boolean = false,
 ) {
   val isCanceled: Boolean
     get() = cancelSerialNumber != null && cancelYearCode != null

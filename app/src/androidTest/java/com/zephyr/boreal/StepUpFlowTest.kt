@@ -235,7 +235,7 @@ private const val AD_HOC_RECEIPT =
   "buyer":{"id":1,"type":"P","name":"Teszt Vevő","country":"HU","postalCode":"2000","city":"Szentendre",
     "address":"Fő tér 1.","deliveryName":"Teszt Vevő","deliveryCountry":"HU","deliveryPostalCode":"2000",
     "deliveryCity":"Szentendre","deliveryAddress":"Fő tér 1.","vatNumber":null},
-  "invoiceDate":"2026-12-13","fulfillmentDate":"2026-12-13","invoiceType":"P","paidDate":"2026-12-13",
+  "invoiceDate":"2026-12-13","fulfillmentDate":"2026-12-13","paidDate":"2026-12-13",
   "user":{"id":1,"userName":"abc","name":"Teszt Elek","phoneNumber":""},"items":[],"otherItems":[],
   "quantity":1,"netAmount":100,"vatAmount":27,"grossAmount":127,"vatAmounts":[],"roundAmount":-2,
   "roundedAmount":125,$STAMPS}]}"""

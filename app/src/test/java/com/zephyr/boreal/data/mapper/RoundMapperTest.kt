@@ -2,7 +2,6 @@ package com.zephyr.boreal.data.mapper
 
 import com.zephyr.boreal.api.dto.request.FinishRoundReceiptBuyerDto
 import com.zephyr.boreal.di.NetworkModule
-import com.zephyr.boreal.domain.model.InvoiceType
 import com.zephyr.boreal.domain.model.PartnerType
 import com.zephyr.boreal.domain.model.Receipt
 import com.zephyr.boreal.domain.model.ReceiptBuyer
@@ -32,7 +31,6 @@ class RoundMapperTest {
         vendor = ReceiptVendor("V", "HU", "1000", "Budapest", "A", "F", "I", "B", "VAT"),
         invoiceDate = "2026-05-30",
         fulfillmentDate = "2026-05-30",
-        invoiceType = InvoiceType.PAPER,
         paidDate = "2026-05-30",
         user = null,
         buyer =
@@ -70,7 +68,6 @@ class RoundMapperTest {
     assertEquals(2026, dto.yearCode)
     assertEquals(43, dto.cancelSerialNumber)
     assertEquals(2026, dto.cancelYearCode)
-    assertEquals(InvoiceType.PAPER, dto.invoiceType)
     assertEquals(0, dto.paymentDays) // Same day invoice/fulfillment -> 0 days
     assertEquals("Test Buyer", dto.buyer.name)
     assertEquals("12345678-1-11", dto.buyer.vatNumber)
@@ -99,7 +96,6 @@ class RoundMapperTest {
         vendor = ReceiptVendor("V", "HU", "1000", "Budapest", "A", "F", "I", "B", "VAT"),
         invoiceDate = "2026-05-30",
         fulfillmentDate = "2026-05-30",
-        invoiceType = InvoiceType.PAPER,
         paidDate = "2026-05-30",
         user = null,
         buyer =

@@ -13,7 +13,6 @@ data class DraftReceipt(
   val partnerSiteCode: String? = null,
   val buyer: ReceiptBuyer? = null,
   val paymentDays: Int? = null,
-  val invoiceType: InvoiceType? = null,
   val items: List<DraftReceiptItem> = emptyList(),
   val otherItems: List<ReceiptOtherItem> = emptyList(),
 )

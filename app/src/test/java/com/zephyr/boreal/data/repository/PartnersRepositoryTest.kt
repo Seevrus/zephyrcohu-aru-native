@@ -145,8 +145,6 @@ class PartnersRepositoryTest {
       isActive = true,
       paymentDays = 0,
       vatNumber = "",
-      invoiceType = com.zephyr.boreal.domain.model.InvoiceType.PAPER,
-      invoiceCopies = 1,
       iban = null,
       bankAccount = null,
       phoneNumber = null,

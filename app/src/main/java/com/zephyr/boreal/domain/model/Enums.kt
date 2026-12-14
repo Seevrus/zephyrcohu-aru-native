@@ -34,15 +34,6 @@ enum class StoreType {
 }
 
 @Serializable
-enum class InvoiceType {
-  @SerialName("P")
-  PAPER,
-
-  @SerialName("E")
-  ELECTRONIC,
-}
-
-@Serializable
 enum class DiscountType {
   @SerialName("absolute")
   ABSOLUTE,

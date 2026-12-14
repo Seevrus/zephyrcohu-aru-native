@@ -30,8 +30,6 @@ class SelectPartnerScreenTest {
       code = "P$id",
       siteCode = "S$id",
       name = name,
-      invoiceType = com.zephyr.boreal.domain.model.InvoiceType.PAPER,
-      invoiceCopies = 1,
       paymentDays = 0,
       locations =
         listOf(

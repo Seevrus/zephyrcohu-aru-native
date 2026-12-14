@@ -4,7 +4,6 @@ import com.zephyr.boreal.api.dto.response.ReceiptBuyerDto
 import com.zephyr.boreal.api.dto.response.ReceiptOtherItemDto
 import com.zephyr.boreal.api.dto.response.ReceiptVatAmountDto
 import com.zephyr.boreal.api.dto.response.ReceiptVendorDto
-import com.zephyr.boreal.domain.model.InvoiceType
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -21,7 +20,6 @@ data class CreateReceiptRequestDataDto(
   val invoiceDate: String,
   // yyyy-MM-dd
   val fulfillmentDate: String,
-  val invoiceType: InvoiceType,
   val paymentDays: Int,
   // yyyy-MM-dd
   val paidDate: String,

@@ -2,7 +2,6 @@ package com.zephyr.boreal.data.local.record
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import com.zephyr.boreal.domain.model.InvoiceType
 
 @Entity(tableName = "receipts")
 data class ReceiptEntity(
@@ -20,7 +19,6 @@ data class ReceiptEntity(
   val buyer: PersistedReceiptBuyer,
   val invoiceDate: String,
   val fulfillmentDate: String,
-  val invoiceType: InvoiceType,
   val paidDate: String,
   val user: PersistedReceiptUser?,
   val items: List<PersistedReceiptItem>,
@@ -35,5 +33,4 @@ data class ReceiptEntity(
   val lastDownloadedAt: String?,
   val createdAt: String,
   val updatedAt: String,
-  val isPrinted: Boolean = false,
 )

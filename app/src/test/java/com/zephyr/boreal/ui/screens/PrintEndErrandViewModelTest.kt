@@ -2,7 +2,6 @@ package com.zephyr.boreal.ui.screens
 
 import com.zephyr.boreal.data.repository.ApiResource
 import com.zephyr.boreal.data.repository.UserRepository
-import com.zephyr.boreal.domain.model.InvoiceType
 import com.zephyr.boreal.domain.model.Receipt
 import com.zephyr.boreal.domain.model.ReceiptBuyer
 import com.zephyr.boreal.domain.model.ReceiptVendor
@@ -125,7 +124,6 @@ class PrintEndErrandViewModelTest {
         ),
       invoiceDate = "2026-01-05",
       fulfillmentDate = "2026-01-05",
-      invoiceType = InvoiceType.PAPER,
       paidDate = "2026-01-05",
       user = null,
       quantity = 1.0,

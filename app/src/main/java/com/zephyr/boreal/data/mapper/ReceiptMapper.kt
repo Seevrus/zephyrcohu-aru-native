@@ -34,7 +34,6 @@ fun ReceiptResponseDataDto.toDomain(): Receipt =
     buyer = buyer.toDomain(),
     invoiceDate = invoiceDate,
     fulfillmentDate = fulfillmentDate,
-    invoiceType = invoiceType,
     paidDate = paidDate,
     user = user?.toDomain(),
     items = items.map { it.toDomain() },

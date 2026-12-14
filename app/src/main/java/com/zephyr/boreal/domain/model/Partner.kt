@@ -8,8 +8,6 @@ data class Partner(
   val siteCode: String,
   val name: String,
   val vatNumber: String? = null,
-  val invoiceType: InvoiceType,
-  val invoiceCopies: Int,
   val paymentDays: Int,
   val iban: String? = null,
   val bankAccount: String? = null,

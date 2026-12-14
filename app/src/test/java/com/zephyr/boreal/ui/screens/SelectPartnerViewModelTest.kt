@@ -245,8 +245,6 @@ class SelectPartnerViewModelTest {
       siteCode = "S1",
       name = "Test Partner",
       vatNumber = "12345678-1-42",
-      invoiceType = com.zephyr.boreal.domain.model.InvoiceType.PAPER,
-      invoiceCopies = 1,
       paymentDays = 8,
       iban = "HU00",
       bankAccount = "11111111",
@@ -352,8 +350,6 @@ class SelectPartnerViewModelTest {
       code = "P$id",
       siteCode = "S$id",
       name = name,
-      invoiceType = com.zephyr.boreal.domain.model.InvoiceType.PAPER,
-      invoiceCopies = 1,
       paymentDays = 0,
       locations =
         listOf(

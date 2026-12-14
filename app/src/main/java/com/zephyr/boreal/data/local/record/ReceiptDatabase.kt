@@ -1,8 +1,11 @@
 package com.zephyr.boreal.data.local.record
 
+import androidx.room.AutoMigration
 import androidx.room.Database
+import androidx.room.DeleteColumn
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import androidx.room.migration.AutoMigrationSpec
 
 /**
  * `receipts` is the one durable record in this app — there's no `GET /receipts`, so a wiped table
@@ -14,10 +17,15 @@ import androidx.room.TypeConverters
  */
 @Database(
   entities = [ReceiptEntity::class],
-  version = 1,
+  version = 2,
   exportSchema = true,
+  autoMigrations = [AutoMigration(from = 1, to = 2, spec = ReceiptDatabase.DropInvoiceTypeAndPrintStatus::class)],
 )
 @TypeConverters(ReceiptConverters::class)
 abstract class ReceiptDatabase : RoomDatabase() {
   abstract fun receiptDao(): ReceiptDao
+
+  @DeleteColumn(tableName = "receipts", columnName = "invoiceType")
+  @DeleteColumn(tableName = "receipts", columnName = "isPrinted")
+  class DropInvoiceTypeAndPrintStatus : AutoMigrationSpec
 }

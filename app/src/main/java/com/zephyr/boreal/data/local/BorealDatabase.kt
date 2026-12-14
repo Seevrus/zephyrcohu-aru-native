@@ -34,7 +34,7 @@ import com.zephyr.boreal.data.local.dao.UserDao
     StoreDetailsEntity::class,
     TaxPayerEntity::class,
   ],
-  version = 21,
+  version = 22,
   exportSchema = false,
 )
 @TypeConverters(

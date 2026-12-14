@@ -162,7 +162,6 @@ class SelectPartnerViewModel
           partnerSiteCode = partner.siteCode,
           buyer = partner.toBuyer(),
           paymentDays = partner.paymentDays,
-          invoiceType = partner.invoiceType,
         ),
       )
       onSuccess()

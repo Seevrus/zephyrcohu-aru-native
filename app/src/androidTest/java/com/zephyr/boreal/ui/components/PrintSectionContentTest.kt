@@ -19,10 +19,9 @@ class PrintSectionContentTest {
       BorealTheme {
         PrintSectionContent(
           uiState = uiState,
-          onPrintSuccess = {},
           // Avoid the real PrinterConnector here: it resolves a Hilt ViewModel, which needs a
           // Hilt-enabled activity this plain compose rule doesn't provide.
-          printerConnector = { _, _, _ -> Text("printer connector stub") },
+          printerConnector = { _, _ -> Text("printer connector stub") },
         )
       }
     }
@@ -43,20 +42,12 @@ class PrintSectionContentTest {
   }
 
   @Test
-  fun showsFormatLabelAndCopyCountDescriptionWhenPrintable() {
-    setContent(
-      uiState =
-        PrintSectionUiState(
-          isLoading = false,
-          receiptFormat = "papír alapú",
-          copyCount = 3,
-          receiptToPrint = "receipt body",
-        ),
-    )
+  fun explainsPrintingWithoutFormatOrCopyCountWhenPrintable() {
+    setContent(uiState = PrintSectionUiState(isLoading = false, receiptToPrint = "receipt body"))
 
-    composeTestRule.onNodeWithText("Az eredeti számla formátuma: papír alapú.").assertIsDisplayed()
-    composeTestRule
-      .onNodeWithText("3 példányban történik", substring = true)
-      .assertIsDisplayed()
+    composeTestRule.onNodeWithText("Nyomtatás indítása", substring = true).assertIsDisplayed()
+    composeTestRule.onNodeWithText("formátuma", substring = true).assertDoesNotExist()
+    composeTestRule.onNodeWithText("példány", substring = true).assertDoesNotExist()
+    composeTestRule.onNodeWithText("printer connector stub").assertIsDisplayed()
   }
 }

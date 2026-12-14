@@ -4,7 +4,6 @@ import android.util.Log
 import androidx.room.TypeConverter
 import com.zephyr.boreal.api.dto.response.BasePriceListDto
 import com.zephyr.boreal.api.dto.response.PartnerLocationDto
-import com.zephyr.boreal.domain.model.InvoiceType
 import com.zephyr.boreal.domain.model.PartnerLocation
 import com.zephyr.boreal.domain.model.PartnerType
 import kotlinx.serialization.SerializationException
@@ -53,12 +52,6 @@ class PartnerConverters {
         null
       }
     }
-
-  @TypeConverter
-  fun fromInvoiceType(value: InvoiceType): String = value.name
-
-  @TypeConverter
-  fun toInvoiceType(value: String): InvoiceType = InvoiceType.valueOf(value)
 
   @TypeConverter
   fun fromPartnerType(value: PartnerType): String = value.name

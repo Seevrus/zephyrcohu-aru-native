@@ -1,7 +1,6 @@
 package com.zephyr.boreal.domain.utils
 
 import com.zephyr.boreal.domain.model.Company
-import com.zephyr.boreal.domain.model.InvoiceType
 import com.zephyr.boreal.domain.model.Partner
 import com.zephyr.boreal.domain.model.PartnerType
 import com.zephyr.boreal.domain.model.Receipt
@@ -103,7 +102,6 @@ class PrintReceiptTextBuilderTest {
   )
 
   private fun buildReceipt(
-    isPrinted: Boolean = false,
     isCancel: Boolean = false,
     items: List<ReceiptItem> = listOf(buildItem()),
     otherItems: List<ReceiptOtherItem> = emptyList(),
@@ -123,7 +121,6 @@ class PrintReceiptTextBuilderTest {
     buyer = buyer,
     invoiceDate = "2026-07-01",
     fulfillmentDate = "2026-07-01",
-    invoiceType = InvoiceType.PAPER,
     paidDate = "2026-07-01",
     user = null,
     items = items,
@@ -138,73 +135,51 @@ class PrintReceiptTextBuilderTest {
     lastDownloadedAt = null,
     createdAt = "2026-07-01T00:00:00Z",
     updatedAt = "2026-07-01T00:00:00Z",
-    isPrinted = isPrinted,
   )
 
-  private fun buildPartner(
-    invoiceType: InvoiceType = InvoiceType.PAPER,
-    invoiceCopies: Int = 2,
-    paymentDays: Int = 0,
-  ) = Partner(
-    id = 7,
-    code = "P007",
-    siteCode = "S001",
-    name = "Partner Ltd.",
-    invoiceType = invoiceType,
-    invoiceCopies = invoiceCopies,
-    paymentDays = paymentDays,
-    createdAt = "2026-01-01T00:00:00Z",
-    updatedAt = "2026-01-01T00:00:00Z",
-  )
+  private fun buildPartner(paymentDays: Int = 0) =
+    Partner(
+      id = 7,
+      code = "P007",
+      siteCode = "S001",
+      name = "Partner Ltd.",
+      paymentDays = paymentDays,
+      createdAt = "2026-01-01T00:00:00Z",
+      updatedAt = "2026-01-01T00:00:00Z",
+    )
+
+  private val electronicInvoiceSentence = "Ez egy elektronikus számla, ami 1 eredeti példányban készült."
+
+  private fun print(isCancel: Boolean = false) =
+    PrintReceiptTextBuilder.build(isCancel, user, buildReceipt(isCancel = isCancel), buildPartner())
 
   @Test
-  fun `copyCount defaults to 3 for an ad-hoc receipt with no partner`() {
-    assertEquals(3, PrintReceiptTextBuilder.copyCount(null, buildReceipt()))
+  fun `build prints a single body`() {
+    assertEquals(1, Regex("SZÁMLA\n------").findAll(print()).count())
   }
 
   @Test
-  fun `copyCount is 2 for electronic invoice partners`() {
-    val partner = buildPartner(invoiceType = InvoiceType.ELECTRONIC, invoiceCopies = 5)
-    assertEquals(2, PrintReceiptTextBuilder.copyCount(partner, buildReceipt()))
+  fun `the serial number line says Eredeti and fills the row`() {
+    val line = print().lines().first { it.startsWith("42/26 ") }
+
+    assertTrue(line.endsWith("- Eredeti"), line)
+    assertEquals(67, line.length)
   }
 
   @Test
-  fun `copyCount is 2 once the receipt was already printed, regardless of partner invoiceCopies`() {
-    val partner = buildPartner(invoiceType = InvoiceType.PAPER, invoiceCopies = 5)
-    assertEquals(2, PrintReceiptTextBuilder.copyCount(partner, buildReceipt(isPrinted = true)))
+  fun `the electronic invoice sentence stands just above the thank-you line`() {
+    listOf(print(), print(isCancel = true)).forEach { text ->
+      val lines = text.lines()
+      val thankYou = lines.indexOfFirst { it.startsWith("KÖSZÖNJÜK A VÁSÁRLÁST!") }
+
+      assertEquals(electronicInvoiceSentence, lines[thankYou - 1])
+      assertTrue(electronicInvoiceSentence.length <= 67)
+    }
   }
 
   @Test
-  fun `copyCount falls back to the partner invoiceCopies for a fresh paper invoice`() {
-    val partner = buildPartner(invoiceType = InvoiceType.PAPER, invoiceCopies = 4)
-    assertEquals(4, PrintReceiptTextBuilder.copyCount(partner, buildReceipt(isPrinted = false)))
-  }
-
-  @Test
-  fun `receiptFormatLabel is elektronikus for electronic partners, papir alapu otherwise`() {
-    assertEquals("elektronikus", PrintReceiptTextBuilder.receiptFormatLabel(buildPartner(InvoiceType.ELECTRONIC)))
-    assertEquals("papír alapú", PrintReceiptTextBuilder.receiptFormatLabel(buildPartner(InvoiceType.PAPER)))
-    assertEquals("papír alapú", PrintReceiptTextBuilder.receiptFormatLabel(null))
-  }
-
-  @Test
-  fun `build renders the correct number of copy blocks separated by dashed dividers`() {
-    val partner = buildPartner(invoiceCopies = 3)
-    val text = PrintReceiptTextBuilder.build(isCancel = false, user = user, receipt = buildReceipt(), partner = partner)
-
-    // Each of the 3 copies renders its own "SZÁMLA" header.
-    assertEquals(3, Regex("SZÁMLA\n------").findAll(text).count())
-  }
-
-  @Test
-  fun `build labels the first copy as Eredeti and later prints as Masolat once isPrinted is true`() {
-    val partner = buildPartner(invoiceCopies = 2, invoiceType = InvoiceType.PAPER)
-    val fresh = PrintReceiptTextBuilder.build(false, user, buildReceipt(isPrinted = false), partner)
-    val reprint = PrintReceiptTextBuilder.build(false, user, buildReceipt(isPrinted = true), partner)
-
-    assertTrue(fresh.contains("Eredeti: 1./2 példány"))
-    assertTrue(reprint.contains("Másolat"))
-    assertFalse(reprint.contains("Eredeti:"))
+  fun `a storno print is an Eredeti as well`() {
+    assertTrue(print(isCancel = true).lines().any { it.startsWith("43/26 ") && it.endsWith(" Eredeti") })
   }
 
   @Test

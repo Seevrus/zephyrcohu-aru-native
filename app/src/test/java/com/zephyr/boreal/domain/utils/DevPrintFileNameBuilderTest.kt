@@ -1,6 +1,5 @@
 package com.zephyr.boreal.domain.utils
 
-import com.zephyr.boreal.domain.model.InvoiceType
 import com.zephyr.boreal.domain.model.Receipt
 import com.zephyr.boreal.domain.model.ReceiptBuyer
 import com.zephyr.boreal.domain.model.ReceiptUser
@@ -59,7 +58,6 @@ class DevPrintFileNameBuilderTest {
     buyer = buildBuyer(buyerName),
     invoiceDate = invoiceDate,
     fulfillmentDate = invoiceDate,
-    invoiceType = InvoiceType.PAPER,
     paidDate = invoiceDate,
     user = ReceiptUser(id = 1, userName = "teszt", name = "Teszt Elek", phoneNumber = "123"),
     quantity = 1.0,

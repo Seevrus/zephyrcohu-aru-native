@@ -1,6 +1,5 @@
 package com.zephyr.boreal.api.dto.response
 
-import com.zephyr.boreal.domain.model.InvoiceType
 import com.zephyr.boreal.domain.model.LocationType
 import com.zephyr.boreal.domain.model.PartnerType
 import kotlinx.serialization.Serializable
@@ -25,8 +24,6 @@ data class PartnerResponseDataDto(
   val type: PartnerType,
   val isActive: Boolean,
   val vatNumber: String? = null,
-  val invoiceType: InvoiceType,
-  val invoiceCopies: Int,
   val paymentDays: Int,
   val iban: String? = null,
   val bankAccount: String? = null,

@@ -24,7 +24,7 @@ data class AmountRounding(
 /**
  * Builds the create-receipt request from a finalized draft. Callers are responsible for
  * validating that [draft] has all required fields (partnerId, partnerCode, partnerSiteCode,
- * buyer, invoiceType, paymentDays) before calling this.
+ * buyer, paymentDays) before calling this.
  */
 fun buildCreateReceiptRequest(
   draft: DraftReceipt,
@@ -45,7 +45,6 @@ fun buildCreateReceiptRequest(
     buyer = requireNotNull(draft.buyer).toDto(),
     invoiceDate = dates.invoiceDate,
     fulfillmentDate = dates.fulfillmentDate,
-    invoiceType = requireNotNull(draft.invoiceType),
     paymentDays = requireNotNull(draft.paymentDays),
     paidDate = dates.paidDate,
     items = draft.items.flatMap { it.toDtos() },

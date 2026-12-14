@@ -9,17 +9,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zephyr.boreal.R
 import com.zephyr.boreal.ui.screens.PrintSectionUiState
 import com.zephyr.boreal.ui.screens.PrintSectionViewModel
-import com.zephyr.boreal.ui.theme.BorealColors
 
 @Composable
 fun PrintSection(
@@ -36,7 +31,6 @@ fun PrintSection(
 
   PrintSectionContent(
     uiState = uiState,
-    onPrintSuccess = viewModel::onPrintSuccess,
     modifier = modifier,
   )
 }
@@ -44,10 +38,9 @@ fun PrintSection(
 @Composable
 internal fun PrintSectionContent(
   uiState: PrintSectionUiState,
-  onPrintSuccess: () -> Unit,
   modifier: Modifier = Modifier,
-  printerConnector: @Composable (String, String, () -> Unit) -> Unit = { text, fileName, onSuccess ->
-    PrinterConnector(textToPrint = text, suggestedFileName = fileName, onPrintSuccess = onSuccess)
+  printerConnector: @Composable (String, String) -> Unit = { text, fileName ->
+    PrinterConnector(textToPrint = text, suggestedFileName = fileName, onPrintSuccess = {})
   },
 ) {
   if (uiState.isLoading) {
@@ -55,27 +48,12 @@ internal fun PrintSectionContent(
     return
   }
 
-  val formatLabel = stringResource(R.string.print_section_format_label)
-
   Column(modifier = modifier) {
-    Text(
-      text =
-        buildAnnotatedString {
-          append("$formatLabel ")
-          withStyle(SpanStyle(color = BorealColors.Ok, fontWeight = FontWeight.Bold)) {
-            append(uiState.receiptFormat)
-          }
-          append(".")
-        },
-    )
-
     if (uiState.receiptToPrint != null) {
+      Text(text = stringResource(R.string.print_section_description))
       Spacer(modifier = Modifier.height(8.dp))
-      Text(text = stringResource(R.string.print_section_description, uiState.copyCount))
-      Spacer(modifier = Modifier.height(8.dp))
-      printerConnector(uiState.receiptToPrint, uiState.suggestedFileName, onPrintSuccess)
+      printerConnector(uiState.receiptToPrint, uiState.suggestedFileName)
     } else {
-      Spacer(modifier = Modifier.height(8.dp))
       Text(text = stringResource(R.string.print_section_missing_data))
     }
   }

@@ -1,7 +1,6 @@
 package com.zephyr.boreal.api.dto.response
 
 import com.zephyr.boreal.api.dto.request.OrderItemDto
-import com.zephyr.boreal.domain.model.InvoiceType
 import com.zephyr.boreal.domain.model.PartnerType
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -110,7 +109,6 @@ data class ReceiptResponseDataDto(
   val buyer: ReceiptBuyerDto,
   val invoiceDate: String,
   val fulfillmentDate: String,
-  val invoiceType: InvoiceType,
   val paidDate: String,
   val user: ReceiptUserDto? = null,
   val items: List<ReceiptItemDto>,

@@ -292,8 +292,7 @@
     <string name="discounts_summary_label">Érvényes kedvezmények</string>
 
     <!-- Print Section -->
-    <string name="print_section_format_label">Az eredeti számla formátuma:</string>
-    <string name="print_section_description">A számla nyomtatása - a nyomtatóhoz történő kapcsolódás után - a \"Nyomtatás indítása\" gombra koppintva indítható el. A nyomtatás %1$d példányban történik, melyek közül az egyik a vevőé.</string>
+    <string name="print_section_description">A számla nyomtatása - a nyomtatóhoz történő kapcsolódás után - a \"Nyomtatás indítása\" gombra koppintva indítható el.</string>
     <string name="print_section_missing_data">Nem áll rendelkezésre minden adat a nyomtatáshoz.</string>
 
     <!-- Printer Connector -->

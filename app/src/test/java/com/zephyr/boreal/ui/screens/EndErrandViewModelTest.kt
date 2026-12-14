@@ -6,7 +6,6 @@ import com.zephyr.boreal.data.repository.ApiResource
 import com.zephyr.boreal.data.repository.RoundsRepository
 import com.zephyr.boreal.data.repository.StoresRepository
 import com.zephyr.boreal.data.repository.UserRepository
-import com.zephyr.boreal.domain.model.InvoiceType
 import com.zephyr.boreal.domain.model.Receipt
 import com.zephyr.boreal.domain.model.Round
 import com.zephyr.boreal.domain.model.Store
@@ -225,7 +224,6 @@ class EndErrandViewModelTest {
               .ReceiptVendor("V", "HU", "1", "Budapest", "A", "F", "I", "B", "VAT"),
           invoiceDate = "2026-05-30",
           fulfillmentDate = "2026-05-30",
-          invoiceType = com.zephyr.boreal.domain.model.InvoiceType.PAPER,
           paidDate = "2026-05-30",
           user = null,
           buyer =

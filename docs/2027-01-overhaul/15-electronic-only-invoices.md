@@ -72,3 +72,51 @@ Tasks 02 and 14 (avoids two concurrent migrations of the same record tables).
 ## References
 `domain/utils/PrintReceiptTextBuilder.kt` (≈ lines 81–86, 150–156), `domain/model/*`,
 `ui/components/PrintSection.kt`; BE requests listed above.
+
+## Manual test guide
+
+Needs the backend migrated (`php artisan migrate`), a phone user on a round, and the file printer or a
+Datecs printer.
+
+1. **Cash sale:** sell to a partner with 0 payment days, with a total that is not a multiple of 5 Ft. The
+   total is rounded, and the print shows "Fizetés: Készpénz" and the "Kerekítés" line.
+2. **Transfer sale:** sell to a partner with payment days. The total is not rounded and there is no
+   "Kerekítés" line.
+3. **The print:** one copy per print. The serial number line ends in "Eredeti", and "Ez egy elektronikus
+   számla, ami 1 eredeti példányban készült." stands just above "KÖSZÖNJÜK A VÁSÁRLÁST!".
+4. **Print screen:** no invoice format line and no copy count.
+5. **Reprint:** print the same receipt again from Számlák. The text is identical.
+6. **Storno:** cancel a receipt and print it. Same "Eredeti" and sentence.
+7. **New partner:** sell to a hand-entered partner; the sale is rounded.
+8. **Round finish:** finish the round; it is accepted.
+
+## Status
+
+Done (2026-12-14). BE + App.
+
+**Backend**
+- Migration `drop_invoice_type_and_copies`: `invoice_type` leaves `partners`, `receipts` and
+  `round_receipts`; `invoice_copies` leaves `partners`. `original_copies` was never a column.
+- The fields are gone from the requests, controllers, resources, models, factory and Postman collection.
+  Requests that still send them are accepted and the values ignored.
+- Integra: `invoiceType` and `invoiceCopies` are no longer returned or required.
+
+**App**
+- One body per print. The serial number line ends in "Eredeti"; the electronic-invoice sentence is in the
+  footer above the thank-you line (user's placement, to be refined after testing). Storno is the same.
+- **5 Ft rounding follows the payment:** cash sales (`paymentDays == 0`) are rounded, transfers are not.
+  It used to follow the paper invoice type.
+- `InvoiceType`, `invoiceCopies`, `copyCount` and `receiptFormatLabel` are removed. The print screen no
+  longer shows the invoice format or a copy count.
+- **`Receipt.isPrinted`:** its only readers drove the copy/original text, so it is removed, with its DAO
+  query and store method.
+- `ReceiptDatabase` is version 2 (`AutoMigration` with two `@DeleteColumn`s, schema `2.json`);
+  `BorealDatabase` is version 22. The migration is checked against the schema only, as no phone holds
+  receipts. A draft stored with `invoiceType` still restores.
+
+**For Task 16:** the print takes the payment method from the phone's partner record (`paymentDays`); the
+server needs its own source for it.
+
+Verified: backend tests including concurrency, and Pint; app unit tests, `ktlintFormat`, `detekt`, and
+the instrumented tests
+on the emulator. The user walked through the manual test guide above: passed.

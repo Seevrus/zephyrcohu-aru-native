@@ -4,7 +4,6 @@ import com.zephyr.boreal.data.repository.ApiResource
 import com.zephyr.boreal.data.repository.PartnersRepository
 import com.zephyr.boreal.data.repository.UserRepository
 import com.zephyr.boreal.domain.model.Company
-import com.zephyr.boreal.domain.model.InvoiceType
 import com.zephyr.boreal.domain.model.Partner
 import com.zephyr.boreal.domain.model.Receipt
 import com.zephyr.boreal.domain.model.ReceiptBuyer
@@ -25,9 +24,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -107,7 +104,6 @@ class PrintSectionViewModelTest {
   private fun buildReceipt(
     serialNumber: Int = 101,
     partnerCode: String = "P007",
-    isPrinted: Boolean = false,
   ) = Receipt(
     id = 1,
     companyId = 1,
@@ -123,7 +119,6 @@ class PrintSectionViewModelTest {
     buyer = buildBuyer(),
     invoiceDate = "2026-07-01",
     fulfillmentDate = "2026-07-01",
-    invoiceType = InvoiceType.PAPER,
     paidDate = "2026-07-01",
     user = null,
     items = emptyList(),
@@ -138,7 +133,6 @@ class PrintSectionViewModelTest {
     lastDownloadedAt = null,
     createdAt = "2026-07-01T00:00:00Z",
     updatedAt = "2026-07-01T00:00:00Z",
-    isPrinted = isPrinted,
   )
 
   private val partner =
@@ -147,8 +141,6 @@ class PrintSectionViewModelTest {
       code = "P007",
       siteCode = "S001",
       name = "Partner Ltd.",
-      invoiceType = InvoiceType.PAPER,
-      invoiceCopies = 3,
       paymentDays = 0,
       createdAt = "2026-01-01T00:00:00Z",
       updatedAt = "2026-01-01T00:00:00Z",
@@ -186,8 +178,6 @@ class PrintSectionViewModelTest {
       advanceUntilIdle()
 
       assertEquals(false, viewModel.uiState.value.isLoading)
-      assertEquals("papír alapú", viewModel.uiState.value.receiptFormat)
-      assertEquals(3, viewModel.uiState.value.copyCount)
       assert(
         viewModel.uiState.value.receiptToPrint
           ?.contains("102/26") == true,
@@ -221,7 +211,6 @@ class PrintSectionViewModelTest {
       advanceUntilIdle()
 
       assertNull(viewModel.uiState.value.receiptToPrint)
-      assertEquals(0, viewModel.uiState.value.copyCount)
     }
 
   @Test
@@ -250,43 +239,6 @@ class PrintSectionViewModelTest {
       advanceUntilIdle()
 
       assert(viewModel.uiState.value.receiptToPrint != null)
-      assertEquals(3, viewModel.uiState.value.copyCount)
-    }
-
-  @Test
-  fun `onPrintSuccess marks the receipt printed exactly once`() =
-    runTest(testDispatcher) {
-      stubReceipt(101, buildReceipt(isPrinted = false))
-      whenever(userRepository.getCurrentUser()).thenReturn(flowOf(ApiResource.Success(user)))
-      whenever(partnersRepository.getPartners()).thenReturn(flowOf(ApiResource.Success(listOf(partner))))
-
-      val viewModel = createViewModel()
-      viewModel.initialize(isCancel = false, receiptSerialNumber = 101)
-      advanceUntilIdle()
-
-      viewModel.onPrintSuccess()
-      advanceUntilIdle()
-      viewModel.onPrintSuccess()
-      advanceUntilIdle()
-
-      verify(receiptsStore, times(1)).markReceiptPrinted(1)
-    }
-
-  @Test
-  fun `onPrintSuccess is a no-op when the receipt is already printed`() =
-    runTest(testDispatcher) {
-      stubReceipt(101, buildReceipt(isPrinted = true))
-      whenever(userRepository.getCurrentUser()).thenReturn(flowOf(ApiResource.Success(user)))
-      whenever(partnersRepository.getPartners()).thenReturn(flowOf(ApiResource.Success(listOf(partner))))
-
-      val viewModel = createViewModel()
-      viewModel.initialize(isCancel = false, receiptSerialNumber = 101)
-      advanceUntilIdle()
-
-      viewModel.onPrintSuccess()
-      advanceUntilIdle()
-
-      verify(receiptsStore, never()).markReceiptPrinted(any())
     }
 
   @Test
@@ -340,13 +292,15 @@ class PrintSectionViewModelTest {
       stubReceipt(103, buildReceipt(serialNumber = 103, partnerCode = ""))
       whenever(userRepository.getCurrentUser()).thenReturn(flowOf(ApiResource.Success(user)))
       whenever(partnersRepository.getPartners())
-        .thenReturn(flowOf(ApiResource.Success(listOf(partner.copy(invoiceType = InvoiceType.ELECTRONIC)))))
+        .thenReturn(flowOf(ApiResource.Success(listOf(partner.copy(paymentDays = 30)))))
 
       val viewModel = createViewModel()
       viewModel.initialize(isCancel = false, receiptSerialNumber = 103)
       advanceUntilIdle()
 
-      assertEquals("papír alapú", viewModel.uiState.value.receiptFormat)
-      assertEquals(3, viewModel.uiState.value.copyCount)
+      assert(
+        viewModel.uiState.value.receiptToPrint
+          ?.contains("Készpénz") == true,
+      )
     }
 }

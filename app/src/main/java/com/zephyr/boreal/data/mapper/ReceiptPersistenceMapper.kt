@@ -37,7 +37,6 @@ fun Receipt.toEntity(): ReceiptEntity =
     buyer = buyer.toPersisted(),
     invoiceDate = invoiceDate,
     fulfillmentDate = fulfillmentDate,
-    invoiceType = invoiceType,
     paidDate = paidDate,
     user = user?.toPersisted(),
     items = items.map { it.toPersisted() },
@@ -52,7 +51,6 @@ fun Receipt.toEntity(): ReceiptEntity =
     lastDownloadedAt = lastDownloadedAt,
     createdAt = createdAt,
     updatedAt = updatedAt,
-    isPrinted = isPrinted,
   )
 
 fun ReceiptEntity.toDomain(): Receipt =
@@ -71,7 +69,6 @@ fun ReceiptEntity.toDomain(): Receipt =
     buyer = buyer.toDomain(),
     invoiceDate = invoiceDate,
     fulfillmentDate = fulfillmentDate,
-    invoiceType = invoiceType,
     paidDate = paidDate,
     user = user?.toDomain(),
     items = items.map { it.toDomain() },
@@ -86,7 +83,6 @@ fun ReceiptEntity.toDomain(): Receipt =
     lastDownloadedAt = lastDownloadedAt,
     createdAt = createdAt,
     updatedAt = updatedAt,
-    isPrinted = isPrinted,
   )
 
 fun ReceiptVendor.toPersisted(): PersistedReceiptVendor =

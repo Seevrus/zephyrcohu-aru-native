@@ -21,12 +21,8 @@ import javax.inject.Inject
 
 data class PrintSectionUiState(
   val isLoading: Boolean = true,
-  val receiptFormat: String = "",
-  val copyCount: Int = 0,
   val receiptToPrint: String? = null,
   val suggestedFileName: String = "",
-  val receiptId: Int? = null,
-  val isPrinted: Boolean = false,
 )
 
 /**
@@ -84,26 +80,10 @@ class PrintSectionViewModel
         _uiState.update {
           it.copy(
             isLoading = false,
-            receiptFormat = PrintReceiptTextBuilder.receiptFormatLabel(partner),
-            copyCount = receipt?.let { r -> PrintReceiptTextBuilder.copyCount(partner, r) } ?: 0,
             receiptToPrint = receiptToPrint,
             suggestedFileName = receipt?.let { r -> DevPrintFileNameBuilder.build(r) } ?: "",
-            receiptId = receipt?.id,
-            isPrinted = receipt?.isPrinted ?: false,
           )
         }
-      }
-    }
-
-    fun onPrintSuccess() {
-      val state = _uiState.value
-      val receiptId = state.receiptId ?: return
-      if (state.isPrinted) {
-        return
-      }
-      _uiState.update { it.copy(isPrinted = true) }
-      viewModelScope.launch {
-        receiptsStore.markReceiptPrinted(receiptId)
       }
     }
   }

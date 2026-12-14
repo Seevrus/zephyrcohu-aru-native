@@ -4,7 +4,6 @@ import androidx.lifecycle.SavedStateHandle
 import com.zephyr.boreal.data.repository.ApiResource
 import com.zephyr.boreal.data.repository.PartnersRepository
 import com.zephyr.boreal.domain.model.DraftReceipt
-import com.zephyr.boreal.domain.model.InvoiceType
 import com.zephyr.boreal.domain.model.LocationType
 import com.zephyr.boreal.domain.model.PartnerLocation
 import com.zephyr.boreal.domain.model.PartnerType
@@ -225,7 +224,6 @@ class AddPartnerViewModelTest {
       assertEquals("Test Partner", receipt.buyer?.name)
       assertEquals("Test Partner Delivery", receipt.buyer?.deliveryName)
       assertEquals("12345678-2-41", receipt.buyer?.vatNumber)
-      assertEquals(InvoiceType.PAPER, receipt.invoiceType)
       assertEquals(0, receipt.paymentDays)
       assertTrue(successCalled)
     }

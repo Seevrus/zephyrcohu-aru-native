@@ -35,7 +35,6 @@ data class RoundReceipt(
   val yearCode: Int,
   val cancelSerialNumber: Int?,
   val cancelYearCode: Int?,
-  val invoiceType: InvoiceType,
   val paymentDays: Int,
   val buyer: RoundReceiptBuyer,
   val quantity: Double,

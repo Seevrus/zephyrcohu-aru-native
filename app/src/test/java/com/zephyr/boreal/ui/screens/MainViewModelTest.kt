@@ -165,7 +165,6 @@ class MainViewModelTest {
       buyer = mock(),
       invoiceDate = "2026-07-01",
       fulfillmentDate = "2026-07-09",
-      invoiceType = com.zephyr.boreal.domain.model.InvoiceType.PAPER,
       paidDate = "2026-07-09",
       user = null,
       items = emptyList(),

@@ -1,5 +1,6 @@
 package com.zephyr.boreal.ui.screens
 
+import com.zephyr.boreal.api.dto.request.CreateReceiptRequestDataDto
 import com.zephyr.boreal.data.repository.ApiResource
 import com.zephyr.boreal.data.repository.ReceiptsRepository
 import com.zephyr.boreal.data.repository.UserRepository
@@ -8,7 +9,6 @@ import com.zephyr.boreal.domain.model.CreatedOrder
 import com.zephyr.boreal.domain.model.DraftOrder
 import com.zephyr.boreal.domain.model.DraftReceipt
 import com.zephyr.boreal.domain.model.DraftReceiptItem
-import com.zephyr.boreal.domain.model.InvoiceType
 import com.zephyr.boreal.domain.model.OrderItem
 import com.zephyr.boreal.domain.model.Receipt
 import com.zephyr.boreal.domain.model.ReceiptBuyer
@@ -31,6 +31,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -94,7 +95,6 @@ class ReviewItemsViewModelTest {
       partnerSiteCode = "S001",
       buyer = buyer,
       paymentDays = 8,
-      invoiceType = InvoiceType.PAPER,
       items = if (withItems) listOf(buildItem()) else emptyList(),
       otherItems = emptyList(),
     )
@@ -189,7 +189,6 @@ class ReviewItemsViewModelTest {
       buyer = buyer,
       invoiceDate = "2026-07-01",
       fulfillmentDate = "2026-07-09",
-      invoiceType = InvoiceType.PAPER,
       paidDate = "2026-07-09",
       user = ReceiptUser(id = 1, userName = "user", name = "User", phoneNumber = ""),
       items = listOf(buildReceiptItem()),
@@ -639,7 +638,7 @@ class ReviewItemsViewModelTest {
       viewModel.confirmFinalize()
       runCurrent()
 
-      val captor = argumentCaptor<com.zephyr.boreal.api.dto.request.CreateReceiptRequestDataDto>()
+      val captor = argumentCaptor<CreateReceiptRequestDataDto>()
       verify(receiptsRepository).createReceipt(captor.capture())
       assertEquals("2026-07-05", captor.firstValue.invoiceDate)
       assertFalse(viewModel.uiState.value.isSentWithErrors)
@@ -659,7 +658,7 @@ class ReviewItemsViewModelTest {
       viewModel.confirmFinalize()
       runCurrent()
 
-      val captor = argumentCaptor<com.zephyr.boreal.api.dto.request.CreateReceiptRequestDataDto>()
+      val captor = argumentCaptor<CreateReceiptRequestDataDto>()
       verify(receiptsRepository).createReceipt(captor.capture())
       assertEquals("2026-07-05", captor.firstValue.invoiceDate)
       assertTrue(viewModel.uiState.value.isSentSuccessfully)
@@ -705,10 +704,45 @@ class ReviewItemsViewModelTest {
       viewModel.confirmFinalize()
       runCurrent()
 
-      val captor = argumentCaptor<com.zephyr.boreal.api.dto.request.CreateReceiptRequestDataDto>()
+      val captor = argumentCaptor<CreateReceiptRequestDataDto>()
       verify(receiptsRepository).createReceipt(captor.capture())
       assertEquals(150, captor.firstValue.serialNumber)
       assertEquals(buildReceipt().serialNumber, viewModel.uiState.value.createdReceiptSerialNumber)
+    }
+
+  private suspend fun TestScope.submittedRequest(paymentDays: Int): CreateReceiptRequestDataDto {
+    currentReceiptFlow.value =
+      buildDraft().copy(paymentDays = paymentDays, items = listOf(buildItem(grossAmount = 1002.0)))
+    userFlow.value = ApiResource.Success(buildUser())
+    storeFlow.value = buildStore()
+    whenever(receiptsRepository.createReceipt(any())).thenReturn(ApiResource.Success(buildReceipt()))
+    val viewModel = createViewModel()
+    runCurrent()
+
+    viewModel.confirmFinalize()
+    runCurrent()
+
+    val captor = argumentCaptor<CreateReceiptRequestDataDto>()
+    verify(receiptsRepository).createReceipt(captor.capture())
+    return captor.firstValue
+  }
+
+  @Test
+  fun `a cash sale is rounded to 5 forints`() =
+    runTest {
+      val request = submittedRequest(paymentDays = 0)
+
+      assertEquals(1000.0, request.roundedAmount)
+      assertEquals(-2.0, request.roundAmount)
+    }
+
+  @Test
+  fun `a wire transfer sale is not rounded`() =
+    runTest {
+      val request = submittedRequest(paymentDays = 8)
+
+      assertEquals(1002.0, request.roundedAmount)
+      assertEquals(0.0, request.roundAmount)
     }
 
   @Test

@@ -30,8 +30,6 @@ class PartnerApiServiceTest : BaseApiTest() {
               "type": "C",
               "isActive": true,
               "vatNumber": "12345678-2-41",
-              "invoiceType": "P",
-              "invoiceCopies": 1,
               "paymentDays": 8,
               "locations": [
                 {

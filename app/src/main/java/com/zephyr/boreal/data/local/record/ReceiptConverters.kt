@@ -2,7 +2,6 @@ package com.zephyr.boreal.data.local.record
 
 import androidx.room.TypeConverter
 import com.zephyr.boreal.data.local.converters.PersistenceJson
-import com.zephyr.boreal.domain.model.InvoiceType
 import kotlinx.serialization.encodeToString
 
 /**
@@ -12,12 +11,6 @@ import kotlinx.serialization.encodeToString
  */
 class ReceiptConverters {
   private val json = PersistenceJson.instance
-
-  @TypeConverter
-  fun fromInvoiceType(value: InvoiceType): String = value.name
-
-  @TypeConverter
-  fun toInvoiceType(value: String): InvoiceType = InvoiceType.valueOf(value)
 
   @TypeConverter
   fun fromReceiptVendor(value: PersistedReceiptVendor): String = json.encodeToString(value)

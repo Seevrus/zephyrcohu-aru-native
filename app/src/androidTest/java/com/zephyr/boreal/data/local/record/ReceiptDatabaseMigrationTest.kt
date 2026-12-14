@@ -5,7 +5,6 @@ import androidx.room.testing.MigrationTestHelper
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.zephyr.boreal.domain.model.InvoiceType
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -15,12 +14,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * `ReceiptDatabase` is brand new (no installed apps have ever run version 1), so there is no
- * prior schema to migrate *from* here — unlike a typical Room migration test. Its job is to prove
- * the `exportSchema = true` + [MigrationTestHelper] machinery this task wires up for the first
- * time in this project actually works end to end: a rich row survives a real SQLite round trip
- * validated against the exported v1 schema. The *next* real schema change gets a genuine
- * `Migration` and this test becomes its template, not a stand-in for one today.
+ * `receipts` is a record, so every schema change has a real migration. Version 2 drops the invoice
+ * type and the print-status columns. No installed app holds receipts at that point, so the migration
+ * is only checked against the exported schema.
  */
 @RunWith(AndroidJUnit4::class)
 class ReceiptDatabaseMigrationTest {
@@ -122,7 +118,6 @@ class ReceiptDatabaseMigrationTest {
       buyer = buyer,
       invoiceDate = "2026-07-01",
       fulfillmentDate = "2026-07-09",
-      invoiceType = InvoiceType.PAPER,
       paidDate = "2026-07-09",
       user = null,
       items = listOf(item),
@@ -137,15 +132,21 @@ class ReceiptDatabaseMigrationTest {
       lastDownloadedAt = "2026-07-01T10:00:00Z",
       createdAt = "2026-07-01T08:00:00Z",
       updatedAt = "2026-07-02T09:00:00Z",
-      isPrinted = true,
     )
 
   @Test
-  fun aRichRowSurvivesTheExportedV1SchemaThroughARealSqliteRoundTrip() =
+  fun versionOneMigratesToTheExportedVersionTwoSchema() {
+    helper.createDatabase(TEST_DB, 1).close()
+
+    helper.runMigrationsAndValidate(TEST_DB, 2, true).close()
+  }
+
+  @Test
+  fun aRichRowSurvivesARealSqliteRoundTrip() =
     runBlocking {
-      // Create the database at the exported v1 schema, then close the raw connection so Room can
+      // Create the database at the exported v2 schema, then close the raw connection so Room can
       // open it normally.
-      helper.createDatabase(TEST_DB, 1).close()
+      helper.createDatabase(TEST_DB, 2).close()
 
       val db =
         Room
@@ -154,9 +155,9 @@ class ReceiptDatabaseMigrationTest {
       db.receiptDao().insertReceipt(richEntity)
       db.close()
 
-      // Validates the live schema against the exported v1 schema — this is the assertion that
+      // Validates the live schema against the exported v2 schema — this is the assertion that
       // would fail if the entity/converters drifted from what MigrationTestHelper expects.
-      helper.runMigrationsAndValidate(TEST_DB, 1, true)
+      helper.runMigrationsAndValidate(TEST_DB, 2, true)
 
       val reopened =
         Room
@@ -167,6 +168,5 @@ class ReceiptDatabaseMigrationTest {
 
       assertEquals(richEntity, persisted)
       assertNull(persisted?.cancelSerialNumber)
-      assertEquals(true, persisted?.isPrinted)
     }
 }

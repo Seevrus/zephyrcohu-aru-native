@@ -1,6 +1,5 @@
 package com.zephyr.boreal.domain.utils
 
-import com.zephyr.boreal.domain.model.InvoiceType
 import com.zephyr.boreal.domain.model.Receipt
 import com.zephyr.boreal.domain.model.ReceiptBuyer
 import com.zephyr.boreal.domain.model.ReceiptVendor
@@ -89,7 +88,6 @@ class PrintEndErrandTextBuilderTest {
     serialNumber: Int,
     cancelSerialNumber: Int? = null,
     cancelYearCode: Int? = null,
-    invoiceType: InvoiceType = InvoiceType.PAPER,
     buyerName: String = "Partner Ltd.",
     buyerVatNumber: String? = "87654321-1-13",
     quantity: Double = 1.0,
@@ -110,7 +108,6 @@ class PrintEndErrandTextBuilderTest {
     buyer = buildBuyer(buyerName, buyerVatNumber),
     invoiceDate = "2026-01-05",
     fulfillmentDate = if (isCash) "2026-01-05" else "2026-01-20",
-    invoiceType = invoiceType,
     paidDate = "2026-01-05",
     user = null,
     quantity = quantity,
@@ -154,8 +151,8 @@ class PrintEndErrandTextBuilderTest {
   }
 
   @Test
-  fun `an electronic receipt paid in cash renders a K row`() {
-    val receipt = buildReceipt(serialNumber = 5, invoiceType = InvoiceType.ELECTRONIC, isCash = true)
+  fun `a receipt paid in cash renders a K row`() {
+    val receipt = buildReceipt(serialNumber = 5, isCash = true)
 
     val text = PrintEndErrandTextBuilder.build(listOf(receipt), round, user)
 
@@ -163,8 +160,8 @@ class PrintEndErrandTextBuilderTest {
   }
 
   @Test
-  fun `a paper receipt with payment days renders an A row`() {
-    val receipt = buildReceipt(serialNumber = 6, invoiceType = InvoiceType.PAPER, isCash = false)
+  fun `a receipt with payment days renders an A row`() {
+    val receipt = buildReceipt(serialNumber = 6, isCash = false)
 
     val text = PrintEndErrandTextBuilder.build(listOf(receipt), round, user)
 
@@ -267,7 +264,6 @@ class PrintEndErrandTextBuilderTest {
     serialNumber: Int,
     cancelSerialNumber: Int? = null,
     cancelYearCode: Int? = null,
-    invoiceType: InvoiceType = InvoiceType.PAPER,
     buyerName: String = "Partner Ltd.",
     buyerVatNumber: String? = "87654321-1-13",
     quantity: Double = 1.0,
@@ -279,7 +275,6 @@ class PrintEndErrandTextBuilderTest {
     yearCode = 26,
     cancelSerialNumber = cancelSerialNumber,
     cancelYearCode = cancelYearCode,
-    invoiceType = invoiceType,
     paymentDays = paymentDays,
     buyer = RoundReceiptBuyer(name = buyerName, vatNumber = buyerVatNumber),
     quantity = quantity,

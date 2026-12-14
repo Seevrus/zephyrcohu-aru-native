@@ -44,7 +44,6 @@ class ReceiptApiServiceTest : BaseApiTest() {
               },
               "invoiceDate": "2026-04-03",
               "fulfillmentDate": "2026-04-03",
-              "invoiceType": "P",
               "paidDate": "2026-04-03",
               "items": [],
               "quantity": 1.0,
@@ -100,7 +99,6 @@ class ReceiptApiServiceTest : BaseApiTest() {
               },
               "invoiceDate": "2026-04-03",
               "fulfillmentDate": "2026-04-03",
-              "invoiceType": "P",
               "paidDate": "2026-04-03",
               "user": {
                 "id": 149, "userName": "djc", "name": "Mrs. Carmen Aufderhar", "phoneNumber": "+1-920-229-8871"
@@ -156,7 +154,6 @@ class ReceiptApiServiceTest : BaseApiTest() {
               },
               "invoiceDate": "2026-04-03",
               "fulfillmentDate": "2026-04-03",
-              "invoiceType": "P",
               "paidDate": "2026-04-03",
               "items": [
                 {
@@ -214,7 +211,6 @@ class ReceiptApiServiceTest : BaseApiTest() {
               },
               "invoiceDate": "2026-04-03",
               "fulfillmentDate": "2026-04-03",
-              "invoiceType": "P",
               "paidDate": "2026-04-03",
               "items": [],
               "quantity": -1.0,

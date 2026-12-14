@@ -50,7 +50,7 @@ class CacheStampCoverageTest {
   private fun File.extractJsonDecodedTypeNames(): List<String> {
     val lines = readLines()
     val signatureRegex = Regex("""fun (to\w+)\(value: String\??\): (.+?) =\s*$""")
-    val builtInOrEnumByName = setOf("Int", "Long", "Double", "Boolean", "String", "InvoiceType", "UserState")
+    val builtInOrEnumByName = setOf("Int", "Long", "Double", "Boolean", "String", "UserState")
 
     return lines.indices.mapNotNull { i ->
       val match = signatureRegex.find(lines[i]) ?: return@mapNotNull null
