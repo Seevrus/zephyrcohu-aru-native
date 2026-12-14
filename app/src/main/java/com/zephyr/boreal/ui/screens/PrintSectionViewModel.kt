@@ -67,7 +67,8 @@ class PrintSectionViewModel
             .first()
             .getOrNull()
             .orEmpty()
-        val partner = partners.find { it.id == receipt?.buyer?.id }
+        // An ad-hoc partner's temporary number can be a real partner's id.
+        val partner = partners.find { it.id == receipt?.buyer?.id && receipt.partnerCode.isNotEmpty() }
 
         val receiptToPrint =
           if (user == null || receipt == null) {

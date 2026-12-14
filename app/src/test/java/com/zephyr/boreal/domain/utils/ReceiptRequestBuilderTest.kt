@@ -1,14 +1,19 @@
 package com.zephyr.boreal.domain.utils
 
+import com.zephyr.boreal.di.NetworkModule
 import com.zephyr.boreal.domain.model.Company
 import com.zephyr.boreal.domain.model.DraftReceipt
 import com.zephyr.boreal.domain.model.DraftReceiptItem
 import com.zephyr.boreal.domain.model.InvoiceType
+import com.zephyr.boreal.domain.model.PartnerType
 import com.zephyr.boreal.domain.model.ReceiptBuyer
 import com.zephyr.boreal.domain.model.ReceiptOtherItem
 import com.zephyr.boreal.domain.model.ReceiptVatAmount
 import com.zephyr.boreal.domain.model.StoreDetails
+import kotlinx.serialization.encodeToString
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class ReceiptRequestBuilderTest {
@@ -157,5 +162,40 @@ class ReceiptRequestBuilderTest {
     assertEquals(1, request.vatAmounts.size)
     assertEquals(2.5, request.roundAmount)
     assertEquals(320.0, request.roundedAmount)
+  }
+
+  @Test
+  fun `a private buyer without a VAT number is sent with type P`() {
+    val request =
+      buildCreateReceiptRequest(
+        draft = draft.copy(buyer = buyer.copy(type = PartnerType.PRIVATE_PERSON, vatNumber = null)),
+        company = company,
+        store = store,
+        serialNumber = 101,
+        totals = totals,
+        dates = ReceiptDates(invoiceDate = "2026-07-01", fulfillmentDate = "2026-07-09", paidDate = "2026-07-09"),
+        rounding = AmountRounding(roundAmount = 2.5, roundedAmount = 320.0),
+      )
+
+    val json = NetworkModule.provideJson().encodeToString(request.buyer)
+
+    assertTrue(json.contains(""""type":"P""""), json)
+    assertFalse(json.contains("vatNumber"), json)
+  }
+
+  @Test
+  fun `the company type is always sent`() {
+    val request =
+      buildCreateReceiptRequest(
+        draft = draft,
+        company = company,
+        store = store,
+        serialNumber = 101,
+        totals = totals,
+        dates = ReceiptDates(invoiceDate = "2026-07-01", fulfillmentDate = "2026-07-09", paidDate = "2026-07-09"),
+        rounding = AmountRounding(roundAmount = 2.5, roundedAmount = 320.0),
+      )
+
+    assertTrue(NetworkModule.provideJson().encodeToString(request.buyer).contains(""""type":"C""""))
   }
 }

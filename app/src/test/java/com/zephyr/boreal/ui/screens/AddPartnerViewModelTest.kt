@@ -7,6 +7,7 @@ import com.zephyr.boreal.domain.model.DraftReceipt
 import com.zephyr.boreal.domain.model.InvoiceType
 import com.zephyr.boreal.domain.model.LocationType
 import com.zephyr.boreal.domain.model.PartnerLocation
+import com.zephyr.boreal.domain.model.PartnerType
 import com.zephyr.boreal.domain.model.TaxPayer
 import com.zephyr.boreal.store.receipts.ReceiptsStore
 import kotlinx.coroutines.Dispatchers
@@ -199,6 +200,7 @@ class AddPartnerViewModelTest {
   @Test
   fun `onSubmit valid form writes ad-hoc DraftReceipt and calls onSuccess`() =
     runTest {
+      whenever(receiptsStore.nextAdhocPartnerId()).thenReturn(1)
       val vm = viewModel()
       vm.onFieldChanged(AddPartnerField.TAX_NUMBER, "12345678-2-41")
       vm.onFieldChanged(AddPartnerField.NAME, "Test Partner")
@@ -210,18 +212,76 @@ class AddPartnerViewModelTest {
 
       var successCalled = false
       vm.onSubmit { successCalled = true }
+      advanceUntilIdle()
 
       val captor = argumentCaptor<DraftReceipt>()
       verify(receiptsStore).setCurrentReceipt(captor.capture())
 
       val receipt = captor.firstValue
-      assertNull(receipt.partnerId)
+      assertEquals(1, receipt.partnerId)
       assertEquals("", receipt.partnerCode)
+      assertEquals("", receipt.partnerSiteCode)
+      assertEquals(PartnerType.COMPANY, receipt.buyer?.type)
       assertEquals("Test Partner", receipt.buyer?.name)
       assertEquals("Test Partner Delivery", receipt.buyer?.deliveryName)
       assertEquals("12345678-2-41", receipt.buyer?.vatNumber)
       assertEquals(InvoiceType.PAPER, receipt.invoiceType)
       assertEquals(0, receipt.paymentDays)
       assertTrue(successCalled)
+    }
+
+  private fun AddPartnerViewModel.fillDeliveryData() {
+    onFieldChanged(AddPartnerField.NAME, "Teszt Elek")
+    onFieldChanged(AddPartnerField.DELIVERY_NAME, "Teszt Elek")
+    onFieldChanged(AddPartnerField.DELIVERY_POSTAL_CODE, "1000")
+    onFieldChanged(AddPartnerField.DELIVERY_CITY, "Budapest")
+    onFieldChanged(AddPartnerField.DELIVERY_ADDRESS, "Street 1")
+  }
+
+  @Test
+  fun `a private person needs no tax number and gets the next temporary id`() =
+    runTest {
+      whenever(receiptsStore.nextAdhocPartnerId()).thenReturn(4)
+      val vm = viewModel()
+      vm.onTypeChanged(PartnerType.PRIVATE_PERSON)
+      vm.fillDeliveryData()
+
+      vm.onSubmit {}
+      advanceUntilIdle()
+
+      val captor = argumentCaptor<DraftReceipt>()
+      verify(receiptsStore).setCurrentReceipt(captor.capture())
+      assertEquals(4, captor.firstValue.partnerId)
+      assertEquals(4, captor.firstValue.buyer?.id)
+      assertEquals(PartnerType.PRIVATE_PERSON, captor.firstValue.buyer?.type)
+      assertNull(captor.firstValue.buyer?.vatNumber)
+    }
+
+  @Test
+  fun `a private person may have a tax number but not a malformed one`() =
+    runTest {
+      val vm = viewModel()
+      vm.onTypeChanged(PartnerType.PRIVATE_PERSON)
+      vm.fillDeliveryData()
+      vm.onFieldChanged(AddPartnerField.TAX_NUMBER, "123")
+
+      vm.onSubmit {}
+      advanceUntilIdle()
+
+      assertNotNull(vm.uiState.value.taxNumberError)
+      verify(receiptsStore, never()).setCurrentReceipt(org.mockito.kotlin.any())
+    }
+
+  @Test
+  fun `switching the type clears the tax number error`() =
+    runTest {
+      val vm = viewModel()
+      vm.fillDeliveryData()
+      vm.onSubmit {}
+
+      vm.onTypeChanged(PartnerType.PRIVATE_PERSON)
+
+      assertNull(vm.uiState.value.taxNumberError)
+      assertTrue(vm.uiState.value.isModified)
     }
 }

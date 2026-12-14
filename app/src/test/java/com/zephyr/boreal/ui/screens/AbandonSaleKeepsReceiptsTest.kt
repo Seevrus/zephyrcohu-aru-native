@@ -55,6 +55,9 @@ class AbandonSaleKeepsReceiptsTest {
     override fun findBySerialNumber(serialNumber: Int): Flow<ReceiptEntity?> =
       receipts.map { all -> all.find { it.serialNumber == serialNumber } }
 
+    override suspend fun getMaxAdhocPartnerId(): Int? =
+      receipts.value.filter { it.partnerCode.isEmpty() }.maxOfOrNull { it.partnerId }
+
     override suspend fun getMaxSerialNumber(): Int? = receipts.value.maxOfOrNull { it.serialNumber }
 
     override suspend fun insertReceipt(receipt: ReceiptEntity) {

@@ -7,6 +7,7 @@ import com.zephyr.boreal.api.dto.request.FinishRoundRequestDto
 import com.zephyr.boreal.api.dto.request.StartRoundRequestDataDto
 import com.zephyr.boreal.api.dto.request.StartRoundRequestDto
 import com.zephyr.boreal.domain.model.InvoiceType
+import com.zephyr.boreal.domain.model.PartnerType
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -145,7 +146,7 @@ class RoundApiServiceTest : BaseApiTest() {
           cancelYearCode = null,
           invoiceType = InvoiceType.PAPER,
           paymentDays = 0,
-          buyer = FinishRoundReceiptBuyerDto(name = "Test Buyer", vatNumber = null),
+          buyer = FinishRoundReceiptBuyerDto(name = "Test Buyer", vatNumber = null, type = PartnerType.PRIVATE_PERSON),
           quantity = 1.0,
           netAmount = 100.0,
           vatAmount = 27.0,

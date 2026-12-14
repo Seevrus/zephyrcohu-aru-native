@@ -88,4 +88,5 @@ private fun ReceiptBuyer.toDto(): ReceiptBuyerDto =
     iban = iban,
     bankAccount = bankAccount,
     vatNumber = vatNumber,
+    type = type,
   )

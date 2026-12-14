@@ -19,6 +19,8 @@ data class Partner(
   val priceList: PartnerPriceList? = null,
   val createdAt: String,
   val updatedAt: String,
+  val type: PartnerType = PartnerType.COMPANY,
+  val isActive: Boolean = true,
 )
 
 data class PartnerPriceList(

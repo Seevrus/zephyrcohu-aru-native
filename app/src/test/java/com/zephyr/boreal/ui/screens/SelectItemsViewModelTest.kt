@@ -388,4 +388,26 @@ class SelectItemsViewModelTest {
       assertTrue(captor.firstValue.items.isEmpty())
       job.cancel()
     }
+
+  @Test
+  fun `an ad-hoc partner confirms items without an order`() =
+    runTest {
+      itemsFlow.value = ApiResource.Success(emptyList())
+      currentReceiptFlow.value =
+        com.zephyr.boreal.domain.model
+          .DraftReceipt(partnerId = 1, partnerCode = "", partnerSiteCode = "")
+      selectedItemsFlow.value = mapOf(1 to mapOf(10 to 2.0))
+
+      val viewModel = createViewModel()
+      val job = backgroundScope.launch { viewModel.uiState.collect {} }
+      advanceUntilIdle()
+
+      assertTrue(viewModel.uiState.value.isAdhocPartner)
+      var confirmed = false
+      viewModel.confirmItemsHandler { confirmed = true }
+
+      assertTrue(confirmed)
+      verify(receiptsStore).setCurrentOrder(null)
+      job.cancel()
+    }
 }

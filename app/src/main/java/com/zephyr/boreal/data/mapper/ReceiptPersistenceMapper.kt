@@ -131,6 +131,7 @@ fun ReceiptBuyer.toPersisted(): PersistedReceiptBuyer =
     iban = iban,
     bankAccount = bankAccount,
     vatNumber = vatNumber,
+    type = type,
   )
 
 fun PersistedReceiptBuyer.toDomain(): ReceiptBuyer =
@@ -149,6 +150,7 @@ fun PersistedReceiptBuyer.toDomain(): ReceiptBuyer =
     iban = iban,
     bankAccount = bankAccount,
     vatNumber = vatNumber,
+    type = type,
   )
 
 fun ReceiptUser.toPersisted(): PersistedReceiptUser =

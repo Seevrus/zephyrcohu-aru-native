@@ -1,11 +1,16 @@
 package com.zephyr.boreal.data.mapper
 
+import com.zephyr.boreal.api.dto.request.FinishRoundReceiptBuyerDto
+import com.zephyr.boreal.di.NetworkModule
 import com.zephyr.boreal.domain.model.InvoiceType
+import com.zephyr.boreal.domain.model.PartnerType
 import com.zephyr.boreal.domain.model.Receipt
 import com.zephyr.boreal.domain.model.ReceiptBuyer
 import com.zephyr.boreal.domain.model.ReceiptVendor
+import kotlinx.serialization.encodeToString
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class RoundMapperTest {
@@ -130,5 +135,12 @@ class RoundMapperTest {
     assertNull(dto.cancelSerialNumber)
     assertNull(dto.cancelYearCode)
     assertNull(dto.buyer.vatNumber)
+  }
+
+  @Test
+  fun `the round summary carries the buyer type`() {
+    val buyer = FinishRoundReceiptBuyerDto("B", null, PartnerType.PRIVATE_PERSON)
+
+    assertTrue(NetworkModule.provideJson().encodeToString(buyer).contains(""""type":"P""""))
   }
 }

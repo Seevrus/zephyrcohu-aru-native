@@ -86,6 +86,7 @@ data class ReceiptBuyer(
   val iban: String?,
   val bankAccount: String?,
   val vatNumber: String?,
+  val type: PartnerType = PartnerType.COMPANY,
 )
 
 data class ReceiptItem(

@@ -141,6 +141,8 @@ class PartnersRepositoryTest {
       id = id,
       code = "CODE",
       siteCode = "SITE",
+      type = com.zephyr.boreal.domain.model.PartnerType.COMPANY,
+      isActive = true,
       paymentDays = 0,
       vatNumber = "",
       invoiceType = com.zephyr.boreal.domain.model.InvoiceType.PAPER,

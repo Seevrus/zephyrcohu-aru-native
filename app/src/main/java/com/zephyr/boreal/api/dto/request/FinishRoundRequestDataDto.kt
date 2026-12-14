@@ -1,6 +1,7 @@
 package com.zephyr.boreal.api.dto.request
 
 import com.zephyr.boreal.domain.model.InvoiceType
+import com.zephyr.boreal.domain.model.PartnerType
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -43,4 +44,5 @@ data class FinishRoundReceiptDto(
 data class FinishRoundReceiptBuyerDto(
   val name: String,
   val vatNumber: String?,
+  val type: PartnerType,
 )

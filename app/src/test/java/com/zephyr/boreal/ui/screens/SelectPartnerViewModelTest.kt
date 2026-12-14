@@ -407,4 +407,30 @@ class SelectPartnerViewModelTest {
           )
         },
     )
+
+  @Test
+  fun `inactive partners are never offered`() =
+    runTest {
+      val active = mockPartner(1, "Active")
+      val inactive = mockPartner(2, "Inactive").copy(isActive = false)
+      partnersFlow.value = ApiResource.Success(listOf(active, inactive))
+      partnerListsFlow.value =
+        ApiResource.Success(
+          listOf(PartnerList(id = 10, partners = listOf(1, 2), name = "L", createdAt = "", updatedAt = "")),
+        )
+      userFlow.value = ApiResource.Success(mockUser(lastRoundPartnerListId = 10))
+
+      val viewModel = SelectPartnerViewModel(partnersRepository, userRepository, receiptsStore, connectivityObserver)
+      val job =
+        backgroundScope.launch(kotlinx.coroutines.test.UnconfinedTestDispatcher(testScheduler)) {
+          viewModel.uiState.collect { }
+        }
+      advanceUntilIdle()
+      assertEquals(listOf(active), viewModel.uiState.value.partners)
+
+      viewModel.onTabSelected(PartnerTab.ALL_STORES)
+      advanceUntilIdle()
+      assertEquals(listOf(active), viewModel.uiState.value.partners)
+      job.cancel()
+    }
 }

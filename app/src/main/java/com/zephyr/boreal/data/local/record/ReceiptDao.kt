@@ -14,6 +14,10 @@ interface ReceiptDao {
   @Query("SELECT * FROM receipts WHERE serialNumber = :serialNumber LIMIT 1")
   fun findBySerialNumber(serialNumber: Int): Flow<ReceiptEntity?>
 
+  /** Ad-hoc partners have no partner code; their numbers only need to differ between each other. */
+  @Query("SELECT MAX(partnerId) FROM receipts WHERE partnerCode = ''")
+  suspend fun getMaxAdhocPartnerId(): Int?
+
   @Query(
     """
     SELECT MAX(maxVal) FROM (

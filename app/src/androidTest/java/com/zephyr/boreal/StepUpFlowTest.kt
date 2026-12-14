@@ -3,8 +3,10 @@ package com.zephyr.boreal
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -12,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
@@ -42,6 +45,7 @@ import com.zephyr.boreal.api.dto.response.StepUpGrantDto
 import com.zephyr.boreal.api.dto.response.StoreResponseDataDto
 import com.zephyr.boreal.api.dto.response.StoresResponseDto
 import com.zephyr.boreal.api.dto.response.TokenDto
+import com.zephyr.boreal.data.local.record.ReceiptDao
 import com.zephyr.boreal.di.NetworkModule
 import com.zephyr.boreal.di.SessionApi
 import com.zephyr.boreal.domain.model.SecretKind
@@ -70,6 +74,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -105,6 +110,9 @@ data class SentRequest(
 object FakeServer : Interceptor {
   val requests = CopyOnWriteArrayList<SentRequest>()
 
+  /** A driver in the middle of a round, who may also add partners. */
+  var isOnRound = false
+
   private const val NOW = "2026-12-13T08:00:00Z"
   private val token = TokenDto("Bearer", "fake-token", listOf(UserRole.APP), "2099-01-01T00:00:00Z")
 
@@ -134,6 +142,16 @@ object FakeServer : Interceptor {
       path.endsWith("/stores") -> Json.encodeToString(StoresResponseDto(listOf(store())))
       path.endsWith("partner_lists") -> Json.encodeToString(PartnersListResponseDto(listOf(partnerList())))
       path.endsWith("rounds/start") -> Json.encodeToString(RoundResponseDto(round()))
+      else -> sellAnswerTo(path)
+    }
+
+  /** What selling on a round asks for. */
+  private fun sellAnswerTo(path: String): String? =
+    when {
+      path.endsWith("/stores/2") -> STORE_DETAILS
+      path.endsWith("/items") -> ITEMS
+      path.endsWith("/other_items") || path.endsWith("/price_lists") || path.endsWith("/partners") -> EMPTY_LIST
+      path.endsWith("/receipts") -> AD_HOC_RECEIPT
       else -> null
     }
 
@@ -156,13 +174,14 @@ object FakeServer : Interceptor {
     CheckTokenResponseDto(
       id = 1,
       userName = "abc",
-      state = UserState.IDLE,
+      state = if (isOnRound) UserState.ON_ROUND else UserState.IDLE,
       name = "Teszt Elek",
       isDev = false,
-      roles = listOf(UserRole.APP),
+      roles = if (isOnRound) listOf(UserRole.APP, UserRole.NEW_PARTNER) else listOf(UserRole.APP),
       lastActive = NOW,
       createdAt = NOW,
       updatedAt = NOW,
+      lastRound = if (isOnRound) round() else null,
       company = CompanyDto(1, "002", "Company", "HU", "1000", "Budapest", "Fő u. 1.", "felir", "vat", "iban", "bank"),
       token = token,
     )
@@ -192,6 +211,34 @@ object FakeServer : Interceptor {
       roundStarted = "2026-12-13",
     )
 }
+
+private const val STAMPS = """"createdAt":"2026-12-13T08:00:00Z","updatedAt":"2026-12-13T08:00:00Z""""
+
+private const val EMPTY_LIST = """{"data":[]}"""
+
+private const val STORE_DETAILS =
+  """{"data":{"id":2,"name":"Teszt raktár","code":"S2","type":"S","state":"R",
+  "firstAvailableSerialNumber":1,"lastAvailableSerialNumber":100,"yearCode":26,$STAMPS,
+  "expirations":[{"itemId":1,"articleNumber":"ART-1","expirationId":10,"expiresAt":"202803","quantity":5}]}}"""
+
+private const val ITEMS =
+  """{"data":[{"id":1,"articleNumber":"ART-1","name":"Teszt tétel","shortName":"Tétel","unitName":"db",
+  "vatRate":"27","netPrice":100,"CNCode":"123456","productCatalogCode":"123456",
+  "expirations":[{"id":10,"expiresAt":"202803",$STAMPS}],$STAMPS}]}"""
+
+/** As the server answers for an ad-hoc partner: the codes it got empty come back as null. */
+private const val AD_HOC_RECEIPT =
+  """{"data":[{"id":1,"companyId":1,"companyCode":"002","partnerId":1,"partnerCode":null,
+  "partnerSiteCode":null,"serialNumber":1,"yearCode":26,
+  "vendor":{"name":"Company","country":"HU","postalCode":"1000","city":"Budapest","address":"Fő u. 1.",
+    "felir":"felir","iban":"iban","bankAccount":"bank","vatNumber":"vat"},
+  "buyer":{"id":1,"type":"P","name":"Teszt Vevő","country":"HU","postalCode":"2000","city":"Szentendre",
+    "address":"Fő tér 1.","deliveryName":"Teszt Vevő","deliveryCountry":"HU","deliveryPostalCode":"2000",
+    "deliveryCity":"Szentendre","deliveryAddress":"Fő tér 1.","vatNumber":null},
+  "invoiceDate":"2026-12-13","fulfillmentDate":"2026-12-13","invoiceType":"P","paidDate":"2026-12-13",
+  "user":{"id":1,"userName":"abc","name":"Teszt Elek","phoneNumber":""},"items":[],"otherItems":[],
+  "quantity":1,"netAmount":100,"vatAmount":27,"grossAmount":127,"vatAmounts":[],"roundAmount":-2,
+  "roundedAmount":125,$STAMPS}]}"""
 
 /**
  * Starting a round from the unlock screen on, against a server that answers from memory: the PIN is
@@ -351,6 +398,7 @@ class StepUpFlowTest {
   fun startingARoundAsksForThePinAgainAndSendsTheGrant() {
     hiltRule.inject()
     FakeServer.requests.clear()
+    FakeServer.isOnRound = false
     activatePhone()
 
     ActivityScenario.launch(MainActivity::class.java).use {
@@ -391,6 +439,221 @@ class StepUpFlowTest {
     assertNull(stepUp.stepUpGrant)
     assertEquals("grant-1", start.stepUpGrant)
     assertTrue(sent.none { it !== start && it.stepUpGrant != null })
+  }
+
+  private companion object {
+    const val PIN = "246810"
+    const val WAIT_MS = 10_000L
+  }
+}
+
+/**
+ * A sale to a private person added by hand, who has no tax number: from the form to the receipt the
+ * server gets.
+ */
+@HiltAndroidTest
+@UninstallModules(StoreModule::class, NetworkModule::class)
+class AdhocSaleFlowTest {
+  @Module
+  @InstallIn(SingletonComponent::class)
+  object TestStoreModule {
+    @Provides
+    @Singleton
+    @ApplicationScope
+    fun provideApplicationScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    @Provides
+    @Singleton
+    fun provideDataStore(
+      @ApplicationContext context: Context,
+      @ApplicationScope scope: CoroutineScope,
+    ): DataStore<Preferences> =
+      PreferenceDataStoreFactory.create(scope = scope) {
+        File(context.cacheDir, "adhoc_sale_test_${System.nanoTime()}.preferences_pb")
+      }
+  }
+
+  /** The app's own network setup, with [FakeServer] in place of the wire. */
+  @Module
+  @InstallIn(SingletonComponent::class)
+  object FakeNetworkModule {
+    @Provides
+    @Singleton
+    fun provideConnectivityObserver(): ConnectivityObserver =
+      object : ConnectivityObserver {
+        override val isInternetReachable: StateFlow<Boolean> = MutableStateFlow(true)
+      }
+
+    @Provides
+    @Singleton
+    fun provideAppUpdateChecker(): AppUpdateChecker =
+      object : AppUpdateChecker {
+        override suspend fun isUpdateAvailable() = false
+      }
+
+    @Provides
+    @Singleton
+    fun provideJson(): Json = NetworkModule.provideJson()
+
+    @Provides
+    @Singleton
+    fun provideRetrofit(
+      authInterceptor: AuthInterceptor,
+      json: Json,
+    ): Retrofit =
+      Retrofit
+        .Builder()
+        .baseUrl(BuildConfig.BASE_URL)
+        .client(
+          OkHttpClient
+            .Builder()
+            .addInterceptor(authInterceptor)
+            .addInterceptor(FakeServer)
+            .build(),
+        ).addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+        .build()
+
+    @Provides
+    @Singleton
+    @SessionApi
+    fun provideSessionApiService(retrofit: Retrofit): DeviceAuthApiService =
+      NetworkModule.provideDeviceAuthApiService(retrofit)
+
+    @Provides
+    @Singleton
+    fun provideDeviceAuthApiService(retrofit: Retrofit): DeviceAuthApiService =
+      NetworkModule.provideDeviceAuthApiService(retrofit)
+
+    @Provides
+    @Singleton
+    fun provideAuthApiService(retrofit: Retrofit): AuthApiService = NetworkModule.provideAuthApiService(retrofit)
+
+    @Provides
+    @Singleton
+    fun provideStoreApiService(retrofit: Retrofit): StoreApiService = NetworkModule.provideStoreApiService(retrofit)
+
+    @Provides
+    @Singleton
+    fun providePartnerApiService(retrofit: Retrofit): PartnerApiService =
+      NetworkModule.providePartnerApiService(retrofit)
+
+    @Provides
+    @Singleton
+    fun provideItemApiService(retrofit: Retrofit): ItemApiService = NetworkModule.provideItemApiService(retrofit)
+
+    @Provides
+    @Singleton
+    fun provideRoundApiService(retrofit: Retrofit): RoundApiService = NetworkModule.provideRoundApiService(retrofit)
+
+    @Provides
+    @Singleton
+    fun provideReceiptApiService(retrofit: Retrofit): ReceiptApiService =
+      NetworkModule.provideReceiptApiService(retrofit)
+  }
+
+  private val hiltRule = HiltAndroidRule(this)
+  private val composeTestRule = createEmptyComposeRule()
+
+  @get:Rule
+  val ruleChain: RuleChain = RuleChain.outerRule(hiltRule).around(composeTestRule)
+
+  @Inject
+  lateinit var receipts: ReceiptDao
+
+  @Inject
+  lateinit var sessionStore: UserSessionStore
+
+  @Inject
+  lateinit var keys: DeviceKeyManager
+
+  @Inject
+  lateinit var printSettings: PrintSettingsStore
+
+  private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+
+  private fun string(id: Int) = context.getString(id)
+
+  private fun waitForText(text: String) =
+    composeTestRule.waitUntil(WAIT_MS) { composeTestRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+
+  private fun waitForTag(tag: String) =
+    composeTestRule.waitUntil(WAIT_MS) { composeTestRule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+
+  private fun tapText(text: String) {
+    waitForText(text)
+    composeTestRule.onAllNodesWithText(text).onFirst().performClick()
+  }
+
+  private fun enter(
+    pin: String,
+    confirmTag: String,
+  ) {
+    pin.forEach { composeTestRule.onNodeWithTag("pin_key_$it").performScrollTo().performClick() }
+    composeTestRule.onNodeWithTag(confirmTag).performScrollTo().performClick()
+  }
+
+  private fun activatePhone() {
+    keys.generateKeyPair()
+    val verifier = LocalVerifier(keys).create(PIN)
+    runBlocking {
+      sessionStore.recordActivationRequest(7, keys.fingerprint(), "abc@002")
+      sessionStore.recordActivated(StoredToken("token", "2099-01-01T00:00:00Z"), Instant.now().toString())
+      sessionStore.recordSecret(SecretKind.PIN, verifier.value, verifier.salt)
+      // The rounds are only open to a phone with a printer chosen.
+      printSettings.updateSettings(selectedPrinterMacAddress = "00:11:22:33:44:55", printFullStorageList = false)
+    }
+  }
+
+  @Test
+  fun aPrivatePersonWithoutATaxNumberCanBeSoldTo() {
+    hiltRule.inject()
+    FakeServer.requests.clear()
+    FakeServer.isOnRound = true
+    runBlocking { receipts.clearReceipts() }
+    activatePhone()
+
+    ActivityScenario.launch(MainActivity::class.java).use {
+      waitForTag("unlock_submit")
+      enter(PIN, "unlock_submit")
+
+      tapText(string(R.string.tile_unloading))
+      tapDescription(string(R.string.select_partner_add_btn))
+      tapText(string(R.string.search_partner_nav_manual_entry))
+      fillInThePrivatePerson()
+      composeTestRule.onNodeWithText(string(R.string.add_partner_submit)).performScrollTo().performClick()
+
+      tapText("Teszt tétel")
+      tapDescription(string(R.string.select_items_increase))
+      tapDescription("Tovább")
+
+      tapText(string(R.string.review_items_finalize))
+      tapText(string(R.string.review_items_finalize_confirm))
+      waitForText(string(R.string.review_items_continue))
+    }
+
+    val sale = FakeServer.requests.single { it.path.endsWith("/receipts") }.body
+    assertTrue(sale, """"type":"P"""" in sale)
+    assertTrue(sale, """"partnerId":1""" in sale)
+    assertTrue(sale, """"partnerCode":""""" in sale)
+    assertTrue(sale, "vatNumber\":null" !in sale)
+    assertTrue(FakeServer.requests.none { it.path.endsWith("/orders") })
+    assertEquals("", runBlocking { receipts.getAllReceipts().first() }.single().partnerCode)
+  }
+
+  private fun tapDescription(description: String) {
+    composeTestRule.waitUntil(WAIT_MS) {
+      composeTestRule.onAllNodesWithContentDescription(description).fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onAllNodesWithContentDescription(description).onFirst().performClick()
+  }
+
+  /** The fields in the order of the form; the tax number and the head office stay empty. */
+  private fun fillInThePrivatePerson() {
+    tapText(string(R.string.add_partner_type_private))
+    val values = listOf(1 to "Teszt Vevő", 5 to "Teszt Vevő", 6 to "2000", 7 to "Szentendre", 8 to "Fő tér 1.")
+    values.forEach { (index, value) ->
+      composeTestRule.onAllNodes(hasSetTextAction())[index].performScrollTo().performTextInput(value)
+    }
   }
 
   private companion object {

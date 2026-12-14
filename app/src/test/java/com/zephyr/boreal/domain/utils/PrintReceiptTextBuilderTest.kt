@@ -3,6 +3,7 @@ package com.zephyr.boreal.domain.utils
 import com.zephyr.boreal.domain.model.Company
 import com.zephyr.boreal.domain.model.InvoiceType
 import com.zephyr.boreal.domain.model.Partner
+import com.zephyr.boreal.domain.model.PartnerType
 import com.zephyr.boreal.domain.model.Receipt
 import com.zephyr.boreal.domain.model.ReceiptBuyer
 import com.zephyr.boreal.domain.model.ReceiptItem
@@ -327,5 +328,19 @@ class PrintReceiptTextBuilderTest {
     text.lines().forEach { line ->
       assertTrue(line.length <= 71, "Line unexpectedly long (${line.length} chars): \"$line\"")
     }
+  }
+
+  @Test
+  fun `a buyer without a VAT number has no tax number on their bank line`() {
+    val receipt = buildReceipt()
+    val privateSale = receipt.copy(buyer = receipt.buyer.copy(type = PartnerType.PRIVATE_PERSON, vatNumber = null))
+
+    val lines = PrintReceiptTextBuilder.build(false, user, privateSale, null).lines()
+    val buyerStart = lines.indexOfFirst { it.contains("|Vevő (partner)|") }
+    val buyerBlock = lines.subList(buyerStart, buyerStart + 4)
+
+    assertTrue(buyerBlock.last().startsWith("Bank:"), buyerBlock.last())
+    assertTrue(buyerBlock.none { it.contains("Adószám") })
+    assertTrue(lines.all { it.length <= 71 })
   }
 }

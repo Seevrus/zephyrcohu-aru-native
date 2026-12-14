@@ -1,5 +1,6 @@
 package com.zephyr.boreal.data.local.record
 
+import com.zephyr.boreal.domain.model.PartnerType
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -40,6 +41,7 @@ data class PersistedReceiptBuyer(
   val iban: String? = null,
   val bankAccount: String? = null,
   val vatNumber: String? = null,
+  val type: PartnerType = PartnerType.COMPANY,
 )
 
 @Serializable

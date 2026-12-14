@@ -200,6 +200,9 @@
     <string name="add_partner_info_prefilled">Kérem ellenőrizze az adatokat és szükség esetén módosítsa azokat.</string>
     <string name="add_partner_info_manual">Amennyiben nem találja a keresett partnert a listában, ezen az oldalon lehetősége van manuálisan hozzáadni.</string>
     <string name="add_partner_tax_number">Adószám:*</string>
+    <string name="add_partner_tax_number_optional">Adószám (opcionális):</string>
+    <string name="add_partner_type_company">Cég</string>
+    <string name="add_partner_type_private">Magánszemély</string>
     <string name="add_partner_name">Név:*</string>
     <string name="add_partner_headquarters">Székhely (központ)</string>
     <string name="add_partner_postal_code">Irányítószám:</string>

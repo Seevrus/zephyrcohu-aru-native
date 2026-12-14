@@ -88,6 +88,7 @@ fun ReceiptBuyerDto.toDomain(): ReceiptBuyer =
     iban = iban,
     bankAccount = bankAccount,
     vatNumber = vatNumber,
+    type = type,
   )
 
 fun ReceiptItemDto.toDomain(): ReceiptItem =
@@ -243,6 +244,7 @@ fun ReceiptBuyer.toDto(): ReceiptBuyerDto =
     iban = iban,
     bankAccount = bankAccount,
     vatNumber = vatNumber,
+    type = type,
   )
 
 fun ReceiptItem.toDto(): ReceiptItemDto =

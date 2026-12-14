@@ -8,6 +8,7 @@ import com.zephyr.boreal.data.repository.StoresRepository
 import com.zephyr.boreal.data.repository.UserRepository
 import com.zephyr.boreal.domain.model.Discount
 import com.zephyr.boreal.domain.model.DraftOrder
+import com.zephyr.boreal.domain.model.DraftReceipt
 import com.zephyr.boreal.domain.model.DraftReceiptItem
 import com.zephyr.boreal.domain.model.OrderItem
 import com.zephyr.boreal.domain.model.UserState
@@ -67,6 +68,9 @@ data class SelectItemsUiState(
   val expandedItemIds: Set<Int> = emptySet(),
   val isAdhocPartner: Boolean = false,
 )
+
+/** A partner added by hand has a temporary number and no partner code. */
+private fun DraftReceipt?.isAdhoc(): Boolean = this?.partnerId == null || partnerCode?.isEmpty() == true
 
 @HiltViewModel
 class SelectItemsViewModel
@@ -257,7 +261,7 @@ class SelectItemsViewModel
           totalOrderQuantity = totalOrderQuantity,
           canConfirmItems = canConfirmItems,
           expandedItemIds = expandedIds,
-          isAdhocPartner = currentReceipt?.partnerId == null,
+          isAdhocPartner = currentReceipt.isAdhoc(),
         )
       }.stateIn(
         scope = viewModelScope,
@@ -311,12 +315,18 @@ class SelectItemsViewModel
           val item = allItems.find { it.id == itemId } ?: return@mapNotNull null
           OrderItem(articleNumber = item.articleNumber, name = item.name, quantity = qty)
         }
+      // An order belongs to a partner the server knows, which an ad-hoc one is not.
+      val draftReceipt = receiptsStore.currentReceipt.value
       receiptsStore.setCurrentOrder(
-        DraftOrder(
-          partnerId = requireNotNull(receiptsStore.currentReceipt.value?.partnerId),
-          orderedAt = LocalDateTime.now().format(ORDER_DATE_FORMAT),
-          items = orderItems,
-        ),
+        if (draftReceipt.isAdhoc()) {
+          null
+        } else {
+          DraftOrder(
+            partnerId = requireNotNull(draftReceipt?.partnerId),
+            orderedAt = LocalDateTime.now().format(ORDER_DATE_FORMAT),
+            items = orderItems,
+          )
+        },
       )
 
       receiptsStore.updateCurrentReceipt { draft ->

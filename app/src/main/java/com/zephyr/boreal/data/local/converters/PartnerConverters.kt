@@ -6,6 +6,7 @@ import com.zephyr.boreal.api.dto.response.BasePriceListDto
 import com.zephyr.boreal.api.dto.response.PartnerLocationDto
 import com.zephyr.boreal.domain.model.InvoiceType
 import com.zephyr.boreal.domain.model.PartnerLocation
+import com.zephyr.boreal.domain.model.PartnerType
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.encodeToString
 
@@ -58,6 +59,12 @@ class PartnerConverters {
 
   @TypeConverter
   fun toInvoiceType(value: String): InvoiceType = InvoiceType.valueOf(value)
+
+  @TypeConverter
+  fun fromPartnerType(value: PartnerType): String = value.name
+
+  @TypeConverter
+  fun toPartnerType(value: String): PartnerType = PartnerType.valueOf(value)
 
   @TypeConverter
   fun fromLocationsMap(value: Map<String, PartnerLocation>): String = json.encodeToString(value)

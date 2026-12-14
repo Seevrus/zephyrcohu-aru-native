@@ -79,3 +79,38 @@ Task 13.
 `ui/screens/AddPartnerScreen.kt`, `AddPartnerViewModel.kt`, `SelectPartnerViewModel.kt`,
 `domain/model/Partner.kt`, `domain/utils/ReceiptRequestBuilder.kt`, `PrintReceiptTextBuilder.kt`,
 `data/local/dao/*Partner*`; `rn-migration-tasks/03f-persistence-durability-classes.md`.
+
+## Manual test guide
+
+Needs the backend with Task 13 migrated, and a phone user with the `NP` role, on a round.
+
+1. **Private person without a tax number:** Árulevétel → + → Kézi megadás → Magánszemély. Leave the tax
+   number empty, fill the delivery data, add an item and finalize. The sale is accepted, and the printed
+   buyer block has no "Adószám".
+2. **Private person with a tax number:** as above, with a number; it is printed.
+3. **New company:** Cég refuses an empty tax number. From the tax-number search there is no type selector.
+4. **Two new partners in one round:** both sales are accepted and both receipts open from Számlák.
+5. **Listed partner:** sell as before; an order can still be added.
+6. **Round finish:** finish the round that has these sales; it is accepted.
+7. **Deactivate** a partner in Integra (`isActive: false`), then open Árulevétel again after five minutes
+   (the partner cache): the partner is gone from both tabs. Reactivate it and it returns.
+
+## Status
+
+Done (2026-12-14). App only.
+
+- `PartnerType` (`C`/`P`) on partners and on the receipt buyer; `buyer.type` is sent with receipts and with
+  the round summary.
+- Add partner has a Cég / Magánszemély toggle, hidden when pre-filled from the tax-number search. A
+  private person needs no tax number.
+- Partners carry `isActive`; the partner and partner-list caches are replaced instead of upserted, and
+  partner selection leaves inactive ones out. `BorealDatabase` is version 21.
+- **Fixed on the way:** a partner added by hand could not be sold to at all (items could not be confirmed,
+  and the server answer would not have decoded). As in the old web app it now gets a temporary
+  `partnerId` and empty codes, gets no order, and its receipt is never matched to a listed partner.
+- **Deviation:** no Room migration for `receipts`. The buyer is one JSON column, so old rows and drafts
+  read as `COMPANY` through the field default.
+
+Verified: unit tests, `ktlintFormat`, `detekt`, and the instrumented tests on the emulator, including a
+sale to a private person against an in-memory server (`AdhocSaleFlowTest`). The manual test guide above
+has not been walked through against the real backend.

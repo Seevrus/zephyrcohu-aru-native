@@ -38,6 +38,7 @@ class ReceiptApiServiceTest : BaseApiTest() {
                 "felir": "F", "iban": "I", "bankAccount": "B", "vatNumber": "V"
               },
               "buyer": {
+                "type": "C",
                 "id": 1, "name": "Buyer", "country": "HU", "postalCode": "1000", "city": "B", "address": "A",
                 "deliveryName": "DN", "deliveryCountry": "HU", "deliveryPostalCode": "1000", "deliveryCity": "B", "deliveryAddress": "A"
               },
@@ -93,6 +94,7 @@ class ReceiptApiServiceTest : BaseApiTest() {
                 "felir": "F", "iban": "I", "bankAccount": "B", "vatNumber": "V"
               },
               "buyer": {
+                "type": "C",
                 "id": 1, "name": "Buyer", "country": "HU", "postalCode": "1000", "city": "B", "address": "A",
                 "deliveryName": "DN", "deliveryCountry": "HU", "deliveryPostalCode": "1000", "deliveryCity": "B", "deliveryAddress": "A"
               },
@@ -148,6 +150,7 @@ class ReceiptApiServiceTest : BaseApiTest() {
                 "felir": "F", "iban": "I", "bankAccount": "B", "vatNumber": "V"
               },
               "buyer": {
+                "type": "C",
                 "id": 1, "name": "Buyer", "country": "HU", "postalCode": "1000", "city": "B", "address": "A",
                 "deliveryName": "DN", "deliveryCountry": "HU", "deliveryPostalCode": "1000", "deliveryCity": "B", "deliveryAddress": "A"
               },
@@ -205,6 +208,7 @@ class ReceiptApiServiceTest : BaseApiTest() {
                 "felir": "F", "iban": "I", "bankAccount": "B", "vatNumber": "V"
               },
               "buyer": {
+                "type": "C",
                 "id": 1, "name": "Buyer", "country": "HU", "postalCode": "1000", "city": "B", "address": "A",
                 "deliveryName": "DN", "deliveryCountry": "HU", "deliveryPostalCode": "1000", "deliveryCity": "B", "deliveryAddress": "A"
               },

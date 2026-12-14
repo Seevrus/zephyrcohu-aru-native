@@ -2,6 +2,7 @@ package com.zephyr.boreal.api.dto.response
 
 import com.zephyr.boreal.api.dto.request.OrderItemDto
 import com.zephyr.boreal.domain.model.InvoiceType
+import com.zephyr.boreal.domain.model.PartnerType
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -34,6 +35,8 @@ data class ReceiptBuyerDto(
   val iban: String? = null,
   val bankAccount: String? = null,
   val vatNumber: String? = null,
+  // No default, so it is sent in the request too.
+  val type: PartnerType,
 )
 
 @Serializable
@@ -96,8 +99,9 @@ data class ReceiptResponseDataDto(
   val companyId: Int,
   val companyCode: String,
   val partnerId: Int,
-  val partnerCode: String,
-  val partnerSiteCode: String,
+  // Null for an ad-hoc partner; the app's Json turns that into the default.
+  val partnerCode: String = "",
+  val partnerSiteCode: String = "",
   val serialNumber: Int,
   val yearCode: Int,
   val cancelSerialNumber: Int? = null,

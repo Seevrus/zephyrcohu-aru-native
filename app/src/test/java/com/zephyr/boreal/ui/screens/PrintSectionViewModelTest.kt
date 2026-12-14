@@ -333,4 +333,20 @@ class PrintSectionViewModelTest {
       verify(receiptsStore, times(1)).receiptBySerialNumber(101)
       verify(userRepository, times(1)).getCurrentUser()
     }
+
+  @Test
+  fun `an ad-hoc receipt is not matched to the partner with the same number`() =
+    runTest(testDispatcher) {
+      stubReceipt(103, buildReceipt(serialNumber = 103, partnerCode = ""))
+      whenever(userRepository.getCurrentUser()).thenReturn(flowOf(ApiResource.Success(user)))
+      whenever(partnersRepository.getPartners())
+        .thenReturn(flowOf(ApiResource.Success(listOf(partner.copy(invoiceType = InvoiceType.ELECTRONIC)))))
+
+      val viewModel = createViewModel()
+      viewModel.initialize(isCancel = false, receiptSerialNumber = 103)
+      advanceUntilIdle()
+
+      assertEquals("papír alapú", viewModel.uiState.value.receiptFormat)
+      assertEquals(3, viewModel.uiState.value.copyCount)
+    }
 }

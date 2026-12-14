@@ -75,6 +75,9 @@ class ReceiptsStore
     suspend fun nextAvailableSerialNumber(firstAvailableSerialNumber: Int): Int =
       (receiptDao.getMaxSerialNumber() ?: (firstAvailableSerialNumber - 1)) + 1
 
+    /** The temporary number of the next partner added by hand. */
+    suspend fun nextAdhocPartnerId(): Int = (receiptDao.getMaxAdhocPartnerId() ?: 0) + 1
+
     private val _currentReceipt = MutableStateFlow<DraftReceipt?>(null)
     val currentReceipt: StateFlow<DraftReceipt?> = _currentReceipt.asStateFlow()
 

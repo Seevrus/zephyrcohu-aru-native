@@ -60,7 +60,7 @@ class PartnersRepository
           apiService.getPartners().data
         },
         saveFetchResult = { dtos ->
-          partnerDao.insertPartners(dtos.map { it.toEntity() })
+          partnerDao.replacePartners(dtos.map { it.toEntity() })
         },
         queryKey = "get_partners",
       )
@@ -76,7 +76,7 @@ class PartnersRepository
           apiService.getPartnerLists().data
         },
         saveFetchResult = { dtos ->
-          partnerListDao.insertPartnerLists(dtos.map { it.toEntity() })
+          partnerListDao.replacePartnerLists(dtos.map { it.toEntity() })
         },
         queryKey = "get_partner_lists",
         cacheTimeoutMillis = if (forceRefresh) 0L else DEFAULT_CACHE_TIMEOUT_MS,

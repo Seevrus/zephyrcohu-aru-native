@@ -27,6 +27,8 @@ class PartnerApiServiceTest : BaseApiTest() {
               "id": 1,
               "code": "P001",
               "siteCode": "S001",
+              "type": "C",
+              "isActive": true,
               "vatNumber": "12345678-2-41",
               "invoiceType": "P",
               "invoiceCopies": 1,

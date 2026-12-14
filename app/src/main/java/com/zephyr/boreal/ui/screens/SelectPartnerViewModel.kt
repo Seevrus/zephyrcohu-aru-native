@@ -70,7 +70,8 @@ class SelectPartnerViewModel
           val (searchQuery, selectedTab, expandedIds) = filters
           val user = userRes.getOrNull()
           val canAddPartner = user?.canAddPartner == true
-          val allPartners = partnersRes.getOrNull() ?: emptyList()
+          // The server leaves inactive partners out already; this covers what it cannot.
+          val allPartners = partnersRes.getOrNull().orEmpty().filter { it.isActive }
 
           val filteredPartners =
             when (selectedTab) {
@@ -187,6 +188,7 @@ class SelectPartnerViewModel
         iban = iban,
         bankAccount = bankAccount,
         vatNumber = vatNumber,
+        type = type,
       )
     }
   }

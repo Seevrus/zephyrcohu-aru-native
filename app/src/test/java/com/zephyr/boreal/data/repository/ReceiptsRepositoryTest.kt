@@ -10,6 +10,7 @@ import com.zephyr.boreal.api.dto.response.ReceiptVendorDto
 import com.zephyr.boreal.api.dto.response.ReceiptsResponseDto
 import com.zephyr.boreal.data.local.dao.CacheMetadataDao
 import com.zephyr.boreal.domain.model.InvoiceType
+import com.zephyr.boreal.domain.model.PartnerType
 import com.zephyr.boreal.network.ConnectivityObserver
 import com.zephyr.boreal.store.user.UserSessionStore
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -35,7 +36,8 @@ class ReceiptsRepositoryTest {
     ReceiptsRepository(apiService, cacheMetadataDao, connectivityObserver, userSessionStore)
 
   private val vendor = ReceiptVendorDto("V", "HU", "1000", "Bp", "Addr", "FELIR0001", "iban", "acc", "vat")
-  private val buyer = ReceiptBuyerDto(1, "B", "HU", "1000", "Bp", "Addr", "B", "HU", "1000", "Bp", "Addr")
+  private val buyer =
+    ReceiptBuyerDto(1, "B", "HU", "1000", "Bp", "Addr", "B", "HU", "1000", "Bp", "Addr", type = PartnerType.COMPANY)
   private val vatAmounts = listOf(ReceiptVatAmountDto("27", 100.0, 27.0, 127.0))
 
   private fun buildRequest(serialNumber: Int = 100) =

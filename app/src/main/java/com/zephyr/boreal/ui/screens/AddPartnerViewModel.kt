@@ -7,6 +7,7 @@ import com.zephyr.boreal.data.repository.ApiResource
 import com.zephyr.boreal.data.repository.PartnersRepository
 import com.zephyr.boreal.domain.model.DraftReceipt
 import com.zephyr.boreal.domain.model.InvoiceType
+import com.zephyr.boreal.domain.model.PartnerType
 import com.zephyr.boreal.domain.model.ReceiptBuyer
 import com.zephyr.boreal.domain.model.TaxPayer
 import com.zephyr.boreal.store.receipts.ReceiptsStore
@@ -32,6 +33,7 @@ enum class AddPartnerField {
 }
 
 data class AddPartnerUiState(
+  val type: PartnerType = PartnerType.COMPANY,
   val taxNumber: String = "",
   val name: String = "",
   val centralPostalCode: String = "",
@@ -138,6 +140,10 @@ class AddPartnerViewModel
       }
     }
 
+    fun onTypeChanged(type: PartnerType) {
+      _uiState.update { it.copy(type = type, taxNumberError = null, isModified = true) }
+    }
+
     fun onSubmit(onSuccess: () -> Unit) {
       val state = _uiState.value
       val errors = validateForm(state)
@@ -157,9 +163,22 @@ class AddPartnerViewModel
         return
       }
 
+      if (state.isSubmitting) return
+      _uiState.update { it.copy(isSubmitting = true) }
+      viewModelScope.launch {
+        writeDraft(state, receiptsStore.nextAdhocPartnerId())
+        onSuccess()
+      }
+    }
+
+    private fun writeDraft(
+      state: AddPartnerUiState,
+      partnerId: Int,
+    ) {
       val buyer =
         ReceiptBuyer(
-          id = 0,
+          id = partnerId,
+          type = state.type,
           name = state.name,
           country = "HU",
           postalCode = state.centralPostalCode.ifBlank { state.deliveryPostalCode },
@@ -172,12 +191,12 @@ class AddPartnerViewModel
           deliveryAddress = state.deliveryAddress,
           iban = null,
           bankAccount = null,
-          vatNumber = state.taxNumber,
+          vatNumber = state.taxNumber.ifBlank { null },
         )
 
       receiptsStore.setCurrentReceipt(
         DraftReceipt(
-          partnerId = null,
+          partnerId = partnerId,
           partnerCode = "",
           partnerSiteCode = "",
           buyer = buyer,
@@ -185,7 +204,6 @@ class AddPartnerViewModel
           invoiceType = InvoiceType.PAPER,
         ),
       )
-      onSuccess()
     }
   }
 
@@ -211,11 +229,16 @@ private data class ValidationErrors(
       ).isNotEmpty()
 }
 
+/** A private person may have no tax number at all. */
+private fun isTaxNumberAcceptable(state: AddPartnerUiState): Boolean =
+  TAX_NUMBER_REGEX.matches(state.taxNumber) ||
+    (state.type == PartnerType.PRIVATE_PERSON && state.taxNumber.isBlank())
+
 private fun validateForm(state: AddPartnerUiState): ValidationErrors {
   val centralFields = listOf(state.centralPostalCode, state.centralCity, state.centralAddress)
   return ValidationErrors(
     taxNumberError =
-      if (!TAX_NUMBER_REGEX.matches(state.taxNumber)) "Hibás adószám formátum (XXXXXXXX-X-XX)" else null,
+      if (isTaxNumberAcceptable(state)) null else "Hibás adószám formátum (XXXXXXXX-X-XX)",
     nameError = if (state.name.isBlank()) "A bolt neve kötelező" else null,
     deliveryNameError = if (state.deliveryName.isBlank()) "A bolt neve kötelező" else null,
     deliveryPostalCodeError = if (state.deliveryPostalCode.isBlank()) "Irányítószám kötelező" else null,

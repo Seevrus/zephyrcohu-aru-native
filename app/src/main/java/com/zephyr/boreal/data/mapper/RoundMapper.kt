@@ -101,7 +101,7 @@ fun com.zephyr.boreal.domain.model.Receipt.toFinishRoundReceiptDto(): FinishRoun
     cancelYearCode = cancelYearCode,
     invoiceType = invoiceType,
     paymentDays = paymentDays,
-    buyer = FinishRoundReceiptBuyerDto(buyer.name, buyer.vatNumber),
+    buyer = FinishRoundReceiptBuyerDto(buyer.name, buyer.vatNumber, buyer.type),
     quantity = quantity,
     netAmount = netAmount,
     vatAmount = vatAmount,

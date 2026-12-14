@@ -1,14 +1,23 @@
 package com.zephyr.boreal.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -20,11 +29,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zephyr.boreal.R
+import com.zephyr.boreal.domain.model.PartnerType
 import com.zephyr.boreal.ui.components.BorealAlert
 import com.zephyr.boreal.ui.components.BorealButton
 import com.zephyr.boreal.ui.components.BorealTextInput
@@ -64,6 +76,7 @@ fun AddPartnerScreen(
     uiState = uiState,
     onFieldChanged = viewModel::onFieldChanged,
     onSubmit = { viewModel.onSubmit(onNavigateToSelectItems) },
+    onTypeChanged = viewModel::onTypeChanged,
     modifier = modifier,
   )
 }
@@ -75,6 +88,7 @@ fun AddPartnerScreenContent(
   onFieldChanged: (AddPartnerField, String) -> Unit,
   onSubmit: () -> Unit,
   modifier: Modifier = Modifier,
+  onTypeChanged: (PartnerType) -> Unit = {},
 ) {
   Scaffold(
     topBar = { BorealTopAppBar(title = stringResource(R.string.add_partner_title)) },
@@ -97,8 +111,21 @@ fun AddPartnerScreenContent(
 
       Spacer(modifier = Modifier.height(16.dp))
 
+      // The tax-number search only finds companies.
+      if (!uiState.isPreFilled) {
+        PartnerTypeToggle(selected = uiState.type, onSelected = onTypeChanged)
+        Spacer(modifier = Modifier.height(16.dp))
+      }
+
       PartnerField(
-        label = stringResource(R.string.add_partner_tax_number),
+        label =
+          stringResource(
+            if (uiState.type == PartnerType.PRIVATE_PERSON) {
+              R.string.add_partner_tax_number_optional
+            } else {
+              R.string.add_partner_tax_number
+            },
+          ),
         value = uiState.taxNumber,
         error = uiState.taxNumberError,
         onValueChange = { onFieldChanged(AddPartnerField.TAX_NUMBER, it) },
@@ -168,6 +195,47 @@ fun AddPartnerScreenContent(
 
       Spacer(modifier = Modifier.height(16.dp))
     }
+  }
+}
+
+@Composable
+private fun PartnerTypeToggle(
+  selected: PartnerType,
+  onSelected: (PartnerType) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  Row(
+    modifier = modifier.fillMaxWidth().selectableGroup(),
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
+  ) {
+    PartnerTypeOption(PartnerType.COMPANY, R.string.add_partner_type_company, selected, onSelected)
+    PartnerTypeOption(PartnerType.PRIVATE_PERSON, R.string.add_partner_type_private, selected, onSelected)
+  }
+}
+
+@Composable
+private fun RowScope.PartnerTypeOption(
+  type: PartnerType,
+  @StringRes label: Int,
+  selected: PartnerType,
+  onSelected: (PartnerType) -> Unit,
+) {
+  val isSelected = type == selected
+  Box(
+    contentAlignment = Alignment.Center,
+    modifier =
+      Modifier
+        .weight(1f)
+        .heightIn(min = 48.dp)
+        .clip(RoundedCornerShape(8.dp))
+        .background(if (isSelected) BorealColors.Ok else BorealColors.Neutral)
+        .selectable(selected = isSelected, role = Role.RadioButton) { onSelected(type) },
+  ) {
+    Text(
+      text = stringResource(label),
+      style = MaterialTheme.typography.titleMedium,
+      color = BorealColors.White,
+    )
   }
 }
 
