@@ -15,6 +15,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -312,6 +313,46 @@ class SelectPartnerViewModelTest {
 
       collectJob.cancel()
     }
+
+  @Test
+  fun `selectPartner pre-fills the draft with the partner's email`() =
+    runTest {
+      assertEquals("shop@example.hu", draftEmailFor(" shop@example.hu "))
+    }
+
+  @Test
+  fun `selectPartner leaves the email empty when the partner has none`() =
+    runTest {
+      assertEquals(null, draftEmailFor(null))
+    }
+
+  @Test
+  fun `selectPartner leaves the email empty when the partner's is blank`() =
+    runTest {
+      assertEquals(null, draftEmailFor("  "))
+    }
+
+  private fun TestScope.draftEmailFor(partnerEmail: String?): String? {
+    partnersFlow.value = ApiResource.Success(listOf(mockPartner(1, "Test Partner").copy(email = partnerEmail)))
+    partnerListsFlow.value = ApiResource.Success(emptyList())
+    userFlow.value = ApiResource.Success(null)
+
+    val viewModel = SelectPartnerViewModel(partnersRepository, userRepository, receiptsStore, connectivityObserver)
+    val collectJob =
+      backgroundScope.launch(kotlinx.coroutines.test.UnconfinedTestDispatcher(testScheduler)) {
+        viewModel.uiState.collect { }
+      }
+    viewModel.onTabSelected(PartnerTab.ALL_STORES)
+    viewModel.onTogglePartnerExpanded(1)
+    advanceUntilIdle()
+
+    viewModel.selectPartner {}
+
+    val captor = argumentCaptor<com.zephyr.boreal.domain.model.DraftReceipt>()
+    verify(receiptsStore).setCurrentReceipt(captor.capture())
+    collectJob.cancel()
+    return captor.firstValue.email
+  }
 
   @Test
   fun `isInternetReachable reflects connectivity state`() =

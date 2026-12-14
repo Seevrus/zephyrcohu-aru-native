@@ -17,9 +17,12 @@ import androidx.room.migration.AutoMigrationSpec
  */
 @Database(
   entities = [ReceiptEntity::class],
-  version = 2,
+  version = 3,
   exportSchema = true,
-  autoMigrations = [AutoMigration(from = 1, to = 2, spec = ReceiptDatabase.DropInvoiceTypeAndPrintStatus::class)],
+  autoMigrations = [
+    AutoMigration(from = 1, to = 2, spec = ReceiptDatabase.DropInvoiceTypeAndPrintStatus::class),
+    AutoMigration(from = 2, to = 3),
+  ],
 )
 @TypeConverters(ReceiptConverters::class)
 abstract class ReceiptDatabase : RoomDatabase() {

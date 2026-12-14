@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -36,6 +37,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zephyr.boreal.R
@@ -46,6 +49,7 @@ import com.zephyr.boreal.domain.model.ReceiptOtherItem
 import com.zephyr.boreal.domain.model.SelectedDiscount
 import com.zephyr.boreal.ui.components.BorealAlert
 import com.zephyr.boreal.ui.components.BorealButton
+import com.zephyr.boreal.ui.components.BorealTextInput
 import com.zephyr.boreal.ui.components.BorealTopAppBar
 import com.zephyr.boreal.ui.components.ButtonVariant
 import com.zephyr.boreal.ui.components.ErrorCard
@@ -116,6 +120,7 @@ fun ReviewItemsScreen(
     },
     onNavigateToOtherItems = onNavigateToOtherItems,
     onNavigateToDiscounts = onNavigateToDiscounts,
+    onEmailChange = viewModel::onEmailChange,
   )
 }
 
@@ -132,6 +137,7 @@ internal fun ReviewItemsScreenContent(
   onContinueClick: () -> Unit,
   onNavigateToOtherItems: () -> Unit,
   onNavigateToDiscounts: (Int, Int) -> Unit,
+  onEmailChange: (String) -> Unit,
 ) {
   val currencyFormat = remember { NumberFormat.getCurrencyInstance(Locale("hu", "HU")) }
   val isNotSent = !uiState.isSent
@@ -185,6 +191,7 @@ internal fun ReviewItemsScreenContent(
         onRemoveItem = onRemoveItem,
         onRemoveOtherItem = onRemoveOtherItem,
         onNavigateToDiscounts = onNavigateToDiscounts,
+        onEmailChange = onEmailChange,
         modifier = Modifier.weight(1f),
       )
     }
@@ -260,11 +267,16 @@ private fun ReviewItemsList(
   onRemoveItem: (Int, Int) -> Unit,
   onRemoveOtherItem: (Int) -> Unit,
   onNavigateToDiscounts: (Int, Int) -> Unit,
+  onEmailChange: (String) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   LazyColumn(
     modifier = modifier,
   ) {
+    item(key = "email") {
+      ReviewItemsEmailField(uiState = uiState, onEmailChange = onEmailChange)
+    }
+
     items(
       items = uiState.items,
       key = { "${it.id}_${it.expirationId}" },
@@ -294,6 +306,39 @@ private fun ReviewItemsList(
         currencyFormat = currencyFormat,
         onHeaderClick = { onToggleOtherItemExpanded(item.id) },
         onRemoveClick = { onRemoveOtherItem(item.id) },
+      )
+    }
+  }
+}
+
+@Composable
+private fun ReviewItemsEmailField(
+  uiState: ReviewItemsUiState,
+  onEmailChange: (String) -> Unit,
+) {
+  Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+    BorealTextInput(
+      label = stringResource(R.string.review_items_email_label),
+      value = uiState.email,
+      onValueChange = onEmailChange,
+      isError = uiState.isEmailInvalid,
+      enabled = !uiState.isSentSuccessfully,
+      keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
+    )
+    val hint =
+      when {
+        uiState.isEmailInvalid -> R.string.review_items_email_invalid
+        !uiState.isSentSuccessfully -> R.string.review_items_email_hint
+        uiState.email.isBlank() -> R.string.receipt_email_not_sent
+        else -> null
+      }
+    hint?.let {
+      Text(
+        text = stringResource(it),
+        color = if (uiState.isEmailInvalid) BorealColors.Error else BorealColors.White,
+        fontFamily = NunitoSansFamily,
+        fontSize = BorealFontSizes.Input,
+        modifier = Modifier.padding(top = 4.dp),
       )
     }
   }

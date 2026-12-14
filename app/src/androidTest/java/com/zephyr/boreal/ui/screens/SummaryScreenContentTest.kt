@@ -156,6 +156,20 @@ class SummaryScreenContentTest {
   }
 
   @Test
+  fun showsWhereTheInvoiceIsEmailed() {
+    setContent(uiState = SummaryUiState(receipt = buildReceipt().copy(email = "shop@example.hu")))
+
+    composeTestRule.onNodeWithText("Számla küldése e-mailben: shop@example.hu").assertIsDisplayed()
+  }
+
+  @Test
+  fun showsThatAReceiptWithoutEmailIsNotSent() {
+    setContent(uiState = SummaryUiState(receipt = buildReceipt()))
+
+    composeTestRule.onNodeWithText("Nem kerül elküldésre").assertIsDisplayed()
+  }
+
+  @Test
   fun returnButtonNotInvokedWithoutClick() {
     val onReturnClick: () -> Unit = mock()
     setContent(uiState = SummaryUiState(), onReturnClick = onReturnClick)

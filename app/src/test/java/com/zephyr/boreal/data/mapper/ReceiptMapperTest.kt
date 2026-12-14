@@ -280,6 +280,7 @@ class ReceiptMapperTest {
       lastDownloadedAt = "2026-07-18T10:00:00Z",
       createdAt = "2026-07-01T08:00:00Z",
       updatedAt = "2026-07-02T09:00:00Z",
+      email = "buyer@example.hu",
     )
 
   @Test

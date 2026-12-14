@@ -33,4 +33,5 @@ data class ReceiptEntity(
   val lastDownloadedAt: String?,
   val createdAt: String,
   val updatedAt: String,
+  val email: String? = null,
 )

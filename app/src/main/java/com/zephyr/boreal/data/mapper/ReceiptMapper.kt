@@ -48,6 +48,7 @@ fun ReceiptResponseDataDto.toDomain(): Receipt =
     lastDownloadedAt = lastDownloadedAt,
     createdAt = createdAt,
     updatedAt = updatedAt,
+    email = email,
   )
 
 fun ReceiptUserDto.toDomain(): ReceiptUser =

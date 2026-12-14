@@ -1,9 +1,12 @@
 package com.zephyr.boreal.ui.screens
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import com.zephyr.boreal.domain.model.DraftReceiptItem
 import com.zephyr.boreal.ui.components.BorealAlert
 import com.zephyr.boreal.ui.components.ButtonVariant
@@ -51,6 +54,7 @@ class ReviewItemsScreenContentTest {
     onContinueClick: () -> Unit = {},
     onNavigateToOtherItems: () -> Unit = {},
     onNavigateToDiscounts: (Int, Int) -> Unit = { _, _ -> },
+    onEmailChange: (String) -> Unit = {},
   ) {
     composeTestRule.setContent {
       BorealTheme {
@@ -66,9 +70,54 @@ class ReviewItemsScreenContentTest {
           onContinueClick = onContinueClick,
           onNavigateToOtherItems = onNavigateToOtherItems,
           onNavigateToDiscounts = onNavigateToDiscounts,
+          onEmailChange = onEmailChange,
         )
       }
     }
+  }
+
+  @Test
+  fun showsTheEmailFieldWithItsHint() {
+    setContent(uiState = ReviewItemsUiState(email = "shop@example.hu"))
+
+    composeTestRule.onNodeWithText("Számla küldése e-mailben").assertIsDisplayed()
+    composeTestRule.onNodeWithText("shop@example.hu").assertIsDisplayed()
+    composeTestRule.onNodeWithText("Üresen hagyható, ekkor nem küldünk e-mailt.").assertIsDisplayed()
+  }
+
+  @Test
+  fun showsAnErrorForAnInvalidEmail() {
+    setContent(uiState = ReviewItemsUiState(email = "shop@", isEmailInvalid = true))
+
+    composeTestRule.onNodeWithText("Érvénytelen e-mail cím.").assertIsDisplayed()
+    composeTestRule.onNodeWithText("Üresen hagyható, ekkor nem küldünk e-mailt.").assertDoesNotExist()
+  }
+
+  @Test
+  fun typingAnEmailIsReported() {
+    val onEmailChange: (String) -> Unit = mock()
+    setContent(uiState = ReviewItemsUiState(), onEmailChange = onEmailChange)
+
+    composeTestRule.onNode(hasSetTextAction()).performTextInput("a")
+
+    verify(onEmailChange).invoke("a")
+  }
+
+  @Test
+  fun theEmailCannotBeChangedOnceTheReceiptIsSent() {
+    setContent(uiState = ReviewItemsUiState(email = "shop@example.hu", isSent = true, isSentSuccessfully = true))
+
+    composeTestRule.onNodeWithText("shop@example.hu").assertIsNotEnabled()
+    composeTestRule.onNodeWithText("Üresen hagyható, ekkor nem küldünk e-mailt.").assertDoesNotExist()
+    composeTestRule.onNodeWithText("Nem kerül elküldésre").assertDoesNotExist()
+  }
+
+  @Test
+  fun aSentReceiptWithoutEmailSaysThatItIsNotSent() {
+    setContent(uiState = ReviewItemsUiState(isSent = true, isSentSuccessfully = true))
+
+    composeTestRule.onNodeWithText("Nem kerül elküldésre").assertIsDisplayed()
+    composeTestRule.onNodeWithText("Üresen hagyható, ekkor nem küldünk e-mailt.").assertDoesNotExist()
   }
 
   @Test

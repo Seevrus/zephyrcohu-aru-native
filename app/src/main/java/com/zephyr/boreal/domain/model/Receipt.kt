@@ -31,6 +31,7 @@ data class Receipt(
   val lastDownloadedAt: String?, // UTC
   val createdAt: String,
   val updatedAt: String,
+  val email: String? = null,
 ) {
   val isCanceled: Boolean
     get() = cancelSerialNumber != null && cancelYearCode != null

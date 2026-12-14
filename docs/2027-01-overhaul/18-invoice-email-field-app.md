@@ -54,3 +54,45 @@ Task 17 (server side), Task 15.
 ## References
 `ui/screens/ReviewItemsScreen.kt`, `ReviewItemsViewModel.kt`, `SummaryScreen.kt`,
 `ReceiptDetailsScreen.kt`, `domain/model/DraftReceipt.kt`, `domain/utils/ReceiptRequestBuilder.kt`.
+
+## Manual test guide
+
+The backend needs Task 17 (`php artisan migrate`, mail settings). Install with `gradlew installDebug`.
+
+1. In Integra or the database, give one partner an email address and leave another without.
+2. Sell to the partner with an address. On the review screen the field above the items holds it.
+3. Change it to `abc@`: the error shows and "Véglegesítés" is disabled. Fix it, or clear it.
+4. Edit the address in the middle and check that the cursor stays put.
+5. Kill the app, open it and return to the sale: the edited address is still there.
+6. Finalize. The summary shows "Számla küldése e-mailben: …".
+7. `php artisan queue:work --stop-when-empty`: the mail arrives at the edited address.
+8. Sell to the partner without an address: the summary shows "Nem kerül elküldésre", no mail.
+9. Cancel the first receipt and run the worker: the storno arrives at the same address.
+10. Upgrade check: install this build over the previous one on a phone that has receipts. They are
+    still listed, each with "Nem kerül elküldésre".
+
+## Status
+
+**Done** (2026-12-14).
+
+- Review screen: the field above the items, pre-filled from the partner when it is selected, kept
+  in the draft, sent trimmed as `email` (left out when empty).
+- Validation: empty or a plain ASCII `name@domain.tld` (`domain/utils/EmailAddress.kt`), stricter
+  than the server's rule. An invalid address disables finalizing. A partner address that fails it is
+  still pre-filled and has to be fixed or cleared.
+- Summary and receipt details: "Számla küldése e-mailben: …" or "Nem kerül elküldésre", from the
+  server's response.
+- `receipts` record: version 3 adds `email` (`AutoMigration(2, 3)`).
+
+**Differences from the spec**
+
+- The line does not say "Számla elküldve": the server mails on a schedule and the app never learns
+  the outcome.
+- "Offline receipts carry the email" does not apply: finalizing needs a connection.
+
+**Verified**: 725 unit tests, ktlint, detekt; on the emulator 152 instrumented tests (among them the
+2 → 3 migration), then `PrinterConnectorContentTest` (7), which an emulator crash had cut short.
+Manual test (user, 2026-12-14): passed on the phone.
+
+**After the manual test**: once the receipt is sent, the hint under the disabled field is gone; with
+an empty field it reads "Nem kerül elküldésre". The review screen tests (22) were rerun.

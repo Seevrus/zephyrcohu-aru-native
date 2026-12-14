@@ -9,14 +9,15 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
  * `receipts` is a record, so every schema change has a real migration. Version 2 drops the invoice
- * type and the print-status columns. No installed app holds receipts at that point, so the migration
- * is only checked against the exported schema.
+ * type and the print-status columns; no installed app holds receipts at that point, so that step is
+ * only checked against the exported schema. Version 3 adds the invoice e-mail address.
  */
 @RunWith(AndroidJUnit4::class)
 class ReceiptDatabaseMigrationTest {
@@ -132,6 +133,7 @@ class ReceiptDatabaseMigrationTest {
       lastDownloadedAt = "2026-07-01T10:00:00Z",
       createdAt = "2026-07-01T08:00:00Z",
       updatedAt = "2026-07-02T09:00:00Z",
+      email = "shop@example.hu",
     )
 
   @Test
@@ -142,11 +144,34 @@ class ReceiptDatabaseMigrationTest {
   }
 
   @Test
+  fun versionTwoMigratesToVersionThreeKeepingItsReceipts() {
+    helper.createDatabase(TEST_DB, 2).use { db ->
+      db.execSQL(
+        "INSERT INTO receipts (id, companyId, companyCode, partnerId, partnerCode, partnerSiteCode, " +
+          "serialNumber, yearCode, vendor, buyer, invoiceDate, fulfillmentDate, paidDate, items, " +
+          "otherItems, quantity, netAmount, vatAmount, grossAmount, vatAmounts, roundAmount, " +
+          "roundedAmount, createdAt, updatedAt) VALUES (1, 1, 'BOR', 7, 'P007', 'S001', 101, 2026, " +
+          "'{}', '{}', '2026-07-01', '2026-07-09', '2026-07-09', '[]', '[]', 2, 1500, 405, 1905, " +
+          "'[]', 0, 1905, '', '')",
+      )
+    }
+
+    helper.runMigrationsAndValidate(TEST_DB, 3, true).use { db ->
+      db.query("SELECT serialNumber, email FROM receipts").use { cursor ->
+        assertEquals(1, cursor.count)
+        cursor.moveToFirst()
+        assertEquals(101, cursor.getInt(0))
+        assertTrue(cursor.isNull(1))
+      }
+    }
+  }
+
+  @Test
   fun aRichRowSurvivesARealSqliteRoundTrip() =
     runBlocking {
-      // Create the database at the exported v2 schema, then close the raw connection so Room can
+      // Create the database at the exported v3 schema, then close the raw connection so Room can
       // open it normally.
-      helper.createDatabase(TEST_DB, 2).close()
+      helper.createDatabase(TEST_DB, 3).close()
 
       val db =
         Room
@@ -155,9 +180,9 @@ class ReceiptDatabaseMigrationTest {
       db.receiptDao().insertReceipt(richEntity)
       db.close()
 
-      // Validates the live schema against the exported v2 schema — this is the assertion that
+      // Validates the live schema against the exported v3 schema — this is the assertion that
       // would fail if the entity/converters drifted from what MigrationTestHelper expects.
-      helper.runMigrationsAndValidate(TEST_DB, 2, true)
+      helper.runMigrationsAndValidate(TEST_DB, 3, true)
 
       val reopened =
         Room

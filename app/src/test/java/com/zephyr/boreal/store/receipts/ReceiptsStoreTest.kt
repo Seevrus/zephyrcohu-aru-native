@@ -294,6 +294,25 @@ class ReceiptsStoreTest {
     }
 
   @Test
+  fun `an edited email survives a fresh store instance`() =
+    runTest(testDispatcher) {
+      val receiptDao: ReceiptDao = mock()
+      whenever(receiptDao.getAllReceipts()).thenReturn(flowOf(emptyList()))
+      val sharedDataStore = FakeDataStore()
+
+      val firstStore = ReceiptsStore(receiptDao, sharedDataStore, testScope)
+      runCurrent()
+      firstStore.setCurrentReceipt(DraftReceipt(partnerId = 9, email = "shop@example.hu"))
+      firstStore.updateCurrentReceipt { it.copy(email = "billing@example.hu") }
+      advanceUntilIdle()
+
+      val secondStore = ReceiptsStore(receiptDao, sharedDataStore, testScope)
+      runCurrent()
+
+      assertEquals("billing@example.hu", secondStore.currentReceipt.value?.email)
+    }
+
+  @Test
   fun `resetReceipts clears the persisted draft, not just memory`() =
     runTest(testDispatcher) {
       val receiptDao: ReceiptDao = mock()

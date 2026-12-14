@@ -26,6 +26,7 @@ import com.zephyr.boreal.ui.components.ButtonVariant
 import com.zephyr.boreal.ui.components.InfoCard
 import com.zephyr.boreal.ui.components.LoadingIndicator
 import com.zephyr.boreal.ui.components.PrintSection
+import com.zephyr.boreal.ui.components.ReceiptEmailLine
 import com.zephyr.boreal.ui.components.SuccessCard
 import com.zephyr.boreal.ui.theme.BorealColors
 
@@ -105,6 +106,7 @@ internal fun SummaryScreenContent(
 @Composable
 private fun SummaryPrintSectionSlot(receipt: Receipt?) {
   if (receipt != null) {
+    ReceiptEmailLine(email = receipt.email)
     PrintSection(isCancel = false, receiptSerialNumber = receipt.serialNumber)
   }
 }

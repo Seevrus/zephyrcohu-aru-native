@@ -162,6 +162,7 @@ class SelectPartnerViewModel
           partnerSiteCode = partner.siteCode,
           buyer = partner.toBuyer(),
           paymentDays = partner.paymentDays,
+          email = partner.email?.trim()?.ifEmpty { null },
         ),
       )
       onSuccess()

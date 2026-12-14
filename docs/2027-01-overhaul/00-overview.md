@@ -60,7 +60,7 @@ The task files are authoritative where the two disagree (they carry the later de
 | 15-2 | Readers of the same cached data share one request | App | bug | — | ✅ |
 | 16 | PHP port of the receipt print text + golden fixtures | BE (+App tests) | 23 | 15 | ✅ |
 | 17 | Invoice PDF, scheduled email, storage & API | BE | 23 | 05, 16 | ✅ |
-| 18 | Customer email on the final sell screen | App | 23 | 15, 17 | ⬜ |
+| 18 | Customer email on the final sell screen | App | 23 | 15, 17 | ✅ |
 | 19 | Stock list: "where is my store at today" | BE + App | 25 | 03, 05, 11 | ⬜ |
 | 20 | Round settlement list, any time and per day | BE + App | 24 | 02, 11 | ⬜ |
 | 21 | User-controlled barcode capture | App | 22 | — | ⬜ |

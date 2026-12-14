@@ -51,6 +51,7 @@ fun Receipt.toEntity(): ReceiptEntity =
     lastDownloadedAt = lastDownloadedAt,
     createdAt = createdAt,
     updatedAt = updatedAt,
+    email = email,
   )
 
 fun ReceiptEntity.toDomain(): Receipt =
@@ -83,6 +84,7 @@ fun ReceiptEntity.toDomain(): Receipt =
     lastDownloadedAt = lastDownloadedAt,
     createdAt = createdAt,
     updatedAt = updatedAt,
+    email = email,
   )
 
 fun ReceiptVendor.toPersisted(): PersistedReceiptVendor =

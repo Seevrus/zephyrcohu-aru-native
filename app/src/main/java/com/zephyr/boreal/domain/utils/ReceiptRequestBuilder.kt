@@ -56,6 +56,7 @@ fun buildCreateReceiptRequest(
     vatAmounts = totals.vatAmounts.map { it.toDto() },
     roundAmount = rounding.roundAmount,
     roundedAmount = rounding.roundedAmount,
+    email = draft.email?.trim()?.ifEmpty { null },
   )
 
 private fun Company.toVendorDto(): ReceiptVendorDto =

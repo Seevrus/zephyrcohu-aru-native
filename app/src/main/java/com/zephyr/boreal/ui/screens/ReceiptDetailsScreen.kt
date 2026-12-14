@@ -31,6 +31,7 @@ import com.zephyr.boreal.ui.components.ErrorCard
 import com.zephyr.boreal.ui.components.InfoCard
 import com.zephyr.boreal.ui.components.LoadingIndicator
 import com.zephyr.boreal.ui.components.PrintSection
+import com.zephyr.boreal.ui.components.ReceiptEmailLine
 import com.zephyr.boreal.ui.components.SuccessCard
 import com.zephyr.boreal.ui.theme.BorealColors
 import com.zephyr.boreal.ui.theme.BorealFontSizes
@@ -79,6 +80,7 @@ internal fun ReceiptDetailsScreenContent(
           .padding(horizontal = 24.dp, vertical = 20.dp),
     ) {
       ReceiptDetailsStatusSection(uiState = uiState, receipt = receipt)
+      ReceiptEmailLine(email = receipt.email)
 
       if (uiState.isCancelInProgress) {
         LoadingIndicator()

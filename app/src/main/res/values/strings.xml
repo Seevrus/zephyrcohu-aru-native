@@ -259,6 +259,11 @@
     <string name="review_items_no_internet">A számla véglegesítéséhez internetkapcsolat szükséges.</string>
 
     <!-- Summary -->
+    <string name="review_items_email_label">Számla küldése e-mailben</string>
+    <string name="review_items_email_hint">Üresen hagyható, ekkor nem küldünk e-mailt.</string>
+    <string name="review_items_email_invalid">Érvénytelen e-mail cím.</string>
+    <string name="receipt_email_sent_to">Számla küldése e-mailben: %1$s</string>
+    <string name="receipt_email_not_sent">Nem kerül elküldésre</string>
     <string name="summary_title">Összegzés</string>
     <string name="summary_success_message">Számla mentése sikeres!</string>
     <string name="summary_return_button">Visszatérés a kezdőképernyőre</string>

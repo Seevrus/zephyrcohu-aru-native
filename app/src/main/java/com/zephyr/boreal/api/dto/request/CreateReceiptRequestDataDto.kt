@@ -32,6 +32,7 @@ data class CreateReceiptRequestDataDto(
   val vatAmounts: List<ReceiptVatAmountDto>,
   val roundAmount: Double,
   val roundedAmount: Double,
+  val email: String? = null,
 )
 
 /**

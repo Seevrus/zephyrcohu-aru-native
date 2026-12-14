@@ -14,6 +14,7 @@ import com.zephyr.boreal.domain.utils.AmountRounding
 import com.zephyr.boreal.domain.utils.ReceiptDates
 import com.zephyr.boreal.domain.utils.buildCreateReceiptRequest
 import com.zephyr.boreal.domain.utils.calculateReceiptTotals
+import com.zephyr.boreal.domain.utils.isValidOptionalEmail
 import com.zephyr.boreal.domain.utils.toggle
 import com.zephyr.boreal.network.ConnectivityObserver
 import com.zephyr.boreal.store.receipts.ReceiptsStore
@@ -41,6 +42,8 @@ private val RECEIPT_DATE_FORMAT = DateTimeFormatter.ofPattern(RECEIPT_DATE_FORMA
 data class ReviewItemsUiState(
   val items: List<DraftReceiptItem> = emptyList(),
   val otherItems: List<ReceiptOtherItem> = emptyList(),
+  val email: String = "",
+  val isEmailInvalid: Boolean = false,
   val grossTotal: Double = 0.0,
   val expandedItemKeys: Set<String> = emptySet(),
   val expandedOtherItemIds: Set<Int> = emptySet(),
@@ -81,6 +84,8 @@ class ReviewItemsViewModel
             it.copy(
               items = items,
               otherItems = otherItems,
+              email = draft?.email.orEmpty(),
+              isEmailInvalid = !isValidOptionalEmail(draft?.email.orEmpty()),
               grossTotal = items.sumOf { item -> item.grossAmount } + otherItems.sumOf { item -> item.grossAmount },
             )
           }
@@ -96,7 +101,8 @@ class ReviewItemsViewModel
         ) { draft, userResource, store, isOnline ->
           val user = userResource.getOrNull()
           val hasItems = !(draft?.items.isNullOrEmpty() && draft?.otherItems.isNullOrEmpty())
-          isOnline to (isOnline && hasItems && user?.lastRound != null && store != null)
+          val hasValidEmail = isValidOptionalEmail(draft?.email.orEmpty())
+          isOnline to (isOnline && hasItems && hasValidEmail && user?.lastRound != null && store != null)
         }.collect { (isOnline, canFinalize) ->
           _uiState.update { it.copy(isInternetReachable = isOnline, canFinalize = canFinalize) }
         }
@@ -137,6 +143,10 @@ class ReviewItemsViewModel
       receiptsStore.updateCurrentReceipt { draft ->
         draft.copy(otherItems = draft.otherItems.filter { it.id != id })
       }
+    }
+
+    fun onEmailChange(email: String) {
+      receiptsStore.updateCurrentReceipt { it.copy(email = email) }
     }
 
     fun showCancelDialog() {
@@ -180,11 +190,11 @@ class ReviewItemsViewModel
     }
 
     private suspend fun submitReceipt() {
-      if (_uiState.value.isSentSuccessfully) {
+      val draft = receiptsStore.currentReceipt.value
+      if (_uiState.value.isSentSuccessfully || !isValidOptionalEmail(draft?.email.orEmpty())) {
         return
       }
 
-      val draft = receiptsStore.currentReceipt.value
       val user = userRepository.getCurrentUser().first().getOrNull()
       val store = storeSessionStore.selectedStoreCurrentState.value
 

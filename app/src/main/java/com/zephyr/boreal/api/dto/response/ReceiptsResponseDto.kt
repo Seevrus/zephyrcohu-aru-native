@@ -123,6 +123,7 @@ data class ReceiptResponseDataDto(
   val lastDownloadedAt: String? = null,
   val createdAt: String,
   val updatedAt: String,
+  val email: String? = null,
 )
 
 @Serializable

@@ -15,6 +15,7 @@ data class DraftReceipt(
   val paymentDays: Int? = null,
   val items: List<DraftReceiptItem> = emptyList(),
   val otherItems: List<ReceiptOtherItem> = emptyList(),
+  val email: String? = null,
 )
 
 /**

@@ -289,6 +289,101 @@ class ReviewItemsViewModelTest {
     comment = null,
   )
 
+  private fun applyDraftUpdatesToFlow() {
+    whenever(receiptsStore.updateCurrentReceipt(any())).thenAnswer { invocation ->
+      val update = invocation.getArgument<(DraftReceipt) -> DraftReceipt>(0)
+      currentReceiptFlow.value = update(currentReceiptFlow.value ?: DraftReceipt())
+    }
+  }
+
+  private fun TestScope.createFinalizableViewModel(email: String?): ReviewItemsViewModel {
+    applyDraftUpdatesToFlow()
+    currentReceiptFlow.value = buildDraft().copy(email = email)
+    userFlow.value = ApiResource.Success(buildUser())
+    storeFlow.value = buildStore()
+
+    val viewModel = createViewModel()
+    runCurrent()
+    return viewModel
+  }
+
+  private fun TestScope.emailSentWhenFinalizing(draftEmail: String?): String? {
+    runBlocking {
+      whenever(receiptsRepository.createReceipt(any())).thenReturn(ApiResource.Success(buildReceipt()))
+    }
+    val viewModel = createFinalizableViewModel(draftEmail)
+
+    viewModel.confirmFinalize()
+    advanceUntilIdle()
+
+    val request = argumentCaptor<CreateReceiptRequestDataDto>()
+    runBlocking { verify(receiptsRepository).createReceipt(request.capture()) }
+    return request.firstValue.email
+  }
+
+  @Test
+  fun `the email of the draft is shown`() =
+    runTest {
+      val viewModel = createFinalizableViewModel("shop@example.hu")
+
+      assertEquals("shop@example.hu", viewModel.uiState.value.email)
+      assertFalse(viewModel.uiState.value.isEmailInvalid)
+      assertTrue(viewModel.uiState.value.canFinalize)
+    }
+
+  @Test
+  fun `editing the email writes it to the draft`() =
+    runTest {
+      val viewModel = createFinalizableViewModel("shop@example.hu")
+
+      viewModel.onEmailChange("billing@example.hu")
+      runCurrent()
+
+      assertEquals("billing@example.hu", currentReceiptFlow.value?.email)
+      assertEquals("billing@example.hu", viewModel.uiState.value.email)
+    }
+
+  @Test
+  fun `an invalid email blocks finalizing until it is cleared`() =
+    runTest {
+      val viewModel = createFinalizableViewModel("shop@example.hu")
+
+      viewModel.onEmailChange("shop@")
+      runCurrent()
+
+      assertTrue(viewModel.uiState.value.isEmailInvalid)
+      assertFalse(viewModel.uiState.value.canFinalize)
+
+      viewModel.onEmailChange("")
+      runCurrent()
+
+      assertFalse(viewModel.uiState.value.isEmailInvalid)
+      assertTrue(viewModel.uiState.value.canFinalize)
+    }
+
+  @Test
+  fun `a receipt with an invalid email is not submitted`() =
+    runTest {
+      val viewModel = createFinalizableViewModel("shop@")
+
+      viewModel.confirmFinalize()
+      advanceUntilIdle()
+
+      verifyNoInteractions(receiptsRepository)
+    }
+
+  @Test
+  fun `the request carries the trimmed email`() =
+    runTest {
+      assertEquals("shop@example.hu", emailSentWhenFinalizing(" shop@example.hu "))
+    }
+
+  @Test
+  fun `a blank email is sent as null`() =
+    runTest {
+      assertNull(emailSentWhenFinalizing("  "))
+    }
+
   @Test
   fun `initially should populate items and grossTotal from store`() =
     runTest {

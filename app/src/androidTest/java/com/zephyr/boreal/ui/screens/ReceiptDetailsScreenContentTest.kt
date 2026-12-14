@@ -289,4 +289,32 @@ class ReceiptDetailsScreenContentTest {
 
     verify(onCancelRequested).invoke()
   }
+
+  @Test
+  fun showsWhereTheInvoiceIsEmailed() {
+    composeTestRule.setContent {
+      BorealTheme {
+        ReceiptDetailsScreenContent(
+          uiState = ReceiptDetailsUiState(isLoading = false, receipt = buildReceipt().copy(email = "shop@example.hu")),
+          onCancelRequested = {},
+        )
+      }
+    }
+
+    composeTestRule.onNodeWithText("Számla küldése e-mailben: shop@example.hu").assertIsDisplayed()
+  }
+
+  @Test
+  fun showsThatAReceiptWithoutEmailIsNotSent() {
+    composeTestRule.setContent {
+      BorealTheme {
+        ReceiptDetailsScreenContent(
+          uiState = ReceiptDetailsUiState(isLoading = false, receipt = buildReceipt()),
+          onCancelRequested = {},
+        )
+      }
+    }
+
+    composeTestRule.onNodeWithText("Nem kerül elküldésre").assertIsDisplayed()
+  }
 }
