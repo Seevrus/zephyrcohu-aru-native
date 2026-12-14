@@ -1,7 +1,11 @@
 package com.zephyr.boreal.data.repository
 
+import com.zephyr.boreal.api.dto.request.StepUpRequestDto
 import com.zephyr.boreal.api.dto.request.UnlockEventsRequestDto
 import com.zephyr.boreal.api.dto.request.UnlockRequestDto
+import com.zephyr.boreal.api.dto.response.DataEnvelopeDto
+import com.zephyr.boreal.api.dto.response.StepUpGrantDto
+import com.zephyr.boreal.domain.model.StepUpPurpose
 import com.zephyr.boreal.store.user.ActivationState
 import com.zephyr.boreal.store.user.DeactivationNotice
 import kotlinx.coroutines.test.runTest
@@ -12,7 +16,9 @@ import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doAnswer
+import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.never
+import org.mockito.kotlin.stub
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -196,5 +202,62 @@ class SessionRepositoryTest {
       repository.flushOfflineUnlocks()
 
       assertEquals(1, record().pendingOfflineUnlocks.size)
+    }
+
+  @Test
+  fun `a step-up proves the key and gives the grant`() =
+    sessionTest {
+      whenever(api.stepUp(any())).thenReturn(DataEnvelopeDto(StepUpGrantDto("grant-1", 120)))
+
+      assertEquals(StepUpResult.Granted("grant-1"), repository.stepUp("246810", StepUpPurpose.START_ROUND))
+
+      val request = argumentCaptor<StepUpRequestDto>()
+      verify(api).stepUp(request.capture())
+      assertEquals("246810", request.firstValue.secret)
+      assertEquals("start_round", request.firstValue.purpose)
+      assertEquals("nonce-1", request.firstValue.nonce)
+      assertEquals("old-token", token())
+    }
+
+  @Test
+  fun `a refused step-up says why, like an unlock`() =
+    sessionTest {
+      whenever(api.stepUp(any()))
+        .thenThrow(refusal(401, "invalid_secret", ""","attemptsLeft":15,"retryAfter":30"""))
+
+      assertEquals(
+        StepUpResult.Refused(UnlockResult.WrongSecret(15, 30)),
+        repository.stepUp("000000", StepUpPurpose.START_LOADING),
+      )
+    }
+
+  @Test
+  fun `a step-up on a locked phone locks the app`() =
+    sessionTest {
+      appLock.unlock()
+      whenever(api.stepUp(any())).thenThrow(refusal(423, "device_locked"))
+
+      assertEquals(
+        StepUpResult.Refused(UnlockResult.DeviceLocked),
+        repository.stepUp("246810", StepUpPurpose.START_ROUND),
+      )
+      assertTrue(appLock.isLocked.value)
+    }
+
+  @Test
+  fun `an expired token can be renewed while a step-up is waiting`() =
+    sessionTest {
+      whenever(sessionApi.refresh(any())).thenReturn(sessionAnswer())
+      var renewed: String? = null
+      api.stub {
+        onBlocking { stepUp(any()) } doSuspendableAnswer {
+          // What the authenticator does on a 401, in the middle of the call.
+          renewed = repository.refresh("old-token")
+          DataEnvelopeDto(StepUpGrantDto("grant-1", 120))
+        }
+      }
+
+      assertEquals(StepUpResult.Granted("grant-1"), repository.stepUp("246810", StepUpPurpose.START_ROUND))
+      assertEquals("new-token", renewed)
     }
 }

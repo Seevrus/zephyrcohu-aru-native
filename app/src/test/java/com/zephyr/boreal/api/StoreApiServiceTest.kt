@@ -4,6 +4,7 @@ import com.zephyr.boreal.api.dto.request.SelectStoreDataDto
 import com.zephyr.boreal.api.dto.request.SelectStoreRequestDto
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
@@ -84,9 +85,10 @@ class StoreApiServiceTest : BaseApiTest() {
       enqueueResponse(body = json)
 
       val request = SelectStoreRequestDto(SelectStoreDataDto(101))
-      val response = service.selectStore(request)
+      val response = service.selectStore(request, "grant-1")
 
       val recordedRequest = mockWebServer.takeRequest()
+      assertEquals("grant-1", recordedRequest.getHeader("X-Step-Up"))
       assertEquals("POST", recordedRequest.method)
       assertEquals("/storage/lock_to_user", recordedRequest.path)
       assertEquals(101, response.id)
@@ -101,6 +103,7 @@ class StoreApiServiceTest : BaseApiTest() {
       service.deselectStore()
 
       val recordedRequest = mockWebServer.takeRequest()
+      assertNull(recordedRequest.getHeader("X-Step-Up"))
       assertEquals("POST", recordedRequest.method)
       assertEquals("/storage/unlock_from_user", recordedRequest.path)
     }

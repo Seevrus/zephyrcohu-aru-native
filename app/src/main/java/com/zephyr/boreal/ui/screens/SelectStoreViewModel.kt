@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.zephyr.boreal.data.repository.ApiResource
 import com.zephyr.boreal.data.repository.StoresRepository
 import com.zephyr.boreal.data.repository.UserRepository
+import com.zephyr.boreal.domain.model.StepUpPurpose
 import com.zephyr.boreal.domain.model.Store
 import com.zephyr.boreal.domain.model.StoreType
 import com.zephyr.boreal.domain.model.User
@@ -41,6 +42,9 @@ data class SelectStoreUiState(
             (currentUser?.canLoadAnyStore == true || store.owner == null || store.owner.id == currentUser?.id)
         }.sortedInHungarian { it.name }
 
+  val primaryStoreId: Int?
+    get() = stores.find { it.type == StoreType.PRIMARY }?.id
+
   val canSubmit: Boolean
     get() = selectedStoreId != null && !isSubmitting
 }
@@ -52,6 +56,7 @@ class SelectStoreViewModel
     private val storesRepository: StoresRepository,
     private val userRepository: UserRepository,
     private val storageSessionStore: StorageSessionStore,
+    val stepUp: StepUpPrompt,
     connectivityObserver: ConnectivityObserver,
   ) : ViewModel() {
     private val _uiState = MutableStateFlow(SelectStoreUiState())
@@ -121,20 +126,28 @@ class SelectStoreViewModel
       _uiState.update { it.copy(selectedStoreId = storeId) }
     }
 
-    fun submit(onSuccess: () -> Unit) {
+    /** Starting a load asks for the PIN or pattern first. */
+    fun requestLock() {
       val state = _uiState.value
-      val storeId = state.selectedStoreId ?: return
-      val primaryStoreId = state.stores.find { it.type == StoreType.PRIMARY }?.id
+      if (!state.canSubmit) return
 
-      if (primaryStoreId == null) {
+      if (state.primaryStoreId == null) {
         _uiState.update { it.copy(errorMessage = "A központi raktár nem található.") }
         return
       }
+      stepUp.open(viewModelScope)
+    }
 
-      viewModelScope.launch {
+    /** The entry is in: locks the store if the server accepts it. */
+    fun submit(onSuccess: () -> Unit) {
+      val state = _uiState.value
+      val storeId = state.selectedStoreId ?: return
+      val primaryStoreId = state.primaryStoreId ?: return
+
+      stepUp.submit(viewModelScope, StepUpPurpose.START_LOADING) { grant ->
         _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
 
-        when (val lockResult = storesRepository.selectStore(storeId)) {
+        when (val lockResult = storesRepository.selectStore(storeId, grant)) {
           is ApiResource.Success -> {
             val primaryDetailsResult = storesRepository.getStoreDetails(primaryStoreId, forceRefresh = true)
             val selectedDetailsResult = storesRepository.getStoreDetails(storeId, forceRefresh = true)

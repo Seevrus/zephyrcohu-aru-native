@@ -25,6 +25,13 @@ data class SecretSetDto(
   val kind: String,
 )
 
+/** A one-time permission for the one operation it was asked for. */
+@Serializable
+data class StepUpGrantDto(
+  val grant: String,
+  val expiresIn: Int,
+)
+
 /** What the server says when it refuses: [reason] is what the app routes on. */
 @Serializable
 data class ApiErrorDto(

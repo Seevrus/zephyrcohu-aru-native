@@ -355,6 +355,12 @@
     <string name="unlock_title">Feloldás</string>
     <string name="unlock_prompt_pin">Adja meg a PIN-kódját (%1$s).</string>
     <string name="unlock_prompt_pattern">Rajzolja meg a feloldási mintát (%1$s).</string>
+    <string name="step_up_title">Megerősítés szükséges</string>
+    <string name="step_up_prompt_pin">Adja meg a PIN-kódját.</string>
+    <string name="step_up_prompt_pattern">Rajzolja le a mintáját.</string>
+    <string name="step_up_confirm">Megerősítés</string>
+    <string name="step_up_cancel">Mégse</string>
+    <string name="step_up_failed">A megerősítés nem sikerült. Kérem, próbálja újra.</string>
     <string name="unlock_submit">Feloldás</string>
     <string name="unlock_wrong_pin">Hibás PIN-kód. Még %1$d próbálkozása van.</string>
     <string name="unlock_wrong_pattern">Hibás minta. Még %1$d próbálkozása van.</string>

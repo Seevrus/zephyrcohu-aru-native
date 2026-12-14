@@ -6,6 +6,7 @@ import com.zephyr.boreal.api.dto.response.StoreDetailsResponseDto
 import com.zephyr.boreal.api.dto.response.StoresResponseDto
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.Path
 
@@ -16,6 +17,7 @@ interface StoreApiService {
   @POST("storage/lock_to_user")
   suspend fun selectStore(
     @Body request: SelectStoreRequestDto,
+    @Header("X-Step-Up") stepUpGrant: String,
   ): SelectStoreResponseTypeDto
 
   @POST("storage/unlock_from_user")

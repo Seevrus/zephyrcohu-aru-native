@@ -36,6 +36,7 @@ class RedactingLoggingTest {
         .Builder()
         .url(server.url("/api/auth/secret"))
         .header("Authorization", "Bearer 12|very-secret-token")
+        .header("X-Step-Up", "one-time-header")
         .post(requestBody.toRequestBody("application/json".toMediaType()))
         .build()
     client.newCall(request).execute().use { it.body?.string() }
@@ -61,6 +62,7 @@ class RedactingLoggingTest {
     assertFalse("very-secret-token" in logged)
     assertFalse("fresh-token" in logged)
     assertFalse("one-time-grant" in logged)
+    assertFalse("one-time-header" in logged)
   }
 
   @Test

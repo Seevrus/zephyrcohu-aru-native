@@ -4,6 +4,7 @@ import com.zephyr.boreal.api.dto.request.ActivateDeviceRequestDto
 import com.zephyr.boreal.api.dto.request.ActivationRequestDto
 import com.zephyr.boreal.api.dto.request.RefreshRequestDto
 import com.zephyr.boreal.api.dto.request.SetSecretRequestDto
+import com.zephyr.boreal.api.dto.request.StepUpRequestDto
 import com.zephyr.boreal.api.dto.request.UnlockEventsRequestDto
 import com.zephyr.boreal.api.dto.request.UnlockRequestDto
 import com.zephyr.boreal.api.dto.response.ActivationRequestedDto
@@ -11,6 +12,7 @@ import com.zephyr.boreal.api.dto.response.DataEnvelopeDto
 import com.zephyr.boreal.api.dto.response.LoginResponseDto
 import com.zephyr.boreal.api.dto.response.NonceDto
 import com.zephyr.boreal.api.dto.response.SecretSetDto
+import com.zephyr.boreal.api.dto.response.StepUpGrantDto
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.POST
@@ -44,6 +46,11 @@ interface DeviceAuthApiService {
   suspend fun refresh(
     @Body request: RefreshRequestDto,
   ): DataEnvelopeDto<LoginResponseDto>
+
+  @POST("auth/step-up")
+  suspend fun stepUp(
+    @Body request: StepUpRequestDto,
+  ): DataEnvelopeDto<StepUpGrantDto>
 
   @POST("auth/unlock-events")
   suspend fun unlockEvents(

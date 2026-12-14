@@ -53,7 +53,7 @@ The task files are authoritative where the two disagree (they carry the later de
 | 09 | Device unlock, sessions, step-up; retire app passwords | BE | 20 | 08 | ✅ |
 | 10 | Device key, activation & PIN/pattern setup | App | 20 | 08, 09 | ✅ |
 | 11 | Unlock, sessions, removing password login & round-end logout | App | 20 | 10 | ✅ |
-| 12 | Step-up before round start and load start | App | 20 | 11 | ⬜ |
+| 12 | Step-up before round start and load start | App | 20 | 11 | ✅ |
 | 13 | Partner type, private persons, active flag | BE | 26, 28 | — | ⬜ |
 | 14 | Private-person partners & active filtering | App | 26, 28 | 13 | ⬜ |
 | 15 | Every invoice electronic; simplified printing | BE + App | 23 | 02, 14 | ⬜ |

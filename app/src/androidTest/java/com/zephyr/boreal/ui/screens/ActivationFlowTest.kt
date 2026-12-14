@@ -27,6 +27,7 @@ import com.zephyr.boreal.api.dto.request.ActivateDeviceRequestDto
 import com.zephyr.boreal.api.dto.request.ActivationRequestDto
 import com.zephyr.boreal.api.dto.request.RefreshRequestDto
 import com.zephyr.boreal.api.dto.request.SetSecretRequestDto
+import com.zephyr.boreal.api.dto.request.StepUpRequestDto
 import com.zephyr.boreal.api.dto.request.UnlockEventsRequestDto
 import com.zephyr.boreal.api.dto.request.UnlockRequestDto
 import com.zephyr.boreal.api.dto.response.ActivationRequestedDto
@@ -35,6 +36,7 @@ import com.zephyr.boreal.api.dto.response.LoginResponseDto
 import com.zephyr.boreal.api.dto.response.NonceDto
 import com.zephyr.boreal.api.dto.response.PartialCompanyDto
 import com.zephyr.boreal.api.dto.response.SecretSetDto
+import com.zephyr.boreal.api.dto.response.StepUpGrantDto
 import com.zephyr.boreal.api.dto.response.TokenDto
 import com.zephyr.boreal.data.local.CacheMetadataEntity
 import com.zephyr.boreal.data.local.UserEntity
@@ -324,6 +326,8 @@ class ActivationFlowTest {
     override suspend fun unlock(request: UnlockRequestDto): DataEnvelopeDto<LoginResponseDto> = throw httpError(500)
 
     override suspend fun refresh(request: RefreshRequestDto): DataEnvelopeDto<LoginResponseDto> = throw httpError(500)
+
+    override suspend fun stepUp(request: StepUpRequestDto): DataEnvelopeDto<StepUpGrantDto> = throw httpError(500)
 
     override suspend fun unlockEvents(request: UnlockEventsRequestDto): Response<Unit> = Response.success(Unit)
   }

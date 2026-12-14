@@ -28,6 +28,8 @@ import com.zephyr.boreal.ui.components.BorealTopAppBar
 import com.zephyr.boreal.ui.components.DropdownItem
 import com.zephyr.boreal.ui.components.ErrorCard
 import com.zephyr.boreal.ui.components.LoadingIndicator
+import com.zephyr.boreal.ui.components.StepUpActions
+import com.zephyr.boreal.ui.components.StepUpDialog
 import com.zephyr.boreal.ui.theme.BorealColors
 
 @Composable
@@ -37,6 +39,7 @@ fun SelectStoreScreen(
   onSuccess: () -> Unit,
 ) {
   val uiState by viewModel.uiState.collectAsState()
+  val stepUp by viewModel.stepUp.state.collectAsState()
 
   LaunchedEffect(uiState.isInternetReachable) {
     if (!uiState.isInternetReachable) {
@@ -47,8 +50,23 @@ fun SelectStoreScreen(
   SelectStoreScreenContent(
     uiState = uiState,
     onStoreSelected = viewModel::onStoreSelected,
-    onSubmit = { viewModel.submit(onSuccess) },
+    onSubmit = viewModel::requestLock,
   )
+
+  stepUp?.let {
+    StepUpDialog(
+      state = it,
+      busyMessage = stringResource(R.string.select_store_locking_message),
+      actions =
+        StepUpActions(
+          onDigit = viewModel.stepUp::onDigit,
+          onBackspace = viewModel.stepUp::onBackspace,
+          onPatternChange = viewModel.stepUp::onPatternChange,
+          onSubmit = { viewModel.submit(onSuccess) },
+          onDismiss = viewModel.stepUp::dismiss,
+        ),
+    )
+  }
 }
 
 @Composable
@@ -78,18 +96,10 @@ fun SelectStoreScreenContent(
     containerColor = BorealColors.Background,
   ) { paddingValues ->
     Box(modifier = Modifier.padding(paddingValues).fillMaxSize()) {
-      if (uiState.isLoading || uiState.isSubmitting) {
+      // While the store is locked, the step-up dialog on top shows the progress.
+      if (uiState.isLoading) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-          LoadingIndicator(
-            message =
-              stringResource(
-                if (uiState.isSubmitting) {
-                  R.string.select_store_locking_message
-                } else {
-                  R.string.select_store_loading_message
-                },
-              ),
-          )
+          LoadingIndicator(message = stringResource(R.string.select_store_loading_message))
         }
       } else {
         SelectStoreForm(

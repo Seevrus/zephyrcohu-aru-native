@@ -6,6 +6,7 @@ import com.zephyr.boreal.api.dto.response.RoundResponseDto
 import com.zephyr.boreal.api.dto.response.RoundsResponseDto
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.POST
 
 interface RoundApiService {
@@ -15,6 +16,7 @@ interface RoundApiService {
   @POST("rounds/start")
   suspend fun startRound(
     @Body request: StartRoundRequestDto,
+    @Header("X-Step-Up") stepUpGrant: String,
   ): RoundResponseDto
 
   @POST("rounds/finish")

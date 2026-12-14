@@ -3,6 +3,7 @@ package com.zephyr.boreal.data.repository
 import com.zephyr.boreal.api.DeviceAuthApiService
 import com.zephyr.boreal.api.apiError
 import com.zephyr.boreal.api.dto.request.RefreshRequestDto
+import com.zephyr.boreal.api.dto.request.StepUpRequestDto
 import com.zephyr.boreal.api.dto.request.UnlockEventDto
 import com.zephyr.boreal.api.dto.request.UnlockEventsRequestDto
 import com.zephyr.boreal.api.dto.request.UnlockRequestDto
@@ -12,6 +13,7 @@ import com.zephyr.boreal.data.local.dao.UserDao
 import com.zephyr.boreal.data.mapper.toDomain
 import com.zephyr.boreal.data.mapper.toEntity
 import com.zephyr.boreal.di.SessionApi
+import com.zephyr.boreal.domain.model.StepUpPurpose
 import com.zephyr.boreal.domain.model.canUseApp
 import com.zephyr.boreal.security.AppLock
 import com.zephyr.boreal.security.DeviceKeyManager
@@ -55,10 +57,22 @@ sealed interface UnlockResult {
   data object Failed : UnlockResult
 }
 
+/** What came of asking the server to allow one sensitive operation. */
+sealed interface StepUpResult {
+  data class Granted(
+    val grant: String,
+  ) : StepUpResult
+
+  /** Refused for the same reasons as an unlock; never [UnlockResult.Success]. */
+  data class Refused(
+    val reason: UnlockResult,
+  ) : StepUpResult
+}
+
 /**
- * The phone's session with the server: unlocking, renewing an expired token and reporting the
- * unlocks made offline. Unlock and refresh run one at a time, because each new session ends the
- * previous one.
+ * The phone's session with the server: unlocking, renewing an expired token, step-ups and
+ * reporting the unlocks made offline. Unlock and refresh run one at a time, because each new
+ * session ends the previous one.
  */
 @Singleton
 @Suppress("LongParameterList")
@@ -82,6 +96,17 @@ class SessionRepository
       val nonce: String,
       val signature: String,
     )
+
+    /** What the server said to a call made with the phone's proof. */
+    private sealed interface Proven<out T> {
+      data class Accepted<T>(
+        val value: T,
+      ) : Proven<T>
+
+      data class Refused(
+        val result: UnlockResult,
+      ) : Proven<Nothing>
+    }
 
     private val sessionMutex = Mutex()
     private val flushMutex = Mutex()
@@ -126,6 +151,27 @@ class SessionRepository
         }
       }
 
+    /**
+     * Has the server check the secret for one operation. Not under the session lock: an expired
+     * token is renewed while this call waits, and the renewal takes that lock.
+     */
+    suspend fun stepUp(
+      secret: String,
+      purpose: StepUpPurpose,
+    ): StepUpResult {
+      val answer =
+        proven { proof ->
+          api
+            .stepUp(StepUpRequestDto(proof.nonce, proof.signature, secret, purpose.wireName))
+            .data
+            .grant
+        }
+      return when (answer) {
+        is Proven.Accepted -> StepUpResult.Granted(answer.value)
+        is Proven.Refused -> StepUpResult.Refused(answer.result)
+      }
+    }
+
     /** The server's side of an unlock the phone has already let through. */
     suspend fun confirmLocalUnlock(
       secret: String,
@@ -165,43 +211,53 @@ class SessionRepository
       }
 
     private suspend fun startSession(call: suspend (Proof) -> DataEnvelopeDto<LoginResponseDto>): UnlockResult {
+      val answer =
+        proven { proof ->
+          val user = call(proof).data
+
+          userDao.insertUser(user.toEntity())
+          store.recordSessionConfirmed(
+            StoredToken(user.token.accessToken, user.token.expiresAt),
+            time.now().toString(),
+          )
+        }
+      return when (answer) {
+        is Proven.Accepted -> UnlockResult.Success
+        is Proven.Refused -> answer.result
+      }
+    }
+
+    private suspend fun <T> proven(call: suspend (Proof) -> T): Proven<T> {
       // A rejected signature may only mean that the nonce was not accepted: try a fresh one once.
-      val result = attemptSession(call) ?: attemptSession(call)
-      if (result != null) {
-        return result
+      val answer = attempt(call) ?: attempt(call)
+      if (answer != null) {
+        return answer
       }
 
       standing.deactivate(DeactivationNotice.KEY_MISMATCH)
-      return UnlockResult.Deactivated
+      return Proven.Refused(UnlockResult.Deactivated)
     }
 
     /** Null if the server did not accept the signature. */
     @Suppress("TooGenericExceptionCaught")
-    private suspend fun attemptSession(call: suspend (Proof) -> DataEnvelopeDto<LoginResponseDto>): UnlockResult? =
+    private suspend fun <T> attempt(call: suspend (Proof) -> T): Proven<T>? =
       try {
         val fingerprint = checkNotNull(store.currentState().device.fingerprint)
         val nonce = sessionApi.nonce().data.nonce
         val signature = KeyEncoding.base64(keys.sign(nonce.toByteArray()))
-        val user = call(Proof(fingerprint, nonce, signature)).data
-
-        userDao.insertUser(user.toEntity())
-        store.recordSessionConfirmed(
-          StoredToken(user.token.accessToken, user.token.expiresAt),
-          time.now().toString(),
-        )
-        UnlockResult.Success
+        Proven.Accepted(call(Proof(fingerprint, nonce, signature)))
       } catch (e: CancellationException) {
         throw e
       } catch (e: HttpException) {
-        refusalOf(e)
+        refusalOf(e)?.let { Proven.Refused(it) }
       } catch (
         @Suppress("SwallowedException") e: IOException,
       ) {
-        UnlockResult.Offline
+        Proven.Refused(UnlockResult.Offline)
       } catch (
         @Suppress("SwallowedException") e: Exception,
       ) {
-        UnlockResult.Failed
+        Proven.Refused(UnlockResult.Failed)
       }
 
     private suspend fun refusalOf(error: HttpException): UnlockResult? {

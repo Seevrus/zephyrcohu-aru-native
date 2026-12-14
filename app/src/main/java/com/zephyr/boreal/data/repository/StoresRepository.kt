@@ -63,9 +63,12 @@ class StoresRepository
         cacheTimeoutMillis = if (forceRefresh) 0L else DEFAULT_CACHE_TIMEOUT_MS,
       )
 
-    suspend fun selectStore(storeId: Int): ApiResource<User> =
+    suspend fun selectStore(
+      storeId: Int,
+      stepUpGrant: String,
+    ): ApiResource<User> =
       try {
-        val response = apiService.selectStore(SelectStoreRequestDto(SelectStoreDataDto(storeId)))
+        val response = apiService.selectStore(SelectStoreRequestDto(SelectStoreDataDto(storeId)), stepUpGrant)
         if (response.storeInUseId != storeId) {
           throw Exception("Invalid Store ID")
         }
@@ -78,12 +81,26 @@ class StoresRepository
 
     private fun selectStoreErrorMessage(e: HttpException): String =
       when (e.code()) {
-        HTTP_STATUS_FORBIDDEN -> context.getString(R.string.select_store_error_forbidden)
+        HTTP_STATUS_FORBIDDEN -> selectStore403ErrorMessage(e)
         HTTP_STATUS_NOT_FOUND -> context.getString(R.string.select_store_error_not_found)
         HTTP_STATUS_UNPROCESSABLE_ENTITY -> context.getString(R.string.select_store_error_primary_forbidden)
         HTTP_STATUS_INSUFFICIENT_STORAGE -> selectStore507ErrorMessage(e)
         else -> context.getString(R.string.select_store_error_unexpected)
       }
+
+    /** The server also answers 403 when it does not accept the step-up grant. */
+    private fun selectStore403ErrorMessage(e: HttpException): String {
+      val isGrantRefused =
+        e
+          .response()
+          ?.errorBody()
+          ?.string()
+          .orEmpty()
+          .contains("step_up_required")
+      return context.getString(
+        if (isGrantRefused) R.string.select_store_error_unexpected else R.string.select_store_error_forbidden,
+      )
+    }
 
     private fun selectStore507ErrorMessage(e: HttpException): String {
       val backendMessage =

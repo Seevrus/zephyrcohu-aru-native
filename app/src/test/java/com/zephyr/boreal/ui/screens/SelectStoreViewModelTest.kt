@@ -1,8 +1,13 @@
 package com.zephyr.boreal.ui.screens
 
 import com.zephyr.boreal.data.repository.ApiResource
+import com.zephyr.boreal.data.repository.SessionRepository
+import com.zephyr.boreal.data.repository.StepUpResult
 import com.zephyr.boreal.data.repository.StoresRepository
+import com.zephyr.boreal.data.repository.UnlockResult
 import com.zephyr.boreal.data.repository.UserRepository
+import com.zephyr.boreal.domain.model.SecretKind
+import com.zephyr.boreal.domain.model.StepUpPurpose
 import com.zephyr.boreal.domain.model.Store
 import com.zephyr.boreal.domain.model.StoreDetails
 import com.zephyr.boreal.domain.model.StoreType
@@ -12,12 +17,16 @@ import com.zephyr.boreal.domain.model.UserRole
 import com.zephyr.boreal.domain.model.UserState
 import com.zephyr.boreal.network.ConnectivityObserver
 import com.zephyr.boreal.store.store.StorageSessionStore
+import com.zephyr.boreal.store.user.InMemoryDataStore
+import com.zephyr.boreal.store.user.UserSessionStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -33,9 +42,11 @@ import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
+import org.mockito.kotlin.wheneverBlocking
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SelectStoreViewModelTest {
@@ -43,6 +54,7 @@ class SelectStoreViewModelTest {
   private val userRepository: UserRepository = mock()
   private val storageSessionStore: StorageSessionStore = mock()
   private val connectivityObserver: ConnectivityObserver = mock()
+  private val session: SessionRepository = mock()
 
   private val testDispatcher = StandardTestDispatcher()
 
@@ -63,13 +75,18 @@ class SelectStoreViewModelTest {
     Dispatchers.resetMain()
   }
 
-  private fun createViewModel(): SelectStoreViewModel =
-    SelectStoreViewModel(
+  private fun TestScope.createViewModel(): SelectStoreViewModel {
+    val userSessionStore = UserSessionStore(InMemoryDataStore(), backgroundScope)
+    runBlocking { userSessionStore.recordSecret(SecretKind.PIN, "verifier", "salt") }
+    wheneverBlocking { session.stepUp(any(), any()) }.thenReturn(StepUpResult.Granted("grant-1"))
+    return SelectStoreViewModel(
       storesRepository,
       userRepository,
       storageSessionStore,
+      StepUpPrompt(session, userSessionStore),
       connectivityObserver,
     )
+  }
 
   private fun mockUser(
     id: Int,
@@ -259,18 +276,19 @@ class SelectStoreViewModelTest {
 
       viewModel.onStoreSelected(101)
 
-      whenever(storesRepository.selectStore(eq(101))).thenReturn(ApiResource.Success(mock()))
+      whenever(storesRepository.selectStore(eq(101), any())).thenReturn(ApiResource.Success(mock()))
       val primaryDetails = mock<StoreDetails>()
       val selectedDetails = mock<StoreDetails>()
       whenever(storesRepository.getStoreDetails(eq(1), any())).thenReturn(ApiResource.Success(primaryDetails))
       whenever(storesRepository.getStoreDetails(eq(101), any())).thenReturn(ApiResource.Success(selectedDetails))
 
       var isSuccessCalled = false
+      enterSecret(viewModel)
       viewModel.submit { isSuccessCalled = true }
 
       advanceUntilIdle()
 
-      verify(storesRepository).selectStore(eq(101))
+      verify(storesRepository).selectStore(eq(101), eq("grant-1"))
       verify(storesRepository).getStoreDetails(eq(1), eq(true))
       verify(storesRepository).getStoreDetails(eq(101), eq(true))
       verify(storageSessionStore).setStores(primaryDetails, selectedDetails)
@@ -295,14 +313,15 @@ class SelectStoreViewModelTest {
 
       viewModel.onStoreSelected(101)
 
-      whenever(storesRepository.selectStore(eq(101))).thenReturn(ApiResource.Error("Store is already locked."))
+      whenever(storesRepository.selectStore(eq(101), any())).thenReturn(ApiResource.Error("Store is already locked."))
 
       var isSuccessCalled = false
+      enterSecret(viewModel)
       viewModel.submit { isSuccessCalled = true }
 
       advanceUntilIdle()
 
-      verify(storesRepository).selectStore(eq(101))
+      verify(storesRepository).selectStore(eq(101), eq("grant-1"))
       verifyNoInteractions(storageSessionStore)
 
       assertFalse(viewModel.uiState.value.isSubmitting)
@@ -325,13 +344,14 @@ class SelectStoreViewModelTest {
 
       viewModel.onStoreSelected(101)
 
-      whenever(storesRepository.selectStore(eq(101))).thenReturn(ApiResource.Success(mock()))
+      whenever(storesRepository.selectStore(eq(101), any())).thenReturn(ApiResource.Success(mock()))
       whenever(storesRepository.getStoreDetails(eq(1), any()))
         .thenReturn(ApiResource.Error("Primary store details fetch failed"))
       whenever(storesRepository.getStoreDetails(eq(101), any()))
         .thenReturn(ApiResource.Success(mock()))
 
       var isSuccessCalled = false
+      enterSecret(viewModel)
       viewModel.submit { isSuccessCalled = true }
 
       advanceUntilIdle()
@@ -357,6 +377,7 @@ class SelectStoreViewModelTest {
       viewModel.onStoreSelected(101)
 
       var isSuccessCalled = false
+      enterSecret(viewModel)
       viewModel.submit { isSuccessCalled = true }
       advanceUntilIdle()
 
@@ -365,5 +386,51 @@ class SelectStoreViewModelTest {
       assertTrue(viewModel.uiState.value.errorMessage != null)
 
       uiStateJob.cancel()
+    }
+
+  private fun TestScope.enterSecret(viewModel: SelectStoreViewModel) {
+    viewModel.requestLock()
+    runCurrent()
+    "246810".forEach { viewModel.stepUp.onDigit(it) }
+  }
+
+  @Test
+  fun `asking to load opens the step-up and locks nothing yet`() =
+    runTest {
+      storesFlow.value = ApiResource.Success(listOf(mockStore(id = 1, type = StoreType.PRIMARY)))
+      val viewModel = createViewModel()
+      advanceUntilIdle()
+      viewModel.onStoreSelected(101)
+
+      viewModel.requestLock()
+      advanceUntilIdle()
+
+      assertEquals(
+        SecretKind.PIN,
+        viewModel.stepUp.state.value
+          ?.kind,
+      )
+      verify(session, never()).stepUp(any(), any())
+      verify(storesRepository, never()).selectStore(any(), any())
+    }
+
+  @Test
+  fun `a store is not locked with a wrong secret`() =
+    runTest {
+      storesFlow.value = ApiResource.Success(listOf(mockStore(id = 1, type = StoreType.PRIMARY)))
+      val viewModel = createViewModel()
+      advanceUntilIdle()
+      viewModel.onStoreSelected(101)
+      whenever(session.stepUp(any(), any()))
+        .thenReturn(StepUpResult.Refused(UnlockResult.WrongSecret(19, null)))
+
+      enterSecret(viewModel)
+      viewModel.submit {}
+      advanceUntilIdle()
+
+      verify(session).stepUp("246810", StepUpPurpose.START_LOADING)
+      verify(storesRepository, never()).selectStore(any(), any())
+      assertFalse(viewModel.uiState.value.isSubmitting)
+      verifyNoInteractions(storageSessionStore)
     }
 }

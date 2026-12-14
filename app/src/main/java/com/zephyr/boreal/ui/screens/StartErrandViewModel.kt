@@ -10,6 +10,7 @@ import com.zephyr.boreal.data.repository.RoundsRepository
 import com.zephyr.boreal.data.repository.StoresRepository
 import com.zephyr.boreal.data.repository.UserRepository
 import com.zephyr.boreal.domain.model.PartnerList
+import com.zephyr.boreal.domain.model.StepUpPurpose
 import com.zephyr.boreal.domain.model.Store
 import com.zephyr.boreal.domain.model.StoreType
 import com.zephyr.boreal.domain.model.User
@@ -64,6 +65,7 @@ data class StartErrandUiState(
 }
 
 @HiltViewModel
+@Suppress("LongParameterList")
 class StartErrandViewModel
   @Inject
   constructor(
@@ -74,6 +76,7 @@ class StartErrandViewModel
     private val itemsRepository: ItemsRepository,
     private val storeSessionStore: StoreSessionStore,
     private val receiptsStore: ReceiptsStore,
+    val stepUp: StepUpPrompt,
     connectivityObserver: ConnectivityObserver,
   ) : ViewModel() {
     private val _uiState = MutableStateFlow(StartErrandUiState())
@@ -167,12 +170,18 @@ class StartErrandViewModel
       _uiState.update { it.copy(selectedDate = date) }
     }
 
+    /** Starting a round asks for the PIN or pattern first. */
+    fun requestStart() {
+      if (_uiState.value.isConfirmEnabled) stepUp.open(viewModelScope)
+    }
+
+    /** The entry is in: starts the round if the server accepts it. */
     fun startRound(onSuccess: () -> Unit) {
       val state = _uiState.value
       val storeId = state.selectedStoreId ?: return
       val partnerListId = state.selectedPartnerListId ?: return
 
-      viewModelScope.launch {
+      stepUp.submit(viewModelScope, StepUpPurpose.START_ROUND) { grant ->
         _uiState.update { it.copy(isStartingRound = true, errorMessage = null) }
 
         val request =
@@ -182,7 +191,7 @@ class StartErrandViewModel
             roundStarted = state.formattedDate,
           )
 
-        val result = roundsRepository.startRound(request)
+        val result = roundsRepository.startRound(request, grant)
 
         when (result) {
           is ApiResource.Success -> {
@@ -199,10 +208,10 @@ class StartErrandViewModel
             }
 
             // Precaching
-            launch { itemsRepository.getItems().first() }
-            launch { itemsRepository.getOtherItems().first() }
-            launch { partnersRepository.getPartners().first() }
-            launch { itemsRepository.getPriceLists() }
+            viewModelScope.launch { itemsRepository.getItems().first() }
+            viewModelScope.launch { itemsRepository.getOtherItems().first() }
+            viewModelScope.launch { partnersRepository.getPartners().first() }
+            viewModelScope.launch { itemsRepository.getPriceLists() }
 
             userRepository.refreshCurrentUser()
 

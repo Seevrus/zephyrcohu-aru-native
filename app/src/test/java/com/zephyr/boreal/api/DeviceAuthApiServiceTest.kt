@@ -3,6 +3,7 @@ package com.zephyr.boreal.api
 import com.zephyr.boreal.api.dto.request.ActivateDeviceRequestDto
 import com.zephyr.boreal.api.dto.request.ActivationRequestDto
 import com.zephyr.boreal.api.dto.request.SetSecretRequestDto
+import com.zephyr.boreal.api.dto.request.StepUpRequestDto
 import com.zephyr.boreal.domain.model.UserRole
 import com.zephyr.boreal.domain.model.UserState
 import kotlinx.coroutines.test.runTest
@@ -171,4 +172,20 @@ class DeviceAuthApiServiceTest : BaseApiTest() {
       }
       """.trimIndent()
   }
+
+  @Test
+  fun `a step-up sends the proof and the purpose and reads the grant`() =
+    runTest {
+      enqueueResponse(body = """{"data":{"grant":"one-time","expiresIn":120}}""")
+
+      val grant = createService<DeviceAuthApiService>().stepUp(StepUpRequestDto("n", "s", "246810", "start_round"))
+
+      assertEquals("one-time", grant.data.grant)
+      val request = mockWebServer.takeRequest()
+      assertEquals("/auth/step-up", request.path)
+      assertEquals(
+        """{"nonce":"n","nonceSignature":"s","secret":"246810","purpose":"start_round"}""",
+        request.body.readUtf8(),
+      )
+    }
 }

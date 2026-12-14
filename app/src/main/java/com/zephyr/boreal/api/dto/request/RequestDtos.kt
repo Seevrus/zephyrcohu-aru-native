@@ -152,6 +152,15 @@ data class RefreshRequestDto(
 )
 
 @Serializable
+data class StepUpRequestDto(
+  val nonce: String,
+  val nonceSignature: String,
+  val secret: String,
+  // "start_round" or "start_loading"
+  val purpose: String,
+)
+
+@Serializable
 data class UnlockEventDto(
   val occurredAt: String,
 )

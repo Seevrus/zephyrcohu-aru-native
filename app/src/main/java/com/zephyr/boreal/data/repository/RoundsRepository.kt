@@ -46,9 +46,12 @@ class RoundsRepository
         queryKey = "get_rounds",
       )
 
-    suspend fun startRound(request: StartRoundRequestDataDto): ApiResource<Round> =
+    suspend fun startRound(
+      request: StartRoundRequestDataDto,
+      stepUpGrant: String,
+    ): ApiResource<Round> =
       try {
-        val response = apiService.startRound(StartRoundRequestDto(request))
+        val response = apiService.startRound(StartRoundRequestDto(request), stepUpGrant)
         roundDao.insertRounds(listOf(response.data.toEntity()))
         ApiResource.Success(response.data.toDomain())
       } catch (e: Exception) {

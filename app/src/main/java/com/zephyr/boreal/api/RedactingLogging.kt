@@ -20,4 +20,5 @@ fun redactingLoggingInterceptor(
   HttpLoggingInterceptor { message -> sink.log(redact(message)) }.apply {
     level = HttpLoggingInterceptor.Level.BODY
     redactHeader("Authorization")
+    redactHeader("X-Step-Up")
   }

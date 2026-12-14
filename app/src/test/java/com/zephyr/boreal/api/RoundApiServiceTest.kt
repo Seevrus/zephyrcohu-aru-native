@@ -9,6 +9,7 @@ import com.zephyr.boreal.api.dto.request.StartRoundRequestDto
 import com.zephyr.boreal.domain.model.InvoiceType
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -74,9 +75,10 @@ class RoundApiServiceTest : BaseApiTest() {
       enqueueResponse(body = json)
 
       val request = StartRoundRequestDto(StartRoundRequestDataDto(1, 1, "2026-04-03"))
-      val response = service.startRound(request)
+      val response = service.startRound(request, "grant-1")
 
       val recordedRequest = mockWebServer.takeRequest()
+      assertEquals("grant-1", recordedRequest.getHeader("X-Step-Up"))
       assertEquals("POST", recordedRequest.method)
       assertEquals("/rounds/start", recordedRequest.path)
       assertEquals(2, response.data.id)
@@ -107,6 +109,7 @@ class RoundApiServiceTest : BaseApiTest() {
       val response = service.finishRound(request)
 
       val recordedRequest = mockWebServer.takeRequest()
+      assertNull(recordedRequest.getHeader("X-Step-Up"))
       assertEquals("POST", recordedRequest.method)
       assertEquals("/rounds/finish", recordedRequest.path)
       assertEquals(2, response.data.id)

@@ -1,12 +1,18 @@
 package com.zephyr.boreal.ui.screens
 
+import com.zephyr.boreal.R
 import com.zephyr.boreal.data.repository.ApiResource
 import com.zephyr.boreal.data.repository.ItemsRepository
 import com.zephyr.boreal.data.repository.PartnersRepository
 import com.zephyr.boreal.data.repository.RoundsRepository
+import com.zephyr.boreal.data.repository.SessionRepository
+import com.zephyr.boreal.data.repository.StepUpResult
 import com.zephyr.boreal.data.repository.StoresRepository
+import com.zephyr.boreal.data.repository.UnlockResult
 import com.zephyr.boreal.data.repository.UserRepository
 import com.zephyr.boreal.domain.model.PartnerList
+import com.zephyr.boreal.domain.model.SecretKind
+import com.zephyr.boreal.domain.model.StepUpPurpose
 import com.zephyr.boreal.domain.model.Store
 import com.zephyr.boreal.domain.model.StoreType
 import com.zephyr.boreal.domain.model.StoreUser
@@ -15,13 +21,17 @@ import com.zephyr.boreal.domain.model.UserState
 import com.zephyr.boreal.network.ConnectivityObserver
 import com.zephyr.boreal.store.receipts.ReceiptsStore
 import com.zephyr.boreal.store.store.StoreSessionStore
+import com.zephyr.boreal.store.user.InMemoryDataStore
+import com.zephyr.boreal.store.user.UserSessionStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -37,8 +47,10 @@ import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import org.mockito.kotlin.wheneverBlocking
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class StartErrandViewModelTest {
@@ -50,6 +62,7 @@ class StartErrandViewModelTest {
   private val storeSessionStore: StoreSessionStore = mock()
   private val receiptsStore: ReceiptsStore = mock()
   private val connectivityObserver: ConnectivityObserver = mock()
+  private val session: SessionRepository = mock()
 
   private val testDispatcher = StandardTestDispatcher()
 
@@ -74,8 +87,11 @@ class StartErrandViewModelTest {
     Dispatchers.resetMain()
   }
 
-  private fun createViewModel(): StartErrandViewModel =
-    StartErrandViewModel(
+  private fun TestScope.createViewModel(): StartErrandViewModel {
+    val userSessionStore = UserSessionStore(InMemoryDataStore(), backgroundScope)
+    runBlocking { userSessionStore.recordSecret(SecretKind.PIN, "verifier", "salt") }
+    wheneverBlocking { session.stepUp(any(), any()) }.thenReturn(StepUpResult.Granted("grant-1"))
+    return StartErrandViewModel(
       roundsRepository,
       storesRepository,
       partnersRepository,
@@ -83,8 +99,10 @@ class StartErrandViewModelTest {
       itemsRepository,
       storeSessionStore,
       receiptsStore,
+      StepUpPrompt(session, userSessionStore),
       connectivityObserver,
     )
+  }
 
   @Test
   fun `loadInitialData should fetch user using standard getCurrentUser and force refetch stores and partner lists`() =
@@ -391,7 +409,7 @@ class StartErrandViewModelTest {
       viewModel.onPartnerListSelected(202)
 
       val mockRound = mock<com.zephyr.boreal.domain.model.Round>()
-      whenever(roundsRepository.startRound(any())).thenReturn(ApiResource.Success(mockRound))
+      whenever(roundsRepository.startRound(any(), any())).thenReturn(ApiResource.Success(mockRound))
 
       val mockStoreDetails = mock<com.zephyr.boreal.domain.model.StoreDetails>()
       whenever(storesRepository.getStoreDetails(eq(101), any())).thenReturn(ApiResource.Success(mockStoreDetails))
@@ -403,6 +421,7 @@ class StartErrandViewModelTest {
       whenever(itemsRepository.getPriceLists(any())).thenReturn(flowOf(ApiResource.Success(emptyList())))
 
       var isSuccessCalled = false
+      enterSecret(viewModel)
       viewModel.startRound {
         isSuccessCalled = true
       }
@@ -410,7 +429,7 @@ class StartErrandViewModelTest {
       advanceUntilIdle()
 
       org.mockito.kotlin.argumentCaptor<com.zephyr.boreal.api.dto.request.StartRoundRequestDataDto>().apply {
-        verify(roundsRepository).startRound(capture())
+        verify(roundsRepository).startRound(capture(), eq("grant-1"))
         assertEquals(101, firstValue.storeId)
         assertEquals(202, firstValue.partnerListId)
       }
@@ -444,7 +463,7 @@ class StartErrandViewModelTest {
       viewModel.onStoreSelected(101)
       viewModel.onPartnerListSelected(202)
 
-      whenever(roundsRepository.startRound(any())).thenReturn(ApiResource.Success(mock()))
+      whenever(roundsRepository.startRound(any(), any())).thenReturn(ApiResource.Success(mock()))
       whenever(storesRepository.getStoreDetails(eq(101), any())).thenReturn(ApiResource.Error("timeout"))
       whenever(userRepository.refreshCurrentUser()).thenReturn(ApiResource.Success(mock()))
       whenever(itemsRepository.getItems()).thenReturn(flowOf(ApiResource.Success(emptyList())))
@@ -453,6 +472,7 @@ class StartErrandViewModelTest {
       whenever(itemsRepository.getPriceLists(any())).thenReturn(flowOf(ApiResource.Success(emptyList())))
 
       var isSuccessCalled = false
+      enterSecret(viewModel)
       viewModel.startRound { isSuccessCalled = true }
       advanceUntilIdle()
 
@@ -475,21 +495,70 @@ class StartErrandViewModelTest {
       viewModel.onStoreSelected(101)
       viewModel.onPartnerListSelected(202)
 
-      whenever(roundsRepository.startRound(any())).thenReturn(ApiResource.Error("Network error starting round"))
+      whenever(roundsRepository.startRound(any(), any())).thenReturn(ApiResource.Error("Network error starting round"))
 
       var isSuccessCalled = false
+      enterSecret(viewModel)
       viewModel.startRound {
         isSuccessCalled = true
       }
 
       advanceUntilIdle()
 
-      verify(roundsRepository).startRound(any())
+      verify(roundsRepository).startRound(any(), any())
 
       assertFalse(viewModel.uiState.value.isStartingRound)
       assertEquals("Network error starting round", viewModel.uiState.value.errorMessage)
       assertFalse(isSuccessCalled)
 
       uiStateJob.cancel()
+    }
+
+  private fun TestScope.enterSecret(viewModel: StartErrandViewModel) {
+    viewModel.requestStart()
+    runCurrent()
+    "246810".forEach(viewModel.stepUp::onDigit)
+  }
+
+  @Test
+  fun `asking to start a round opens the step-up and does nothing else`() =
+    runTest {
+      val viewModel = createViewModel()
+      viewModel.onStoreSelected(101)
+      viewModel.onPartnerListSelected(202)
+
+      viewModel.requestStart()
+      advanceUntilIdle()
+
+      assertEquals(
+        SecretKind.PIN,
+        viewModel.stepUp.state.value
+          ?.kind,
+      )
+      verify(session, never()).stepUp(any(), any())
+      verify(roundsRepository, never()).startRound(any(), any())
+    }
+
+  @Test
+  fun `a round is not started with a wrong secret`() =
+    runTest {
+      val viewModel = createViewModel()
+      viewModel.onStoreSelected(101)
+      viewModel.onPartnerListSelected(202)
+      whenever(session.stepUp(any(), any()))
+        .thenReturn(StepUpResult.Refused(UnlockResult.WrongSecret(19, null)))
+
+      enterSecret(viewModel)
+      viewModel.startRound {}
+      advanceUntilIdle()
+
+      verify(session).stepUp("246810", StepUpPurpose.START_ROUND)
+      verify(roundsRepository, never()).startRound(any(), any())
+      assertFalse(viewModel.uiState.value.isStartingRound)
+      assertEquals(
+        ActivationMessage(R.string.unlock_wrong_pin, 19),
+        viewModel.stepUp.state.value
+          ?.message,
+      )
     }
 }

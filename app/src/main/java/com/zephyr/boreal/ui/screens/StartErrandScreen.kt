@@ -33,6 +33,8 @@ import com.zephyr.boreal.ui.components.ButtonVariant
 import com.zephyr.boreal.ui.components.DropdownItem
 import com.zephyr.boreal.ui.components.ErrorCard
 import com.zephyr.boreal.ui.components.LoadingIndicator
+import com.zephyr.boreal.ui.components.StepUpActions
+import com.zephyr.boreal.ui.components.StepUpDialog
 import com.zephyr.boreal.ui.theme.BorealColors
 import com.zephyr.boreal.ui.theme.BorealFontSizes
 import com.zephyr.boreal.ui.theme.NunitoSansFamily
@@ -44,6 +46,7 @@ fun StartErrandScreen(
   onSuccess: () -> Unit,
 ) {
   val uiState by viewModel.uiState.collectAsState()
+  val stepUp by viewModel.stepUp.state.collectAsState()
   val context = LocalContext.current
 
   val datePickerDialog =
@@ -65,8 +68,23 @@ fun StartErrandScreen(
       onStoreSelected = viewModel::onStoreSelected,
       onPartnerListSelected = viewModel::onPartnerListSelected,
       onShowDatePicker = { datePickerDialog.show() },
-      onConfirm = { viewModel.startRound(onSuccess) },
+      onConfirm = viewModel::requestStart,
       modifier = Modifier.padding(paddingValues),
+    )
+  }
+
+  stepUp?.let {
+    StepUpDialog(
+      state = it,
+      busyMessage = stringResource(R.string.start_errand_starting_message),
+      actions =
+        StepUpActions(
+          onDigit = viewModel.stepUp::onDigit,
+          onBackspace = viewModel.stepUp::onBackspace,
+          onPatternChange = viewModel.stepUp::onPatternChange,
+          onSubmit = { viewModel.startRound(onSuccess) },
+          onDismiss = viewModel.stepUp::dismiss,
+        ),
     )
   }
 }
@@ -104,8 +122,9 @@ private fun StartErrandContent(
   Box(
     modifier = modifier.fillMaxSize(),
   ) {
-    if (uiState.isLoading || uiState.isStartingRound) {
-      StartErrandLoading(uiState.isStartingRound)
+    // While the round starts, the step-up dialog on top shows the progress.
+    if (uiState.isLoading) {
+      StartErrandLoading()
     } else {
       StartErrandForm(
         uiState = uiState,
@@ -119,18 +138,9 @@ private fun StartErrandContent(
 }
 
 @Composable
-private fun StartErrandLoading(isStartingRound: Boolean) {
+private fun StartErrandLoading() {
   Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-    LoadingIndicator(
-      message =
-        stringResource(
-          if (isStartingRound) {
-            R.string.start_errand_starting_message
-          } else {
-            R.string.start_errand_loading_message
-          },
-        ),
-    )
+    LoadingIndicator(message = stringResource(R.string.start_errand_loading_message))
   }
 }
 
