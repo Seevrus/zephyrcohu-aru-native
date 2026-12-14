@@ -1,0 +1,103 @@
+{
+  "isCancel": true,
+  "companyPhoneNumber": null,
+  "receipt": {
+    "id": 106,
+    "companyId": 1,
+    "companyCode": "ZEP",
+    "partnerId": 1001,
+    "partnerCode": "000123",
+    "partnerSiteCode": "0001",
+    "serialNumber": 106,
+    "yearCode": 26,
+    "cancelSerialNumber": 107,
+    "cancelYearCode": 26,
+    "vendor": {
+      "name": "Zephyr Bt.",
+      "country": "HU",
+      "postalCode": "2030",
+      "city": "Érd",
+      "address": "Fő utca 12.",
+      "felir": "FELIR1234",
+      "iban": "HU42",
+      "bankAccount": "11773000-12345678-00000000",
+      "vatNumber": "12345678-2-13"
+    },
+    "buyer": {
+      "id": 1001,
+      "type": "C",
+      "name": "Kiskereskedő Kft.",
+      "country": "HU",
+      "postalCode": "1117",
+      "city": "Budapest",
+      "address": "Október huszonharmadika utca 8.",
+      "iban": null,
+      "bankAccount": null,
+      "vatNumber": "87654321-2-43",
+      "deliveryName": "Kiskereskedő bolt",
+      "deliveryCountry": "HU",
+      "deliveryPostalCode": "1119",
+      "deliveryCity": "Budapest",
+      "deliveryAddress": "Fehérvári út 44."
+    },
+    "invoiceDate": "2026-12-01",
+    "fulfillmentDate": "2026-12-01",
+    "paidDate": "2026-12-01",
+    "user": {
+      "id": 1,
+      "userName": "teszt",
+      "name": "Teszt Elek",
+      "phoneNumber": "+36301234567"
+    },
+    "items": [
+      {
+        "id": 14,
+        "CNCode": "210690",
+        "articleNumber": "C114",
+        "expiresAt": "270630",
+        "name": "Méz",
+        "quantity": 4,
+        "unitName": "db",
+        "discountName": null,
+        "netPrice": 1200,
+        "netAmount": 4800,
+        "vatRate": "27",
+        "vatAmount": 1296,
+        "grossAmount": 6096
+      },
+      {
+        "id": 15,
+        "CNCode": "210690",
+        "articleNumber": "C115",
+        "expiresAt": "270630",
+        "name": "Visszáru láda",
+        "quantity": -1,
+        "unitName": "db",
+        "discountName": null,
+        "netPrice": 500,
+        "netAmount": -500,
+        "vatRate": "27",
+        "vatAmount": -135,
+        "grossAmount": -635
+      }
+    ],
+    "otherItems": [],
+    "quantity": 3,
+    "netAmount": 4300,
+    "vatAmount": 1161,
+    "grossAmount": 5461,
+    "vatAmounts": [
+      {
+        "vatRate": "27",
+        "netAmount": 4300,
+        "vatAmount": 1161,
+        "grossAmount": 5461
+      }
+    ],
+    "roundAmount": -1,
+    "roundedAmount": 5460,
+    "lastDownloadedAt": null,
+    "createdAt": "2026-12-01T08:00:00Z",
+    "updatedAt": "2026-12-01T08:00:00Z"
+  }
+}

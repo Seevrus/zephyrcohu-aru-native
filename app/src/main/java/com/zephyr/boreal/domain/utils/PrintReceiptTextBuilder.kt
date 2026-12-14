@@ -1,6 +1,5 @@
 package com.zephyr.boreal.domain.utils
 
-import com.zephyr.boreal.domain.model.Partner
 import com.zephyr.boreal.domain.model.Receipt
 import com.zephyr.boreal.domain.model.ReceiptItem
 import com.zephyr.boreal.domain.model.ReceiptOtherItem
@@ -14,6 +13,9 @@ import java.util.Locale
  * Hungarian body text. Every invoice is electronic, so each print is the same single "Eredeti".
  * This is receipt-body text sent directly to the Datecs printer, not app UI copy, so it lives here
  * rather than `strings.xml` — matching how the RN app kept it out of its i18n layer too.
+ *
+ * Mirrored in the backend's `app/Services/Receipts/ReceiptTextBuilder.php`, which prints the PDF
+ * invoice; any change must update both and the shared fixtures in `receipt-text/`.
  */
 object PrintReceiptTextBuilder {
   private const val ROW_WIDTH = 67
@@ -77,15 +79,14 @@ object PrintReceiptTextBuilder {
     isCancel: Boolean,
     user: User,
     receipt: Receipt,
-    partner: Partner?,
   ): String {
     val header = header(isCancel, receipt)
     val vendor = vendorBlock(receipt)
     val buyer = buyerBlock(receipt)
     val hasDeliveryData = receipt.buyer.deliveryName.isNotEmpty()
     val deliveryData = if (hasDeliveryData) deliveryBlock(receipt) else ""
-    val metadata = metadataBlock(user, receipt, partner)
-    val totals = totalsBlock(isCancel, receipt, partner)
+    val metadata = metadataBlock(user, receipt)
+    val totals = totalsBlock(isCancel, receipt)
 
     return "\n" +
       "$header\n\n" +
@@ -177,9 +178,8 @@ object PrintReceiptTextBuilder {
   private fun metadataBlock(
     user: User,
     receipt: Receipt,
-    partner: Partner?,
   ): String {
-    val paymentMethodDisplay = if ((partner?.paymentDays ?: 0) > 0) "Átutalás" else "Készpénz"
+    val paymentMethodDisplay = if (receipt.paymentDays > 0) "Átutalás" else "Készpénz"
     val phoneNumber = user.phoneNumber ?: user.company.phoneNumber ?: ""
 
     return "${padRightSide("Kelt és teljesítés: ${receipt.invoiceDate}", METADATA_DATE_WIDTH)} | " +
@@ -193,7 +193,6 @@ object PrintReceiptTextBuilder {
   private fun totalsBlock(
     isCancel: Boolean,
     receipt: Receipt,
-    partner: Partner?,
   ): String {
     val amountMultiplier = if (isCancel) -1 else 1
     val displayedVatAmount = if (receipt.vatAmount == 0.0) "" else formatNumber(receipt.vatAmount * amountMultiplier)
@@ -204,7 +203,7 @@ object PrintReceiptTextBuilder {
         "${padLeftSide(receipt.grossAmount * amountMultiplier, AMOUNT_FIELD_WIDTH, signed = isCancel)}\n" +
         "=".repeat(ROW_WIDTH)
 
-    val hasRounding = partner == null || partner.paymentDays == 0
+    val hasRounding = receipt.paymentDays == 0
     val rounding =
       "Kerekítés (5 forintra) összege                           " +
         padLeftSide(kotlin.math.abs(receipt.roundAmount), AMOUNT_FIELD_WIDTH)

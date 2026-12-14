@@ -1,0 +1,47 @@
+
+SZÁMLA
+------
+108/26 ---------------------------------------------------- Eredeti
+
+------------------------------|Eladó|------------------------------
+Neve: Zephyr Bt.                                   |FELIR:FELIR1234
+Címe: 2030 Érd, Fő utca 12.                                        
+Bank: HU42-11773000-12345678-00000000      | Adószám: 12345678-2-13
+
+-------------------------|Vevő (partner)|--------------------------
+Neve: Kovács Ödön                                                  
+Címe: 1117 Budapest, Október huszonharmadika utca 8.               
+Bank: HU11-10400000-00000000-00000000 
+-------------------|Vevő (bolt, szállítási cím)|-------------------
+Neve: Kovács Ödön                                                  
+Címe: 1119 Budapest, Fehérvári út 44.                              
+
+===================================================================
+Kelt és teljesítés: 2026-12-01      | Fizetés: Készpénz, 2026-12-01
+Üzletkötő: Teszt Elek                                  +36201112233
+Szoftver:            Zephyr Boreal 11.40.0000 | zephyr.bt@gmail.com
+-------------------------------------------------------------------
+Ssz|VTSZ    Cikk   Lejárat Megnevezés
+-------------------------------------------------------------------
+      Mennyiség       Nettó               ÁFA kulcsa     Bruttó
+      és menny.egység egységár összeg     és összege     összeg
+-------------------------------------------------------------------
+001|2106 90 C116   2706-30 Lekvár                                  
+             2 db          890       1780 27%        481       2261
+-------------------------------------------------------------------
+Összes: 2                            1780            481       2261
+===================================================================
+ÁFA összesen                         1780 27%        481       2261
+Kerekítés (5 forintra) összege                                    1
+===================================================================
+Számla mindösszesen: (fizetendő)                               2260
+-------------------------------------------------------------------
+A számlán  szereplő  csomagolóanyagok  mentesek  a termékdíjfizetés
+alól, a termékdíj megfizetésre került. A NÉTA az eladót terheli.
+
+
+
+                      --------------------      -------------------
+                              eladó                     vevő
+Ez egy elektronikus számla, ami 1 eredeti példányban készült.
+KÖSZÖNJÜK A VÁSÁRLÁST! --------------------------------------------

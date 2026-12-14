@@ -1,0 +1,151 @@
+{
+  "isCancel": false,
+  "companyPhoneNumber": null,
+  "receipt": {
+    "id": 105,
+    "companyId": 1,
+    "companyCode": "ZEP",
+    "partnerId": 1001,
+    "partnerCode": "000123",
+    "partnerSiteCode": "0001",
+    "serialNumber": 105,
+    "yearCode": 26,
+    "cancelSerialNumber": null,
+    "cancelYearCode": null,
+    "vendor": {
+      "name": "Zephyr Bt.",
+      "country": "HU",
+      "postalCode": "2030",
+      "city": "Érd",
+      "address": "Fő utca 12.",
+      "felir": "FELIR1234",
+      "iban": "HU42",
+      "bankAccount": "11773000-12345678-00000000",
+      "vatNumber": "12345678-2-13"
+    },
+    "buyer": {
+      "id": 1001,
+      "type": "C",
+      "name": "Kiskereskedő Kft.",
+      "country": "HU",
+      "postalCode": "1117",
+      "city": "Budapest",
+      "address": "Október huszonharmadika utca 8.",
+      "iban": null,
+      "bankAccount": null,
+      "vatNumber": "87654321-2-43",
+      "deliveryName": "Kiskereskedő bolt",
+      "deliveryCountry": "HU",
+      "deliveryPostalCode": "1119",
+      "deliveryCity": "Budapest",
+      "deliveryAddress": "Fehérvári út 44."
+    },
+    "invoiceDate": "2026-12-01",
+    "fulfillmentDate": "2026-12-01",
+    "paidDate": "2026-12-01",
+    "user": {
+      "id": 1,
+      "userName": "teszt",
+      "name": "Teszt Elek",
+      "phoneNumber": "+36301234567"
+    },
+    "items": [
+      {
+        "id": 10,
+        "CNCode": "210690",
+        "articleNumber": "C110",
+        "expiresAt": "270630",
+        "name": "Tej",
+        "quantity": 6,
+        "unitName": "db",
+        "discountName": null,
+        "netPrice": 250,
+        "netAmount": 1500,
+        "vatRate": "18",
+        "vatAmount": 270,
+        "grossAmount": 1770
+      },
+      {
+        "id": 11,
+        "CNCode": "210690",
+        "articleNumber": "C111",
+        "expiresAt": "270630",
+        "name": "Kenyér",
+        "quantity": 2,
+        "unitName": "db",
+        "discountName": null,
+        "netPrice": 400,
+        "netAmount": 800,
+        "vatRate": "5",
+        "vatAmount": 40,
+        "grossAmount": 840
+      },
+      {
+        "id": 12,
+        "CNCode": "210690",
+        "articleNumber": "C112",
+        "expiresAt": "270630",
+        "name": "Könyv",
+        "quantity": 1,
+        "unitName": "db",
+        "discountName": null,
+        "netPrice": 3000,
+        "netAmount": 3000,
+        "vatRate": "AM",
+        "vatAmount": 0,
+        "grossAmount": 3000
+      },
+      {
+        "id": 13,
+        "CNCode": "210690",
+        "articleNumber": "C113",
+        "expiresAt": "270630",
+        "name": "Üdítő",
+        "quantity": 4,
+        "unitName": "db",
+        "discountName": null,
+        "netPrice": 300,
+        "netAmount": 1200,
+        "vatRate": "27",
+        "vatAmount": 324,
+        "grossAmount": 1524
+      }
+    ],
+    "otherItems": [],
+    "quantity": 13,
+    "netAmount": 6500,
+    "vatAmount": 634,
+    "grossAmount": 7134,
+    "vatAmounts": [
+      {
+        "vatRate": "18",
+        "netAmount": 1500,
+        "vatAmount": 270,
+        "grossAmount": 1770
+      },
+      {
+        "vatRate": "5",
+        "netAmount": 800,
+        "vatAmount": 40,
+        "grossAmount": 840
+      },
+      {
+        "vatRate": "AM",
+        "netAmount": 3000,
+        "vatAmount": 0,
+        "grossAmount": 3000
+      },
+      {
+        "vatRate": "27",
+        "netAmount": 1200,
+        "vatAmount": 324,
+        "grossAmount": 1524
+      }
+    ],
+    "roundAmount": 1,
+    "roundedAmount": 7135,
+    "lastDownloadedAt": null,
+    "createdAt": "2026-12-01T08:00:00Z",
+    "updatedAt": "2026-12-01T08:00:00Z"
+  }
+}

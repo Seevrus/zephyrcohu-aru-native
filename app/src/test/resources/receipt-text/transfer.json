@@ -1,0 +1,88 @@
+{
+  "isCancel": false,
+  "companyPhoneNumber": null,
+  "receipt": {
+    "id": 102,
+    "companyId": 1,
+    "companyCode": "ZEP",
+    "partnerId": 1001,
+    "partnerCode": "000123",
+    "partnerSiteCode": "0001",
+    "serialNumber": 102,
+    "yearCode": 26,
+    "cancelSerialNumber": null,
+    "cancelYearCode": null,
+    "vendor": {
+      "name": "Zephyr Bt.",
+      "country": "HU",
+      "postalCode": "2030",
+      "city": "Érd",
+      "address": "Fő utca 12.",
+      "felir": "FELIR1234",
+      "iban": "HU42",
+      "bankAccount": "11773000-12345678-00000000",
+      "vatNumber": "12345678-2-13"
+    },
+    "buyer": {
+      "id": 1001,
+      "type": "C",
+      "name": "Kiskereskedő Kft.",
+      "country": "HU",
+      "postalCode": "1117",
+      "city": "Budapest",
+      "address": "Október huszonharmadika utca 8.",
+      "iban": null,
+      "bankAccount": null,
+      "vatNumber": "87654321-2-43",
+      "deliveryName": "Kiskereskedő bolt",
+      "deliveryCountry": "HU",
+      "deliveryPostalCode": "1119",
+      "deliveryCity": "Budapest",
+      "deliveryAddress": "Fehérvári út 44."
+    },
+    "invoiceDate": "2026-12-01",
+    "fulfillmentDate": "2026-12-31",
+    "paidDate": "2026-12-31",
+    "user": {
+      "id": 1,
+      "userName": "teszt",
+      "name": "Teszt Elek",
+      "phoneNumber": "+36301234567"
+    },
+    "items": [
+      {
+        "id": 3,
+        "CNCode": "210690",
+        "articleNumber": "C103",
+        "expiresAt": "270630",
+        "name": "Kakaópor",
+        "quantity": 12,
+        "unitName": "db",
+        "discountName": null,
+        "netPrice": 455,
+        "netAmount": 5460,
+        "vatRate": "27",
+        "vatAmount": 1474,
+        "grossAmount": 6934
+      }
+    ],
+    "otherItems": [],
+    "quantity": 12,
+    "netAmount": 5460,
+    "vatAmount": 1474,
+    "grossAmount": 6934,
+    "vatAmounts": [
+      {
+        "vatRate": "27",
+        "netAmount": 5460,
+        "vatAmount": 1474,
+        "grossAmount": 6934
+      }
+    ],
+    "roundAmount": 0,
+    "roundedAmount": 6934,
+    "lastDownloadedAt": null,
+    "createdAt": "2026-12-01T08:00:00Z",
+    "updatedAt": "2026-12-01T08:00:00Z"
+  }
+}

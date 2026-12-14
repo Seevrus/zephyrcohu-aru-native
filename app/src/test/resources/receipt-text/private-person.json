@@ -1,0 +1,88 @@
+{
+  "isCancel": false,
+  "companyPhoneNumber": "+36201112233",
+  "receipt": {
+    "id": 108,
+    "companyId": 1,
+    "companyCode": "ZEP",
+    "partnerId": 1002,
+    "partnerCode": "000123",
+    "partnerSiteCode": "0001",
+    "serialNumber": 108,
+    "yearCode": 26,
+    "cancelSerialNumber": null,
+    "cancelYearCode": null,
+    "vendor": {
+      "name": "Zephyr Bt.",
+      "country": "HU",
+      "postalCode": "2030",
+      "city": "Érd",
+      "address": "Fő utca 12.",
+      "felir": "FELIR1234",
+      "iban": "HU42",
+      "bankAccount": "11773000-12345678-00000000",
+      "vatNumber": "12345678-2-13"
+    },
+    "buyer": {
+      "id": 1002,
+      "type": "P",
+      "name": "Kovács Ödön",
+      "country": "HU",
+      "postalCode": "1117",
+      "city": "Budapest",
+      "address": "Október huszonharmadika utca 8.",
+      "iban": "HU11",
+      "bankAccount": "10400000-00000000-00000000",
+      "vatNumber": null,
+      "deliveryName": "Kovács Ödön",
+      "deliveryCountry": "HU",
+      "deliveryPostalCode": "1119",
+      "deliveryCity": "Budapest",
+      "deliveryAddress": "Fehérvári út 44."
+    },
+    "invoiceDate": "2026-12-01",
+    "fulfillmentDate": "2026-12-01",
+    "paidDate": "2026-12-01",
+    "user": {
+      "id": 1,
+      "userName": "teszt",
+      "name": "Teszt Elek",
+      "phoneNumber": null
+    },
+    "items": [
+      {
+        "id": 16,
+        "CNCode": "210690",
+        "articleNumber": "C116",
+        "expiresAt": "270630",
+        "name": "Lekvár",
+        "quantity": 2,
+        "unitName": "db",
+        "discountName": null,
+        "netPrice": 890,
+        "netAmount": 1780,
+        "vatRate": "27",
+        "vatAmount": 481,
+        "grossAmount": 2261
+      }
+    ],
+    "otherItems": [],
+    "quantity": 2,
+    "netAmount": 1780,
+    "vatAmount": 481,
+    "grossAmount": 2261,
+    "vatAmounts": [
+      {
+        "vatRate": "27",
+        "netAmount": 1780,
+        "vatAmount": 481,
+        "grossAmount": 2261
+      }
+    ],
+    "roundAmount": -1,
+    "roundedAmount": 2260,
+    "lastDownloadedAt": null,
+    "createdAt": "2026-12-01T08:00:00Z",
+    "updatedAt": "2026-12-01T08:00:00Z"
+  }
+}

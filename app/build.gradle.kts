@@ -78,6 +78,8 @@ android {
   sourceSets {
     getByName("androidTest") {
       assets.srcDirs("$projectDir/schemas")
+      // The receipt ordering list shared with the backend.
+      resources.srcDirs("$projectDir/src/test/resources")
     }
   }
 }

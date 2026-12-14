@@ -2,7 +2,6 @@ package com.zephyr.boreal.ui.screens
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.zephyr.boreal.data.repository.PartnersRepository
 import com.zephyr.boreal.data.repository.UserRepository
 import com.zephyr.boreal.di.DefaultDispatcher
 import com.zephyr.boreal.domain.utils.DevPrintFileNameBuilder
@@ -35,7 +34,6 @@ class PrintSectionViewModel
   @Inject
   constructor(
     private val receiptsStore: ReceiptsStore,
-    private val partnersRepository: PartnersRepository,
     private val userRepository: UserRepository,
     @param:DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
   ) : ViewModel() {
@@ -57,23 +55,13 @@ class PrintSectionViewModel
       viewModelScope.launch {
         val receipt = receiptsStore.receiptBySerialNumber(receiptSerialNumber).first()
         val user = userRepository.getCurrentUser().first().getOrNull()
-        val partners =
-          partnersRepository
-            .getPartners()
-            .first()
-            .getOrNull()
-            .orEmpty()
-        // An ad-hoc partner's temporary number can be a real partner's id.
-        val partner = partners.find { it.id == receipt?.buyer?.id && receipt.partnerCode.isNotEmpty() }
 
         val receiptToPrint =
           if (user == null || receipt == null) {
             null
-          } else if (partner == null && receipt.partnerCode.isNotEmpty()) {
-            null
           } else {
             withContext(defaultDispatcher) {
-              PrintReceiptTextBuilder.build(isCancel, user, receipt, partner)
+              PrintReceiptTextBuilder.build(isCancel, user, receipt)
             }
           }
 

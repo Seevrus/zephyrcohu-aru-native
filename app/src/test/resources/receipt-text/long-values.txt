@@ -1,0 +1,48 @@
+
+SZÁMLA
+------
+110/26 ---------------------------------------------------- Eredeti
+
+------------------------------|Eladó|------------------------------
+Neve: Zephyr Bt.                                   |FELIR:FELIR1234
+Címe: 2030 Érd, Fő utca 12.                                        
+Bank: HU42-11773000-12345678-00000000      | Adószám: 12345678-2-13
+
+-------------------------|Vevő (partner)|--------------------------
+Neve: Észak-magyarországi Élelmiszer Nagy- és Kiskereskedelmi Zá...
+Címe: 1117 Hódmezővásárhely-Kopáncs, Bajcsy-Zsilinszky Endre rak...
+Bank: -                                    | Adószám: 87654321-2-43
+-------------------|Vevő (bolt, szállítási cím)|-------------------
+Neve: Észak-magyarországi Élelmiszer Nagy- és Kiskereskedelmi bo...
+Címe: 1119 Budapest, Fehérvári út 44.                              
+
+===================================================================
+Kelt és teljesítés: 2026-12-01      | Fizetés: Átutalás, 2026-12-09
+Üzletkötő: Árvíztűrő Tükörfúrógép Bartholomeus M... +36 (30) 123...
+Szoftver:            Zephyr Boreal 11.40.0000 | zephyr.bt@gmail.com
+-------------------------------------------------------------------
+Ssz|VTSZ    Cikk   Lejárat Megnevezés
+-------------------------------------------------------------------
+      Mennyiség       Nettó               ÁFA kulcsa     Bruttó
+      és menny.egység egységár összeg     és összege     összeg
+-------------------------------------------------------------------
+001|2106 90 CIK... 2706-30 Extra hosszú megnevezésű őrölt fűszer...
+       1234567 karton     1000 1234567000 27%  333333090 1567900090
+Megjegyzés: Nagyon hosszú kedvezménynév, ami biztosan nem fér el...
+-------------------------------------------------------------------
+Összes: 1234567                1234567000      333333090 1567900090
+===================================================================
+ÁFA összesen                   1234567000 27%  333333090 1567900090
+
+===================================================================
+Számla mindösszesen: (fizetendő)                         1567900090
+-------------------------------------------------------------------
+A számlán  szereplő  csomagolóanyagok  mentesek  a termékdíjfizetés
+alól, a termékdíj megfizetésre került. A NÉTA az eladót terheli.
+
+
+
+                      --------------------      -------------------
+                              eladó                     vevő
+Ez egy elektronikus számla, ami 1 eredeti példányban készült.
+KÖSZÖNJÜK A VÁSÁRLÁST! --------------------------------------------

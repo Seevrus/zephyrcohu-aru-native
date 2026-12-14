@@ -1,0 +1,88 @@
+{
+  "isCancel": false,
+  "companyPhoneNumber": null,
+  "receipt": {
+    "id": 110,
+    "companyId": 1,
+    "companyCode": "ZEP",
+    "partnerId": 1001,
+    "partnerCode": "000123",
+    "partnerSiteCode": "0001",
+    "serialNumber": 110,
+    "yearCode": 26,
+    "cancelSerialNumber": null,
+    "cancelYearCode": null,
+    "vendor": {
+      "name": "Zephyr Bt.",
+      "country": "HU",
+      "postalCode": "2030",
+      "city": "Érd",
+      "address": "Fő utca 12.",
+      "felir": "FELIR1234",
+      "iban": "HU42",
+      "bankAccount": "11773000-12345678-00000000",
+      "vatNumber": "12345678-2-13"
+    },
+    "buyer": {
+      "id": 1001,
+      "type": "C",
+      "name": "Észak-magyarországi Élelmiszer Nagy- és Kiskereskedelmi Zártkörűen Működő Részvénytársaság",
+      "country": "HU",
+      "postalCode": "1117",
+      "city": "Hódmezővásárhely-Kopáncs",
+      "address": "Bajcsy-Zsilinszky Endre rakpart 123/B.",
+      "iban": null,
+      "bankAccount": null,
+      "vatNumber": "87654321-2-43",
+      "deliveryName": "Észak-magyarországi Élelmiszer Nagy- és Kiskereskedelmi bolt, Újváros",
+      "deliveryCountry": "HU",
+      "deliveryPostalCode": "1119",
+      "deliveryCity": "Budapest",
+      "deliveryAddress": "Fehérvári út 44."
+    },
+    "invoiceDate": "2026-12-01",
+    "fulfillmentDate": "2026-12-09",
+    "paidDate": "2026-12-09",
+    "user": {
+      "id": 1,
+      "userName": "teszt",
+      "name": "Árvíztűrő Tükörfúrógép Bartholomeus Maximilián",
+      "phoneNumber": "+36 (30) 123-4567"
+    },
+    "items": [
+      {
+        "id": 18,
+        "CNCode": "210690",
+        "articleNumber": "CIKK-0123456789",
+        "expiresAt": "270630",
+        "name": "Extra hosszú megnevezésű őrölt fűszerpaprika, csípős",
+        "quantity": 1234567,
+        "unitName": "karton",
+        "discountName": "Nagyon hosszú kedvezménynév, ami biztosan nem fér el egyetlen sorban sem",
+        "netPrice": 1000,
+        "netAmount": 1234567000,
+        "vatRate": "27",
+        "vatAmount": 333333090,
+        "grossAmount": 1567900090
+      }
+    ],
+    "otherItems": [],
+    "quantity": 1234567,
+    "netAmount": 1234567000,
+    "vatAmount": 333333090,
+    "grossAmount": 1567900090,
+    "vatAmounts": [
+      {
+        "vatRate": "27",
+        "netAmount": 1234567000,
+        "vatAmount": 333333090,
+        "grossAmount": 1567900090
+      }
+    ],
+    "roundAmount": 0,
+    "roundedAmount": 1567900090,
+    "lastDownloadedAt": null,
+    "createdAt": "2026-12-01T08:00:00Z",
+    "updatedAt": "2026-12-01T08:00:00Z"
+  }
+}

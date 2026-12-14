@@ -1,0 +1,115 @@
+{
+  "isCancel": false,
+  "companyPhoneNumber": null,
+  "receipt": {
+    "id": 104,
+    "companyId": 1,
+    "companyCode": "ZEP",
+    "partnerId": 1001,
+    "partnerCode": "000123",
+    "partnerSiteCode": "0001",
+    "serialNumber": 104,
+    "yearCode": 26,
+    "cancelSerialNumber": null,
+    "cancelYearCode": null,
+    "vendor": {
+      "name": "Zephyr Bt.",
+      "country": "HU",
+      "postalCode": "2030",
+      "city": "Érd",
+      "address": "Fő utca 12.",
+      "felir": "FELIR1234",
+      "iban": "HU42",
+      "bankAccount": "11773000-12345678-00000000",
+      "vatNumber": "12345678-2-13"
+    },
+    "buyer": {
+      "id": 1001,
+      "type": "C",
+      "name": "Kiskereskedő Kft.",
+      "country": "HU",
+      "postalCode": "1117",
+      "city": "Budapest",
+      "address": "Október huszonharmadika utca 8.",
+      "iban": null,
+      "bankAccount": null,
+      "vatNumber": "87654321-2-43",
+      "deliveryName": "Kiskereskedő bolt",
+      "deliveryCountry": "HU",
+      "deliveryPostalCode": "1119",
+      "deliveryCity": "Budapest",
+      "deliveryAddress": "Fehérvári út 44."
+    },
+    "invoiceDate": "2026-12-01",
+    "fulfillmentDate": "2026-12-01",
+    "paidDate": "2026-12-01",
+    "user": {
+      "id": 1,
+      "userName": "teszt",
+      "name": "Teszt Elek",
+      "phoneNumber": "+36301234567"
+    },
+    "items": [
+      {
+        "id": 7,
+        "CNCode": "210690",
+        "articleNumber": "C107",
+        "expiresAt": "270630",
+        "name": "Vanília",
+        "quantity": 2,
+        "unitName": "db",
+        "discountName": null,
+        "netPrice": 320,
+        "netAmount": 640,
+        "vatRate": "27",
+        "vatAmount": 173,
+        "grossAmount": 813
+      }
+    ],
+    "otherItems": [
+      {
+        "id": 8,
+        "articleNumber": "C108",
+        "name": "Szállítási díj",
+        "quantity": 1,
+        "unitName": "db",
+        "netPrice": 1500,
+        "netAmount": 1500,
+        "vatRate": "27",
+        "vatAmount": 405,
+        "grossAmount": 1905,
+        "comment": "Sürgős kiszállítás"
+      },
+      {
+        "id": 9,
+        "articleNumber": "C109",
+        "name": "Raklap",
+        "quantity": 2,
+        "unitName": "db",
+        "netPrice": 800,
+        "netAmount": 1600,
+        "vatRate": "27",
+        "vatAmount": 432,
+        "grossAmount": 2032,
+        "comment": null
+      }
+    ],
+    "quantity": 5,
+    "netAmount": 3740,
+    "vatAmount": 1010,
+    "grossAmount": 4750,
+    "vatAmounts": [
+      {
+        "vatRate": "27",
+        "netAmount": 3740,
+        "vatAmount": 1010,
+        "grossAmount": 4750
+      }
+    ],
+    "roundAmount": 0,
+    "roundedAmount": 4750,
+    "lastDownloadedAt": null,
+    "createdAt": "2026-12-01T08:00:00Z",
+    "updatedAt": "2026-12-01T08:00:00Z"
+  }
+}

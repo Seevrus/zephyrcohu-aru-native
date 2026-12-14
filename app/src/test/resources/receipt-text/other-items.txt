@@ -1,0 +1,54 @@
+
+SZÁMLA
+------
+104/26 ---------------------------------------------------- Eredeti
+
+------------------------------|Eladó|------------------------------
+Neve: Zephyr Bt.                                   |FELIR:FELIR1234
+Címe: 2030 Érd, Fő utca 12.                                        
+Bank: HU42-11773000-12345678-00000000      | Adószám: 12345678-2-13
+
+-------------------------|Vevő (partner)|--------------------------
+Neve: Kiskereskedő Kft.                                            
+Címe: 1117 Budapest, Október huszonharmadika utca 8.               
+Bank: -                                    | Adószám: 87654321-2-43
+-------------------|Vevő (bolt, szállítási cím)|-------------------
+Neve: Kiskereskedő bolt                                            
+Címe: 1119 Budapest, Fehérvári út 44.                              
+
+===================================================================
+Kelt és teljesítés: 2026-12-01      | Fizetés: Készpénz, 2026-12-01
+Üzletkötő: Teszt Elek                                  +36301234567
+Szoftver:            Zephyr Boreal 11.40.0000 | zephyr.bt@gmail.com
+-------------------------------------------------------------------
+Ssz|VTSZ    Cikk   Lejárat Megnevezés
+-------------------------------------------------------------------
+      Mennyiség       Nettó               ÁFA kulcsa     Bruttó
+      és menny.egység egységár összeg     és összege     összeg
+-------------------------------------------------------------------
+001|2106 90 C107   2706-30 Vanília                                 
+             2 db          320        640 27%        173        813
+-------------------------------------------------------------------
+002|        C109           Raklap                                  
+             2 db          800       1600 27%        432       2032
+-------------------------------------------------------------------
+003|        C108           Szállítási díj                          
+             1 db         1500       1500 27%        405       1905
+Megjegyzés: Sürgős kiszállítás                                     
+-------------------------------------------------------------------
+Összes: 5                            3740           1010       4750
+===================================================================
+ÁFA összesen                         3740 27%       1010       4750
+Kerekítés (5 forintra) összege                                    0
+===================================================================
+Számla mindösszesen: (fizetendő)                               4750
+-------------------------------------------------------------------
+A számlán  szereplő  csomagolóanyagok  mentesek  a termékdíjfizetés
+alól, a termékdíj megfizetésre került. A NÉTA az eladót terheli.
+
+
+
+                      --------------------      -------------------
+                              eladó                     vevő
+Ez egy elektronikus számla, ami 1 eredeti példányban készült.
+KÖSZÖNJÜK A VÁSÁRLÁST! --------------------------------------------

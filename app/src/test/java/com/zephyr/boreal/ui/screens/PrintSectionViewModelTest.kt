@@ -1,10 +1,8 @@
 package com.zephyr.boreal.ui.screens
 
 import com.zephyr.boreal.data.repository.ApiResource
-import com.zephyr.boreal.data.repository.PartnersRepository
 import com.zephyr.boreal.data.repository.UserRepository
 import com.zephyr.boreal.domain.model.Company
-import com.zephyr.boreal.domain.model.Partner
 import com.zephyr.boreal.domain.model.Receipt
 import com.zephyr.boreal.domain.model.ReceiptBuyer
 import com.zephyr.boreal.domain.model.ReceiptVendor
@@ -32,7 +30,6 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class PrintSectionViewModelTest {
   private val receiptsStore: ReceiptsStore = mock()
-  private val partnersRepository: PartnersRepository = mock()
   private val userRepository: UserRepository = mock()
 
   private val testDispatcher = StandardTestDispatcher()
@@ -101,49 +98,36 @@ class PrintSectionViewModelTest {
       vatNumber = "87654321-1-13",
     )
 
-  private fun buildReceipt(
-    serialNumber: Int = 101,
-    partnerCode: String = "P007",
-  ) = Receipt(
-    id = 1,
-    companyId = 1,
-    companyCode = "BOR",
-    partnerId = 7,
-    partnerCode = partnerCode,
-    partnerSiteCode = "S001",
-    serialNumber = serialNumber,
-    yearCode = 26,
-    cancelSerialNumber = null,
-    cancelYearCode = null,
-    vendor = vendor,
-    buyer = buildBuyer(),
-    invoiceDate = "2026-07-01",
-    fulfillmentDate = "2026-07-01",
-    paidDate = "2026-07-01",
-    user = null,
-    items = emptyList(),
-    otherItems = emptyList(),
-    quantity = 2.0,
-    netAmount = 1000.0,
-    vatAmount = 270.0,
-    grossAmount = 1270.0,
-    vatAmounts = emptyList(),
-    roundAmount = 0.0,
-    roundedAmount = 1270.0,
-    lastDownloadedAt = null,
-    createdAt = "2026-07-01T00:00:00Z",
-    updatedAt = "2026-07-01T00:00:00Z",
-  )
-
-  private val partner =
-    Partner(
-      id = 7,
-      code = "P007",
-      siteCode = "S001",
-      name = "Partner Ltd.",
-      paymentDays = 0,
-      createdAt = "2026-01-01T00:00:00Z",
-      updatedAt = "2026-01-01T00:00:00Z",
+  private fun buildReceipt(serialNumber: Int = 101) =
+    Receipt(
+      id = 1,
+      companyId = 1,
+      companyCode = "BOR",
+      partnerId = 7,
+      partnerCode = "P007",
+      partnerSiteCode = "S001",
+      serialNumber = serialNumber,
+      yearCode = 26,
+      cancelSerialNumber = null,
+      cancelYearCode = null,
+      vendor = vendor,
+      buyer = buildBuyer(),
+      invoiceDate = "2026-07-01",
+      fulfillmentDate = "2026-07-01",
+      paidDate = "2026-07-01",
+      user = null,
+      items = emptyList(),
+      otherItems = emptyList(),
+      quantity = 2.0,
+      netAmount = 1000.0,
+      vatAmount = 270.0,
+      grossAmount = 1270.0,
+      vatAmounts = emptyList(),
+      roundAmount = 0.0,
+      roundedAmount = 1270.0,
+      lastDownloadedAt = null,
+      createdAt = "2026-07-01T00:00:00Z",
+      updatedAt = "2026-07-01T00:00:00Z",
     )
 
   @BeforeEach
@@ -163,15 +147,13 @@ class PrintSectionViewModelTest {
     whenever(receiptsStore.receiptBySerialNumber(serialNumber)).thenReturn(flowOf(receipt))
   }
 
-  private fun createViewModel() =
-    PrintSectionViewModel(receiptsStore, partnersRepository, userRepository, testDispatcher)
+  private fun createViewModel() = PrintSectionViewModel(receiptsStore, userRepository, testDispatcher)
 
   @Test
   fun `initialize resolves the receipt by serial number and builds printable text`() =
     runTest(testDispatcher) {
       stubReceipt(102, buildReceipt(serialNumber = 102))
       whenever(userRepository.getCurrentUser()).thenReturn(flowOf(ApiResource.Success(user)))
-      whenever(partnersRepository.getPartners()).thenReturn(flowOf(ApiResource.Success(listOf(partner))))
 
       val viewModel = createViewModel()
       viewModel.initialize(isCancel = false, receiptSerialNumber = 102)
@@ -190,7 +172,6 @@ class PrintSectionViewModelTest {
     runTest(testDispatcher) {
       stubReceipt(101, buildReceipt())
       whenever(userRepository.getCurrentUser()).thenReturn(flowOf(ApiResource.Success(null)))
-      whenever(partnersRepository.getPartners()).thenReturn(flowOf(ApiResource.Success(listOf(partner))))
 
       val viewModel = createViewModel()
       viewModel.initialize(isCancel = false, receiptSerialNumber = 101)
@@ -204,7 +185,6 @@ class PrintSectionViewModelTest {
     runTest(testDispatcher) {
       stubReceipt(999, null)
       whenever(userRepository.getCurrentUser()).thenReturn(flowOf(ApiResource.Success(user)))
-      whenever(partnersRepository.getPartners()).thenReturn(flowOf(ApiResource.Success(listOf(partner))))
 
       val viewModel = createViewModel()
       viewModel.initialize(isCancel = false, receiptSerialNumber = 999)
@@ -214,40 +194,11 @@ class PrintSectionViewModelTest {
     }
 
   @Test
-  fun `canPrint is false when the partner is missing and the receipt is not ad-hoc`() =
-    runTest(testDispatcher) {
-      stubReceipt(101, buildReceipt(partnerCode = "P007"))
-      whenever(userRepository.getCurrentUser()).thenReturn(flowOf(ApiResource.Success(user)))
-      whenever(partnersRepository.getPartners()).thenReturn(flowOf(ApiResource.Success(emptyList())))
-
-      val viewModel = createViewModel()
-      viewModel.initialize(isCancel = false, receiptSerialNumber = 101)
-      advanceUntilIdle()
-
-      assertNull(viewModel.uiState.value.receiptToPrint)
-    }
-
-  @Test
-  fun `canPrint is true for an ad-hoc receipt even when no matching partner exists`() =
-    runTest(testDispatcher) {
-      stubReceipt(101, buildReceipt(partnerCode = ""))
-      whenever(userRepository.getCurrentUser()).thenReturn(flowOf(ApiResource.Success(user)))
-      whenever(partnersRepository.getPartners()).thenReturn(flowOf(ApiResource.Success(emptyList())))
-
-      val viewModel = createViewModel()
-      viewModel.initialize(isCancel = false, receiptSerialNumber = 101)
-      advanceUntilIdle()
-
-      assert(viewModel.uiState.value.receiptToPrint != null)
-    }
-
-  @Test
   fun `initialize re-resolves when called again with a different receiptSerialNumber`() =
     runTest(testDispatcher) {
       stubReceipt(101, buildReceipt(serialNumber = 101))
       stubReceipt(102, buildReceipt(serialNumber = 102))
       whenever(userRepository.getCurrentUser()).thenReturn(flowOf(ApiResource.Success(user)))
-      whenever(partnersRepository.getPartners()).thenReturn(flowOf(ApiResource.Success(listOf(partner))))
 
       val viewModel = createViewModel()
       viewModel.initialize(isCancel = false, receiptSerialNumber = 101)
@@ -273,7 +224,6 @@ class PrintSectionViewModelTest {
     runTest(testDispatcher) {
       stubReceipt(101, buildReceipt(serialNumber = 101))
       whenever(userRepository.getCurrentUser()).thenReturn(flowOf(ApiResource.Success(user)))
-      whenever(partnersRepository.getPartners()).thenReturn(flowOf(ApiResource.Success(listOf(partner))))
 
       val viewModel = createViewModel()
       viewModel.initialize(isCancel = false, receiptSerialNumber = 101)
@@ -287,12 +237,10 @@ class PrintSectionViewModelTest {
     }
 
   @Test
-  fun `an ad-hoc receipt is not matched to the partner with the same number`() =
+  fun `a receipt is printed from its own data, with no partner list`() =
     runTest(testDispatcher) {
-      stubReceipt(103, buildReceipt(serialNumber = 103, partnerCode = ""))
+      stubReceipt(103, buildReceipt(serialNumber = 103).copy(fulfillmentDate = "2026-07-31"))
       whenever(userRepository.getCurrentUser()).thenReturn(flowOf(ApiResource.Success(user)))
-      whenever(partnersRepository.getPartners())
-        .thenReturn(flowOf(ApiResource.Success(listOf(partner.copy(paymentDays = 30)))))
 
       val viewModel = createViewModel()
       viewModel.initialize(isCancel = false, receiptSerialNumber = 103)
@@ -300,7 +248,7 @@ class PrintSectionViewModelTest {
 
       assert(
         viewModel.uiState.value.receiptToPrint
-          ?.contains("Készpénz") == true,
+          ?.contains("Átutalás") == true,
       )
     }
 }

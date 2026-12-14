@@ -66,3 +66,47 @@ Task 15.
 ## References
 `app/src/main/java/com/zephyr/boreal/domain/utils/PrintReceiptTextBuilder.kt`, `TextPadding.kt`,
 `app/src/test/.../PrintReceiptTextBuilderTest.kt`; BE `app/Models/Receipt.php` and relations.
+
+## Manual test guide
+
+Restart the local backend first, so it picks up the `intl` extension.
+
+1. Sell to a cash partner, with at least one discounted line and two items whose names start with
+   accented letters. Print. The discounted line now has its `Megjegyzés:` line, and the payment line
+   says `Készpénz` with the rounding line below the VAT totals.
+2. Sell to a transfer partner and print: `Átutalás`, no rounding amount.
+3. Cancel one of them and print the storno: `STORNO SZÁMLA`, negated amounts, `(visszajáró)`.
+4. Optional, the server's text of the last receipt (it should read like the printout):
+   `php artisan tinker --execute 'echo (new App\Services\Receipts\ReceiptTextBuilder)->build(App\Models\Receipt::latest("id")->first(), false);'`
+
+## Status
+
+Done (2026-12-14). The user checked the PHP builder's output: as expected.
+
+**Built**
+- BE: `App\Services\Receipts\ReceiptTextBuilder::build(Receipt $receipt, bool $isCancel): string`. It
+  reads the `company`, `items`, `otherItems` and `vatAmounts` relations. `ext-intl` is now required in
+  `composer.json`.
+- App: `PrintReceiptTextBuilder.build(isCancel, user, receipt)`. The `partner` parameter is gone: payment
+  method and rounding line come from the receipt's own dates.
+- Fixtures: `tests/Fixtures/receipt-text/` (BE) and `app/src/test/resources/receipt-text/` (App), with
+  `manifest.json` (SHA-256) and `ordering.json`. Line endings pinned to LF in both `.gitattributes`.
+  To change a text: change both builders, copy the files to both repos, rewrite the manifest.
+
+**Differences from the spec above**
+- The receipt text has no thousands separators and no Datecs formatting tags, so Task 17 has no tags to
+  strip.
+- Item order: the JVM's collator differs from ICU for some names (`Megye`/`Meggy`, names with spaces).
+  The `.txt` fixtures avoid those; `ReceiptItemOrderTest` (instrumented) checks `ordering.json` on
+  Android, and Pest checks it in PHP (ICU 77.1, as on the server).
+
+**Bugs fixed on the way**
+- BE dropped every `discountName` (not fillable on `ReceiptItem`), so discounted lines printed without
+  their note. Receipts stored before this have no note.
+- App could not read a created receipt when the seller had no phone number.
+
+**Seen, not changed**
+- A partner with a central address and no delivery location: the App sends empty delivery fields, which
+  `create_receipts` rejects (422).
+
+**Verified**: BE 297 tests; App 690 unit tests, detekt, ktlint; `ReceiptItemOrderTest` on emulator-5554.

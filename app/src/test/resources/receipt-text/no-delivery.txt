@@ -1,0 +1,45 @@
+
+SZÁMLA
+------
+109/26 ---------------------------------------------------- Eredeti
+
+------------------------------|Eladó|------------------------------
+Neve: Zephyr Bt.                                   |FELIR:FELIR1234
+Címe: 2030 Érd, Fő utca 12.                                        
+Bank: HU42-11773000-12345678-00000000      | Adószám: 12345678-2-13
+
+-------------------------|Vevő (partner)|--------------------------
+Neve: Kiskereskedő Kft.                                            
+Címe: 1117 Budapest, Október huszonharmadika utca 8.               
+Bank: -                                    | Adószám: 87654321-2-43
+
+
+===================================================================
+Kelt és teljesítés: 2026-12-01      | Fizetés: Készpénz, 2026-12-01
+Üzletkötő: Teszt Elek                                              
+Szoftver:            Zephyr Boreal 11.40.0000 | zephyr.bt@gmail.com
+-------------------------------------------------------------------
+Ssz|VTSZ    Cikk   Lejárat Megnevezés
+-------------------------------------------------------------------
+      Mennyiség       Nettó               ÁFA kulcsa     Bruttó
+      és menny.egység egységár összeg     és összege     összeg
+-------------------------------------------------------------------
+001|2106 90 C117   2706-30 Só                                      
+             1 db           99         99 27%         27        126
+-------------------------------------------------------------------
+Összes: 1                              99             27        126
+===================================================================
+ÁFA összesen                           99 27%         27        126
+Kerekítés (5 forintra) összege                                    1
+===================================================================
+Számla mindösszesen: (fizetendő)                                125
+-------------------------------------------------------------------
+A számlán  szereplő  csomagolóanyagok  mentesek  a termékdíjfizetés
+alól, a termékdíj megfizetésre került. A NÉTA az eladót terheli.
+
+
+
+                      --------------------      -------------------
+                              eladó                     vevő
+Ez egy elektronikus számla, ami 1 eredeti példányban készült.
+KÖSZÖNJÜK A VÁSÁRLÁST! --------------------------------------------

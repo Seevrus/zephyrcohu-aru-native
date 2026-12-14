@@ -1,0 +1,55 @@
+
+SZÁMLA
+------
+103/26 ---------------------------------------------------- Eredeti
+
+------------------------------|Eladó|------------------------------
+Neve: Zephyr Bt.                                   |FELIR:FELIR1234
+Címe: 2030 Érd, Fő utca 12.                                        
+Bank: HU42-11773000-12345678-00000000      | Adószám: 12345678-2-13
+
+-------------------------|Vevő (partner)|--------------------------
+Neve: Kiskereskedő Kft.                                            
+Címe: 1117 Budapest, Október huszonharmadika utca 8.               
+Bank: -                                    | Adószám: 87654321-2-43
+-------------------|Vevő (bolt, szállítási cím)|-------------------
+Neve: Kiskereskedő bolt                                            
+Címe: 1119 Budapest, Fehérvári út 44.                              
+
+===================================================================
+Kelt és teljesítés: 2026-12-01      | Fizetés: Készpénz, 2026-12-01
+Üzletkötő: Teszt Elek                                  +36301234567
+Szoftver:            Zephyr Boreal 11.40.0000 | zephyr.bt@gmail.com
+-------------------------------------------------------------------
+Ssz|VTSZ    Cikk   Lejárat Megnevezés
+-------------------------------------------------------------------
+      Mennyiség       Nettó               ÁFA kulcsa     Bruttó
+      és menny.egység egységár összeg     és összege     összeg
+-------------------------------------------------------------------
+001|2106 90 C106   2706-30 Csokoládé                               
+             2 db          500       1000 27%        270       1270
+Megjegyzés: Akció 10%                                              
+-------------------------------------------------------------------
+002|2106 90 C104   2706-30 Keksz                                   
+            10 db          180       1800 27%        486       2286
+Megjegyzés: Mennyiségi kedvezmény                                  
+-------------------------------------------------------------------
+003|2106 90 C105   2706-30 Keksz                                   
+             5 db          200       1000 27%        270       1270
+-------------------------------------------------------------------
+Összes: 17                           3800           1026       4826
+===================================================================
+ÁFA összesen                         3800 27%       1026       4826
+Kerekítés (5 forintra) összege                                    1
+===================================================================
+Számla mindösszesen: (fizetendő)                               4825
+-------------------------------------------------------------------
+A számlán  szereplő  csomagolóanyagok  mentesek  a termékdíjfizetés
+alól, a termékdíj megfizetésre került. A NÉTA az eladót terheli.
+
+
+
+                      --------------------      -------------------
+                              eladó                     vevő
+Ez egy elektronikus számla, ami 1 eredeti példányban készült.
+KÖSZÖNJÜK A VÁSÁRLÁST! --------------------------------------------

@@ -1,0 +1,88 @@
+{
+  "isCancel": false,
+  "companyPhoneNumber": null,
+  "receipt": {
+    "id": 109,
+    "companyId": 1,
+    "companyCode": "ZEP",
+    "partnerId": 1001,
+    "partnerCode": "000123",
+    "partnerSiteCode": "0001",
+    "serialNumber": 109,
+    "yearCode": 26,
+    "cancelSerialNumber": null,
+    "cancelYearCode": null,
+    "vendor": {
+      "name": "Zephyr Bt.",
+      "country": "HU",
+      "postalCode": "2030",
+      "city": "Érd",
+      "address": "Fő utca 12.",
+      "felir": "FELIR1234",
+      "iban": "HU42",
+      "bankAccount": "11773000-12345678-00000000",
+      "vatNumber": "12345678-2-13"
+    },
+    "buyer": {
+      "id": 1001,
+      "type": "C",
+      "name": "Kiskereskedő Kft.",
+      "country": "HU",
+      "postalCode": "1117",
+      "city": "Budapest",
+      "address": "Október huszonharmadika utca 8.",
+      "iban": null,
+      "bankAccount": null,
+      "vatNumber": "87654321-2-43",
+      "deliveryName": "",
+      "deliveryCountry": "",
+      "deliveryPostalCode": "",
+      "deliveryCity": "",
+      "deliveryAddress": ""
+    },
+    "invoiceDate": "2026-12-01",
+    "fulfillmentDate": "2026-12-01",
+    "paidDate": "2026-12-01",
+    "user": {
+      "id": 1,
+      "userName": "teszt",
+      "name": "Teszt Elek",
+      "phoneNumber": null
+    },
+    "items": [
+      {
+        "id": 17,
+        "CNCode": "210690",
+        "articleNumber": "C117",
+        "expiresAt": "270630",
+        "name": "Só",
+        "quantity": 1,
+        "unitName": "db",
+        "discountName": null,
+        "netPrice": 99,
+        "netAmount": 99,
+        "vatRate": "27",
+        "vatAmount": 27,
+        "grossAmount": 126
+      }
+    ],
+    "otherItems": [],
+    "quantity": 1,
+    "netAmount": 99,
+    "vatAmount": 27,
+    "grossAmount": 126,
+    "vatAmounts": [
+      {
+        "vatRate": "27",
+        "netAmount": 99,
+        "vatAmount": 27,
+        "grossAmount": 126
+      }
+    ],
+    "roundAmount": -1,
+    "roundedAmount": 125,
+    "lastDownloadedAt": null,
+    "createdAt": "2026-12-01T08:00:00Z",
+    "updatedAt": "2026-12-01T08:00:00Z"
+  }
+}

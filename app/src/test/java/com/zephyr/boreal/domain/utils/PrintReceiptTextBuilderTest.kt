@@ -1,7 +1,6 @@
 package com.zephyr.boreal.domain.utils
 
 import com.zephyr.boreal.domain.model.Company
-import com.zephyr.boreal.domain.model.Partner
 import com.zephyr.boreal.domain.model.PartnerType
 import com.zephyr.boreal.domain.model.Receipt
 import com.zephyr.boreal.domain.model.ReceiptBuyer
@@ -106,6 +105,7 @@ class PrintReceiptTextBuilderTest {
     items: List<ReceiptItem> = listOf(buildItem()),
     otherItems: List<ReceiptOtherItem> = emptyList(),
     vatAmounts: List<ReceiptVatAmount> = listOf(ReceiptVatAmount("27", 1000.0, 270.0, 1270.0)),
+    fulfillmentDate: String = "2026-07-01",
   ) = Receipt(
     id = 1,
     companyId = 1,
@@ -120,7 +120,7 @@ class PrintReceiptTextBuilderTest {
     vendor = vendor,
     buyer = buyer,
     invoiceDate = "2026-07-01",
-    fulfillmentDate = "2026-07-01",
+    fulfillmentDate = fulfillmentDate,
     paidDate = "2026-07-01",
     user = null,
     items = items,
@@ -137,21 +137,10 @@ class PrintReceiptTextBuilderTest {
     updatedAt = "2026-07-01T00:00:00Z",
   )
 
-  private fun buildPartner(paymentDays: Int = 0) =
-    Partner(
-      id = 7,
-      code = "P007",
-      siteCode = "S001",
-      name = "Partner Ltd.",
-      paymentDays = paymentDays,
-      createdAt = "2026-01-01T00:00:00Z",
-      updatedAt = "2026-01-01T00:00:00Z",
-    )
-
   private val electronicInvoiceSentence = "Ez egy elektronikus számla, ami 1 eredeti példányban készült."
 
   private fun print(isCancel: Boolean = false) =
-    PrintReceiptTextBuilder.build(isCancel, user, buildReceipt(isCancel = isCancel), buildPartner())
+    PrintReceiptTextBuilder.build(isCancel, user, buildReceipt(isCancel = isCancel))
 
   @Test
   fun `build prints a single body`() {
@@ -184,14 +173,7 @@ class PrintReceiptTextBuilderTest {
 
   @Test
   fun `build renders the STORNO title and negated amounts for cancel receipts`() {
-    val partner = buildPartner()
-    val text =
-      PrintReceiptTextBuilder.build(
-        isCancel = true,
-        user = user,
-        receipt = buildReceipt(isCancel = true),
-        partner = partner,
-      )
+    val text = print(isCancel = true)
 
     assertTrue(text.contains("STORNO SZÁMLA"))
     // Title references the ORIGINAL invoice being cancelled (42/26); the storno document's own
@@ -204,15 +186,13 @@ class PrintReceiptTextBuilderTest {
 
   @Test
   fun `build has exactly one blank line before the item-table divider when delivery data is present`() {
-    val text = PrintReceiptTextBuilder.build(false, user, buildReceipt(), buildPartner())
-
-    assertEquals(1, blankLinesBeforeFirstDivider(text))
+    assertEquals(1, blankLinesBeforeFirstDivider(print()))
   }
 
   @Test
   fun `build has exactly two blank lines before the item-table divider when delivery data is empty`() {
     val receiptWithoutDelivery = buildReceipt().copy(buyer = buyer.copy(deliveryName = ""))
-    val text = PrintReceiptTextBuilder.build(false, user, receiptWithoutDelivery, buildPartner())
+    val text = PrintReceiptTextBuilder.build(false, user, receiptWithoutDelivery)
 
     assertEquals(2, blankLinesBeforeFirstDivider(text))
   }
@@ -225,19 +205,17 @@ class PrintReceiptTextBuilderTest {
   }
 
   @Test
-  fun `build shows the rounding line for ad-hoc partners but not for wire-transfer partners`() {
-    val cashReceipt = buildReceipt()
-    val adhocText = PrintReceiptTextBuilder.build(false, user, cashReceipt, null)
-    val wireTransferText = PrintReceiptTextBuilder.build(false, user, cashReceipt, buildPartner(paymentDays = 30))
+  fun `build shows the rounding line for cash receipts but not for wire-transfer receipts`() {
+    val wireTransfer = buildReceipt(fulfillmentDate = "2026-07-31")
 
-    assertTrue(adhocText.contains("Kerekítés (5 forintra) összege"))
-    assertFalse(wireTransferText.contains("Kerekítés (5 forintra) összege"))
+    assertTrue(print().contains("Kerekítés (5 forintra) összege"))
+    assertFalse(PrintReceiptTextBuilder.build(false, user, wireTransfer).contains("Kerekítés (5 forintra) összege"))
   }
 
   @Test
   fun `build renders a discount comment line and the item name`() {
     val discountedItem = buildItem(discountName = "Akció -10%")
-    val text = PrintReceiptTextBuilder.build(false, user, buildReceipt(items = listOf(discountedItem)), buildPartner())
+    val text = PrintReceiptTextBuilder.build(false, user, buildReceipt(items = listOf(discountedItem)))
 
     assertTrue(text.contains("Alma"))
     assertTrue(text.contains("Megjegyzés: Akció -10%"))
@@ -260,25 +238,20 @@ class PrintReceiptTextBuilderTest {
         comment = "Megjegyzés szöveg",
       )
     val text =
-      PrintReceiptTextBuilder.build(
-        false,
-        user,
-        buildReceipt(otherItems = listOf(otherItem)),
-        buildPartner(),
-      )
+      PrintReceiptTextBuilder.build(false, user, buildReceipt(otherItems = listOf(otherItem)))
 
     assertTrue(text.contains("Egyedi tétel"))
   }
 
-  private fun paymentLine(paymentDays: Int): String =
+  private fun paymentLine(fulfillmentDate: String): String =
     PrintReceiptTextBuilder
-      .build(false, user, buildReceipt(), buildPartner(paymentDays = paymentDays))
+      .build(false, user, buildReceipt(fulfillmentDate = fulfillmentDate))
       .lines()
       .first { it.startsWith("Kelt és teljesítés:") }
 
   @Test
   fun `the payment line of a cash receipt fills the row and keeps the whole paid date`() {
-    val line = paymentLine(paymentDays = 0)
+    val line = paymentLine(fulfillmentDate = "2026-07-01")
 
     assertEquals("Kelt és teljesítés: 2026-07-01      | Fizetés: Készpénz, 2026-07-01", line)
     assertEquals(67, line.length)
@@ -286,7 +259,7 @@ class PrintReceiptTextBuilderTest {
 
   @Test
   fun `the payment line of a wire transfer receipt fills the row`() {
-    val line = paymentLine(paymentDays = 30)
+    val line = paymentLine(fulfillmentDate = "2026-07-31")
 
     assertEquals("Kelt és teljesítés: 2026-07-01      | Fizetés: Átutalás, 2026-07-01", line)
     assertEquals(67, line.length)
@@ -294,7 +267,7 @@ class PrintReceiptTextBuilderTest {
 
   @Test
   fun `build never exceeds the 67 character row width contract for fixed-width lines`() {
-    val text = PrintReceiptTextBuilder.build(false, user, buildReceipt(), buildPartner())
+    val text = print()
     val dashLine = "-".repeat(67)
     val equalsLine = "=".repeat(67)
 
@@ -310,7 +283,7 @@ class PrintReceiptTextBuilderTest {
     val receipt = buildReceipt()
     val privateSale = receipt.copy(buyer = receipt.buyer.copy(type = PartnerType.PRIVATE_PERSON, vatNumber = null))
 
-    val lines = PrintReceiptTextBuilder.build(false, user, privateSale, null).lines()
+    val lines = PrintReceiptTextBuilder.build(false, user, privateSale).lines()
     val buyerStart = lines.indexOfFirst { it.contains("|Vevő (partner)|") }
     val buyerBlock = lines.subList(buyerStart, buyerStart + 4)
 
