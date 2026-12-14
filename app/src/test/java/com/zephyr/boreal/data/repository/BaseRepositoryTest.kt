@@ -8,9 +8,15 @@ import com.zephyr.boreal.network.ConnectivityObserver
 import com.zephyr.boreal.store.user.StoredToken
 import com.zephyr.boreal.store.user.UserSessionStore
 import com.zephyr.boreal.store.user.UserState
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -19,11 +25,13 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import java.io.IOException
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class BaseRepositoryTest {
   private val connectivityObserver: ConnectivityObserver = mock()
   private val userSessionStore: UserSessionStore = mock()
@@ -43,7 +51,16 @@ class BaseRepositoryTest {
       shouldFetch: (ResultType?) -> Boolean = { true },
       queryKey: String? = null,
       degradeGroup: String? = queryKey,
-    ) = networkBoundResource(query, fetch, saveFetchResult, shouldFetch, queryKey, degradeGroup = degradeGroup)
+      cacheTimeoutMillis: Long = DEFAULT_CACHE_TIMEOUT_MS,
+    ) = networkBoundResource(
+      query,
+      fetch,
+      saveFetchResult,
+      shouldFetch,
+      queryKey,
+      cacheTimeoutMillis = cacheTimeoutMillis,
+      degradeGroup = degradeGroup,
+    )
   }
 
   @BeforeEach
@@ -60,6 +77,7 @@ class BaseRepositoryTest {
     whenever(connectivityObserver.isInternetReachable).thenReturn(connectivityFlow)
 
     repository = TestRepository(connectivityObserver, userSessionStore, cacheMetadataDao)
+    InFlightFetches.forgetAll()
   }
 
   @AfterEach
@@ -230,5 +248,146 @@ class BaseRepositoryTest {
       assertTrue(results[0] is ApiResource.Loading)
       assertTrue(results[1] is ApiResource.Error)
       assertEquals("LocalData", results[1].getOrNull())
+    }
+
+  /** A server whose answers are released one by one, in front of an in-memory table. */
+  private inner class SlowSource {
+    val table = MutableStateFlow("old")
+    val requests = mutableListOf<CompletableDeferred<String>>()
+
+    fun resource(
+      key: String = "shared_key",
+      cacheTimeoutMillis: Long = BaseRepository.DEFAULT_CACHE_TIMEOUT_MS,
+    ) = repository.testNetworkBoundResource(
+      query = { table },
+      fetch = { CompletableDeferred<String>().also { requests += it }.await() },
+      saveFetchResult = { table.value = it },
+      queryKey = key,
+      cacheTimeoutMillis = cacheTimeoutMillis,
+    )
+  }
+
+  private suspend fun Flow<ApiResource<String>>.settled() = first { it !is ApiResource.Loading }
+
+  @Test
+  fun `collectors of a stale key share one fetch`() =
+    runTest {
+      val source = SlowSource()
+
+      val first = async { source.resource().settled() }
+      val second = async { source.resource().settled() }
+      runCurrent()
+
+      assertEquals(1, source.requests.size)
+      source.requests.single().complete("new")
+      assertEquals("new", first.await().getOrNull())
+      assertEquals("new", second.await().getOrNull())
+      verify(cacheMetadataDao).insertCacheMetadata(any())
+    }
+
+  @Test
+  fun `a failed fetch reaches every collector and the next one fetches again`() =
+    runTest {
+      val source = SlowSource()
+
+      val first = async { source.resource().settled() }
+      val second = async { source.resource().settled() }
+      runCurrent()
+      source.requests.single().completeExceptionally(IllegalStateException("boom"))
+
+      assertEquals("boom", (first.await() as ApiResource.Error).message)
+      assertEquals("boom", (second.await() as ApiResource.Error).message)
+
+      val third = async { source.resource().settled() }
+      runCurrent()
+      assertEquals(2, source.requests.size)
+      source.requests[1].complete("new")
+      assertEquals("new", third.await().getOrNull())
+    }
+
+  @Test
+  fun `cancelling the collector that started the fetch leaves the other one served`() =
+    runTest {
+      val source = SlowSource()
+
+      val first = async { source.resource().settled() }
+      runCurrent()
+      val second = async { source.resource().settled() }
+      runCurrent()
+      first.cancel()
+      runCurrent()
+      source.requests.single().complete("new")
+
+      assertEquals("new", second.await().getOrNull())
+      assertEquals(1, source.requests.size)
+    }
+
+  @Test
+  fun `different keys fetch independently`() =
+    runTest {
+      val source = SlowSource()
+
+      val first = async { source.resource("store_1").settled() }
+      val second = async { source.resource("store_2").settled() }
+      runCurrent()
+
+      assertEquals(2, source.requests.size)
+      source.requests.forEach { it.complete("new") }
+      first.await()
+      second.await()
+    }
+
+  @Test
+  fun `a forced refresh makes its own request`() =
+    runTest {
+      val source = SlowSource()
+
+      val cached = async { source.resource().settled() }
+      runCurrent()
+      val forced = async { source.resource(cacheTimeoutMillis = 0L).settled() }
+      runCurrent()
+
+      assertEquals(2, source.requests.size)
+      source.requests[1].complete("newer")
+      assertEquals("newer", forced.await().getOrNull())
+      source.requests[0].complete("older")
+      cached.await()
+      // only the forced request marks the cache fresh
+      verify(cacheMetadataDao).insertCacheMetadata(any())
+    }
+
+  @Test
+  fun `a forgotten fetch is not joined and does not mark the cache fresh`() =
+    runTest {
+      val source = SlowSource()
+
+      val before = async { source.resource().settled() }
+      runCurrent()
+      InFlightFetches.forget("shared_key")
+      val after = async { source.resource().settled() }
+      runCurrent()
+
+      assertEquals(2, source.requests.size)
+      source.requests[0].complete("older")
+      before.await()
+      verify(cacheMetadataDao, never()).insertCacheMetadata(any())
+      source.requests[1].complete("newer")
+      assertEquals("newer", after.await().getOrNull())
+      verify(cacheMetadataDao).insertCacheMetadata(any())
+    }
+
+  @Test
+  fun `a collector that leaves at the loading state holds nothing up`() =
+    runTest {
+      val source = SlowSource()
+
+      // what `first()` does in the view models that only want the cached value
+      assertTrue(source.resource().first() is ApiResource.Loading)
+      val next = async { source.resource().settled() }
+      runCurrent()
+
+      assertEquals(1, source.requests.size)
+      source.requests.single().complete("new")
+      assertEquals("new", next.await().getOrNull())
     }
 }

@@ -3,6 +3,7 @@ package com.zephyr.boreal.ui.screens
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zephyr.boreal.data.local.dao.CacheMetadataDao
+import com.zephyr.boreal.data.repository.InFlightFetches
 import com.zephyr.boreal.data.repository.UserRepository
 import com.zephyr.boreal.di.DefaultDispatcher
 import com.zephyr.boreal.domain.utils.DevPrintFileNameBuilder
@@ -122,6 +123,7 @@ class PrintEndErrandViewModel
         storeSessionStore.resetSelectedStoreCurrentState()
         userSessionStore.setPendingResetAfterPrint(false)
         // The round is over, so whatever is cached about the user is out of date.
+        InFlightFetches.forget("get_current_user")
         cacheMetadataDao.clearCacheMetadata("get_current_user")
         onExit()
       }

@@ -116,6 +116,7 @@ class ItemsRepository
 
       val isCached = loadedStore != null && runCatching { cacheStoreDetails(loadedStore) }.isSuccess
       if (!isCached) {
+        InFlightFetches.forgetAll()
         runCatching { cacheMetadataDao.clearAll() }
       }
 

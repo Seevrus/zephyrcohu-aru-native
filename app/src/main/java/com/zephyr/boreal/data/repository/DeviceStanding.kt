@@ -30,6 +30,7 @@ class DeviceStanding
     suspend fun deactivate(notice: DeactivationNotice? = null) {
       keys.deleteKeys()
       userDao.clearUser()
+      InFlightFetches.forget("get_current_user")
       cacheMetadataDao.clearCacheMetadata("get_current_user")
       sessionStore.deactivate(notice)
     }

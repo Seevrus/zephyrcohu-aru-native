@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.zephyr.boreal.R
 import com.zephyr.boreal.data.local.dao.CacheMetadataDao
 import com.zephyr.boreal.data.repository.ApiResource
+import com.zephyr.boreal.data.repository.InFlightFetches
 import com.zephyr.boreal.data.repository.ItemsRepository
 import com.zephyr.boreal.data.repository.PartnersRepository
 import com.zephyr.boreal.data.repository.StoresRepository
@@ -276,6 +277,7 @@ class MainViewModel
       storeSessionStore.resetSelectedStoreCurrentState()
       userSessionStore.setPendingResetAfterPrint(false)
       // The round is over, so whatever is cached about the user is out of date.
+      InFlightFetches.forget("get_current_user")
       cacheMetadataDao.clearCacheMetadata("get_current_user")
     }
 
