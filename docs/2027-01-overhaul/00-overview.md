@@ -57,6 +57,7 @@ The task files are authoritative where the two disagree (they carry the later de
 | 13 | Partner type, private persons, active flag | BE | 26, 28 | — | ✅ |
 | 14 | Private-person partners & active filtering | App | 26, 28 | 13 | ✅ |
 | 15 | Every invoice electronic; simplified printing | BE + App | 23 | 02, 14 | ✅ |
+| 15-2 | Readers of the same cached data share one request | App | bug | — | ⬜ |
 | 16 | PHP port of the receipt print text + golden fixtures | BE (+App tests) | 23 | 15 | ⬜ |
 | 17 | Invoice PDF, scheduled email, storage & API | BE | 23 | 05, 16 | ⬜ |
 | 18 | Customer email on the final sell screen | App | 23 | 15, 17 | ⬜ |
@@ -82,7 +83,7 @@ The task files are authoritative where the two disagree (they carry the later de
 - Phase 5, reporting: 19 ∥ 20 → 22.
 - Last: 26.
 
-Tasks 21, 23, 24 and 25 are independent fillers, usable at any point.
+Tasks 15-2, 21, 23, 24 and 25 are independent fillers, usable at any point.
 
 **ZB → tasks:**
 
