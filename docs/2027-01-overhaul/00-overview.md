@@ -61,7 +61,7 @@ The task files are authoritative where the two disagree (they carry the later de
 | 16 | PHP port of the receipt print text + golden fixtures | BE (+App tests) | 23 | 15 | ✅ |
 | 17 | Invoice PDF, scheduled email, storage & API | BE | 23 | 05, 16 | ✅ |
 | 18 | Customer email on the final sell screen | App | 23 | 15, 17 | ✅ |
-| 19 | Stock list: "where is my store at today" | BE + App | 25 | 03, 05, 11 | ⬜ |
+| 19 | Stock list: "where is my store at today" | BE + App | 25 | 03, 05, 11 | ✅ |
 | 20 | Round settlement list, any time and per day | BE + App | 24 | 02, 11 | ⬜ |
 | 21 | User-controlled barcode capture | App | 22 | — | ⬜ |
 | 22 | Retire "last 10 rounds" history | App | 27 | 19, 20 | ⬜ |
@@ -72,6 +72,7 @@ The task files are authoritative where the two disagree (they carry the later de
 | 27 | A sale is booked exactly once (idempotent resend) | BE + App | bug | 05 | ⬜ |
 | 28 | Cancelling a sale keeps the round's receipts | App | bug | — | ✅ |
 | 29 | Loading review looks like the sell review | App | 21 follow-up | 07 | ⬜ |
+| 30 | Sell screen stock survives an app restart | App | bug | — | ⬜ |
 
 **Suggested order:**
 
@@ -83,7 +84,7 @@ The task files are authoritative where the two disagree (they carry the later de
 - Phase 5, reporting: 19 ∥ 20 → 22.
 - Last: 26.
 
-Tasks 15-2, 21, 23, 24 and 25 are independent fillers, usable at any point.
+Tasks 15-2, 21, 23, 24, 25 and 30 are independent fillers, usable at any point.
 
 **ZB → tasks:**
 

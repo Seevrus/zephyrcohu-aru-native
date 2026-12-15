@@ -84,3 +84,79 @@ Tasks 03 and 05 (ledger populated by all writers), Task 11 (round lifecycle with
 [design-stock-transactions.md](design-stock-transactions.md) §3.3; `store/…/StoreSessionStore`,
 `ReceiptsStore`, `domain/utils/PrintStorageTextBuilder.kt`, `TextPadding.kt`,
 `ui/screens/ErrandsScreen.kt`.
+
+## Status
+
+✅ Done (2026-12-14), BE + App; reworked after the first manual test (2026-12-15).
+
+### What was built
+
+**BE**
+- `GET stores/{id}/stock-day?date=YYYY-MM-DD` (date optional, today by default, never in the
+  future). Abilities `I,A,L1,L2`; `StorePolicy::viewStockDay`: the office, or the store's owner or
+  current user. Another company's store is 404.
+- `StockDayService`, `ViewStockDayRequest`, `StoreController::view_stock_day`. No migration.
+- Response: `{data: {storeId, storeCode, storeName, date, asOf, rows: [{itemId, articleNumber,
+  name, unitName, expirationId, expiresAt, opening, current, movements: {load, integraUpdate,
+  sale, storno}, rounds: [{roundId, sale, storno}]}]}}`. Quantity changes are signed. `current` is
+  the stock at the end of the requested day. `opening_balance` rows are not movements. Expirations
+  deleted from the catalogue are left out. The endpoint returns more than the App shows, for later.
+
+**App**
+- `StockDayRepository` + `stock_days` cache table (`BorealDatabase` version 23). Refreshed after a
+  round start, a round finish, and whenever the screen opens online.
+- `composeStockList` (`domain/utils`), `StockListScreen`/`StockListViewModel`,
+  `PrintStockListTextBuilder`.
+- One **Készletlista** tile, on the main screen only, always there. It is grey with a message when
+  the user has neither a round nor a store. It works offline and without a printer.
+- Screen: a Nap / Kör switch (Kör is greyed out when no round is running), the store and the time
+  of the data, the print section, a Mind / Változott filter, then a card per article in the style
+  of the review screen: the name on top, a line per expiry with Induló, Ki and Jelenlegi.
+- Which store: the round's store during a round, otherwise the store the user owns.
+- "Ki" is what was sold and not cancelled (sales minus storno). Rows that never held, moved or
+  hold anything are hidden; a row that started above zero stays, also when it is sold out.
+- Printing follows the global print setting ("Rakjegyzék típusa": Teljes / Változások), not the
+  screen's filter: Teljes prints every row, Változások those that moved. The print has the same
+  three columns.
+
+### Differences from the plan of this file
+- `StoreSessionStore` is **not** used: it lives only in memory, and after a restart it is refilled
+  from a cache that may or may not include the round's sales. The list is built from the server
+  snapshot (minus the current round) plus the phone's own receipts.
+- No search, no "Be" and "Storno" columns (decided in the first review; the data is still there).
+- No tile on the errands hub.
+- `asOf` is given once per response, not per row. `storeCode`, `storeName` and `unitName` were
+  added for the screen and the print.
+- The snapshot is one per store (the latest), not one per (store, date).
+
+### Seen, not changed
+- The sell screen still relies on `StoreSessionStore`: after a restart mid-round it can show more
+  stock than the store has, because the reloaded cache does not reflect the earlier sales. See
+  Task 30.
+
+### Manual test guide
+
+Preparation: backend running with this code, the App installed, a user with an own store, a
+selected printer (or the dev file printer), no round running.
+
+1. Main screen → **Készletlista**. The own store is listed with the day's figures. The Kör option
+   is grey and does nothing.
+2. Each article is a card with its name only; its expiries are lines with Induló, Ki, Jelenlegi.
+3. Start a round, open the list: the Kör option works. In "Kör" Induló equals Jelenlegi.
+4. Sell two items, then storno one receipt. In "Kör": Ki counts only the sale that stands,
+   Jelenlegi matches the sell screen. In "Nap" the same on top of the day's earlier sales.
+5. Filter **Változott**: only rows that moved remain. **Mind**: everything again.
+6. Airplane mode, close and reopen the app, open the list: the same figures, with the time of the
+   last download.
+7. Print in both views. The paper has the same three columns. With "Teljes" in the print settings
+   every row is printed; with "Változások" only the rows that moved, whatever the screen's filter.
+8. Finish the round, open the list from the main screen: the day including the finished round.
+9. A user with no round and no own store: the tile is grey with a message. (A user who starts a
+   round on a store without an owner sees that store's list during the round.)
+
+### Verification
+- BE: `pint` clean, full Pest suite 356 passed.
+- App: 752 unit tests, `ktlintCheck`, `detekt` clean. Instrumented: the stock list, main and
+  errands screen tests pass on the emulator (13 of 13). The full instrumented run before the
+  rework passed except one activity-close timeout in `SelectItemsScreenContentTest`, which passed
+  alone.
