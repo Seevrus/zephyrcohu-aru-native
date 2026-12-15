@@ -366,7 +366,7 @@ private fun SelectItemsFooter(
   grossOrderTotal: Double,
   totalOrderQuantity: Int,
 ) {
-  val currencyFormat = remember { NumberFormat.getCurrencyInstance(Locale("hu", "HU")) }
+  val currencyFormat = remember { NumberFormat.getCurrencyInstance(Locale.forLanguageTag("hu-HU")) }
   val netTotalStr = currencyFormat.format(netTotal)
   val grossTotalStr = currencyFormat.format(grossTotal)
   val netOrderTotalStr = currencyFormat.format(netOrderTotal)

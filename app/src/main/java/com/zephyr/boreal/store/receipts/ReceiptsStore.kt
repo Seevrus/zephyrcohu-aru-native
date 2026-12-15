@@ -15,6 +15,7 @@ import com.zephyr.boreal.domain.model.Receipt
 import com.zephyr.boreal.domain.model.TempSelection
 import com.zephyr.boreal.store.core.ApplicationScope
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -32,6 +33,7 @@ import kotlinx.serialization.encodeToString
 import javax.inject.Inject
 import javax.inject.Singleton
 
+@OptIn(FlowPreview::class)
 @Singleton
 class ReceiptsStore
   @Inject

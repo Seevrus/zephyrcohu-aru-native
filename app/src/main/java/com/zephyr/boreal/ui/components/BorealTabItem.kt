@@ -4,5 +4,5 @@ import androidx.annotation.DrawableRes
 
 data class BorealTabItem(
   val text: String,
-  @DrawableRes val iconRes: Int,
+  @param:DrawableRes val iconRes: Int,
 )

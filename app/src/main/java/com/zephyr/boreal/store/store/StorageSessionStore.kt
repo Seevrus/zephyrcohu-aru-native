@@ -13,6 +13,7 @@ import com.zephyr.boreal.domain.model.StoreDetails
 import com.zephyr.boreal.domain.utils.loadChangeRange
 import com.zephyr.boreal.store.core.ApplicationScope
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,6 +35,7 @@ import javax.inject.Singleton
  * storage flow resume directly at the summary screen if the app dies after a successful
  * `storage/load` save but before the `storage/unlock_from_user` call runs.
  */
+@OptIn(FlowPreview::class)
 @Singleton
 class StorageSessionStore
   @Inject

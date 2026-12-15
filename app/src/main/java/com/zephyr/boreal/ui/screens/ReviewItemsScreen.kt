@@ -139,7 +139,7 @@ internal fun ReviewItemsScreenContent(
   onNavigateToDiscounts: (Int, Int) -> Unit,
   onEmailChange: (String) -> Unit,
 ) {
-  val currencyFormat = remember { NumberFormat.getCurrencyInstance(Locale("hu", "HU")) }
+  val currencyFormat = remember { NumberFormat.getCurrencyInstance(Locale.forLanguageTag("hu-HU")) }
   val isNotSent = !uiState.isSent
 
   Scaffold(

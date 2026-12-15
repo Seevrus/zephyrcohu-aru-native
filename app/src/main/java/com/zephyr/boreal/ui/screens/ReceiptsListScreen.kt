@@ -54,7 +54,7 @@ fun ReceiptsListScreenContent(
   onReceiptClick: (Int) -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val currencyFormat = remember { NumberFormat.getCurrencyInstance(Locale("hu", "HU")) }
+  val currencyFormat = remember { NumberFormat.getCurrencyInstance(Locale.forLanguageTag("hu-HU")) }
 
   Scaffold(
     modifier = modifier,
