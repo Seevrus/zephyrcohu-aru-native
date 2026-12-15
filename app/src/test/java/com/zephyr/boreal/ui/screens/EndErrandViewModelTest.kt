@@ -4,6 +4,7 @@ import com.zephyr.boreal.R
 import com.zephyr.boreal.api.dto.request.FinishRoundRequestDataDto
 import com.zephyr.boreal.data.repository.ApiResource
 import com.zephyr.boreal.data.repository.RoundsRepository
+import com.zephyr.boreal.data.repository.StockDayRepository
 import com.zephyr.boreal.data.repository.StoresRepository
 import com.zephyr.boreal.data.repository.UserRepository
 import com.zephyr.boreal.domain.model.Receipt
@@ -41,6 +42,7 @@ class EndErrandViewModelTest {
   private val storesRepository: StoresRepository = mock()
   private val receiptsStore: ReceiptsStore = mock()
   private val connectivityObserver: ConnectivityObserver = mock()
+  private val stockDayRepository: StockDayRepository = mock()
 
   private val testDispatcher = StandardTestDispatcher()
 
@@ -70,6 +72,7 @@ class EndErrandViewModelTest {
       userRepository,
       storesRepository,
       receiptsStore,
+      stockDayRepository,
       connectivityObserver,
     )
 
@@ -186,6 +189,7 @@ class EndErrandViewModelTest {
       }
 
       verify(userRepository).refreshCurrentUser()
+      verify(stockDayRepository).refreshInBackground(101)
       assertTrue(callbackInvoked)
       assertFalse(viewModel.uiState.value.isLoading)
 

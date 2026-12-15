@@ -7,6 +7,7 @@ import com.zephyr.boreal.data.repository.ApiResource
 import com.zephyr.boreal.data.repository.ItemsRepository
 import com.zephyr.boreal.data.repository.PartnersRepository
 import com.zephyr.boreal.data.repository.RoundsRepository
+import com.zephyr.boreal.data.repository.StockDayRepository
 import com.zephyr.boreal.data.repository.StoresRepository
 import com.zephyr.boreal.data.repository.UserRepository
 import com.zephyr.boreal.domain.model.PartnerList
@@ -76,6 +77,7 @@ class StartErrandViewModel
     private val itemsRepository: ItemsRepository,
     private val storeSessionStore: StoreSessionStore,
     private val receiptsStore: ReceiptsStore,
+    private val stockDayRepository: StockDayRepository,
     val stepUp: StepUpPrompt,
     connectivityObserver: ConnectivityObserver,
   ) : ViewModel() {
@@ -212,6 +214,7 @@ class StartErrandViewModel
             viewModelScope.launch { itemsRepository.getOtherItems().first() }
             viewModelScope.launch { partnersRepository.getPartners().first() }
             viewModelScope.launch { itemsRepository.getPriceLists() }
+            stockDayRepository.refreshInBackground(storeId)
 
             userRepository.refreshCurrentUser()
 

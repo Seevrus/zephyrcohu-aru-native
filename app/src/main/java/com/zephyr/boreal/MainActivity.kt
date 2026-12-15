@@ -70,6 +70,7 @@ import com.zephyr.boreal.ui.screens.SelectStoreViewModel
 import com.zephyr.boreal.ui.screens.SettingsScreen
 import com.zephyr.boreal.ui.screens.StartErrandScreen
 import com.zephyr.boreal.ui.screens.StartErrandViewModel
+import com.zephyr.boreal.ui.screens.StockListScreen
 import com.zephyr.boreal.ui.screens.StorageSummaryScreen
 import com.zephyr.boreal.ui.screens.StorageSummaryViewModel
 import com.zephyr.boreal.ui.screens.SummaryScreen
@@ -257,6 +258,9 @@ fun BorealNavHost(
     ) {
       RoundDetailsRoute()
     }
+    composable("stock_list") {
+      StockListScreen()
+    }
     composable("select_partner") {
       SelectPartnerRoute(navController)
     }
@@ -397,6 +401,9 @@ private fun MainRoute(navController: androidx.navigation.NavHostController) {
     },
     onNavigateToReviewStorageChanges = {
       navController.navigate("review_storage_changes")
+    },
+    onNavigateToStockList = {
+      navController.navigate("stock_list")
     },
   )
 }

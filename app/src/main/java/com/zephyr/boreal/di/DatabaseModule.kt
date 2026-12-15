@@ -10,6 +10,7 @@ import com.zephyr.boreal.data.local.dao.PartnerDao
 import com.zephyr.boreal.data.local.dao.PartnerListDao
 import com.zephyr.boreal.data.local.dao.PriceListDao
 import com.zephyr.boreal.data.local.dao.RoundDao
+import com.zephyr.boreal.data.local.dao.StockDayDao
 import com.zephyr.boreal.data.local.dao.StoreDao
 import com.zephyr.boreal.data.local.dao.StoreDetailsDao
 import com.zephyr.boreal.data.local.dao.TaxPayerDao
@@ -88,6 +89,9 @@ object DatabaseModule {
 
   @Provides
   fun provideCacheMetadataDao(database: BorealDatabase): CacheMetadataDao = database.cacheMetadataDao()
+
+  @Provides
+  fun provideStockDayDao(database: BorealDatabase): StockDayDao = database.stockDayDao()
 
   @Provides
   fun provideReceiptDao(database: ReceiptDatabase): ReceiptDao = database.receiptDao()

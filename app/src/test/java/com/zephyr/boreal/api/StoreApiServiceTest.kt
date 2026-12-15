@@ -51,6 +51,39 @@ class StoreApiServiceTest : BaseApiTest() {
     }
 
   @Test
+  fun `getStockDay should fetch the store's day and parse it`() =
+    runTest {
+      val json =
+        """
+        {
+          "data": {
+            "storeId": 3, "storeCode": "R1", "storeName": "Teherautó", "date": "2026-12-14",
+            "asOf": "2026-12-14T14:32:00+01:00",
+            "rows": [{
+              "itemId": 1, "articleNumber": "AB1", "name": "Meggyes süti", "unitName": "karton",
+              "expirationId": 11, "expiresAt": "202706", "opening": 20, "current": 16,
+              "movements": {"load": 0, "integraUpdate": 0, "sale": -4, "storno": 0},
+              "rounds": [{"roundId": 9, "sale": -4, "storno": 0}]
+            }]
+          }
+        }
+        """.trimIndent()
+      enqueueResponse(body = json)
+
+      val response = service.getStockDay(3)
+
+      assertEquals("/stores/3/stock-day", mockWebServer.takeRequest().path)
+      assertEquals(
+        -4,
+        response.data.rows
+          .single()
+          .rounds
+          .single()
+          .sale,
+      )
+    }
+
+  @Test
   fun `selectStore should send POST request and parse response`() =
     runTest {
       val json =

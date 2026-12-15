@@ -33,7 +33,9 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -894,5 +896,41 @@ class MainViewModelTest {
       runCurrent()
       assertFalse(viewModel.uiState.value.isUpdateAvailable)
       uiStateJob.cancel()
+    }
+
+  private fun TestScope.stockTile(): TileUiModel<MainTileId> {
+    val viewModel = createViewModel()
+    backgroundScope.launch { viewModel.uiState.collect() }
+    advanceUntilIdle()
+    return viewModel.uiState.value.tiles
+      .single { it.id == MainTileId.STOCK }
+  }
+
+  @Test
+  fun `Stock list tile should be offered during a round, offline and without a printer too`() =
+    runTest {
+      isInternetReachableFlow.value = false
+      currentUserFlow.value = ApiResource.Success(mockUser.copy(state = DomainUserState.ON_ROUND, storeOwnedId = null))
+
+      assertEquals(TileVariant.NEUTRAL, stockTile().variant)
+    }
+
+  @Test
+  fun `Stock list tile should stay after the round, for the user's own store`() =
+    runTest {
+      currentUserFlow.value = ApiResource.Success(mockUser)
+
+      assertEquals(TileVariant.NEUTRAL, stockTile().variant)
+    }
+
+  @Test
+  fun `Stock list tile should be disabled without a round or a store`() =
+    runTest {
+      currentUserFlow.value = ApiResource.Success(mockUser.copy(storeOwnedId = null))
+
+      val tile = stockTile()
+
+      assertEquals(TileVariant.DISABLED, tile.variant)
+      assertEquals(R.string.disabled_tile_no_store, tile.disabledMessageResId)
     }
 }

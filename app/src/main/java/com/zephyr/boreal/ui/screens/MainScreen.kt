@@ -42,6 +42,7 @@ fun MainScreen(
   onNavigateToSelectItemsFromStore: () -> Unit = {},
   onNavigateToStorageSummary: () -> Unit = {},
   onNavigateToReviewStorageChanges: () -> Unit = {},
+  onNavigateToStockList: () -> Unit = {},
   viewModel: MainViewModel = hiltViewModel(),
 ) {
   val uiState by viewModel.uiState.collectAsState()
@@ -56,6 +57,7 @@ fun MainScreen(
         MainScreenEvent.NavigateToSelectItemsFromStore -> onNavigateToSelectItemsFromStore()
         MainScreenEvent.NavigateToStorageSummary -> onNavigateToStorageSummary()
         MainScreenEvent.NavigateToReviewStorageChanges -> onNavigateToReviewStorageChanges()
+        MainScreenEvent.NavigateToStockList -> onNavigateToStockList()
       }
     }
   }

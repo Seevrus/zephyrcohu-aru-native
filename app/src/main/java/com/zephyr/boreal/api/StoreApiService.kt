@@ -2,6 +2,7 @@ package com.zephyr.boreal.api
 
 import com.zephyr.boreal.api.dto.request.SelectStoreRequestDto
 import com.zephyr.boreal.api.dto.response.SelectStoreResponseTypeDto
+import com.zephyr.boreal.api.dto.response.StockDayResponseDto
 import com.zephyr.boreal.api.dto.response.StoreDetailsResponseDto
 import com.zephyr.boreal.api.dto.response.StoresResponseDto
 import retrofit2.http.Body
@@ -22,6 +23,11 @@ interface StoreApiService {
 
   @POST("storage/unlock_from_user")
   suspend fun deselectStore()
+
+  @GET("stores/{id}/stock-day")
+  suspend fun getStockDay(
+    @Path("id") storeId: Int,
+  ): StockDayResponseDto
 
   @GET("stores/{id}")
   suspend fun getStoreDetails(

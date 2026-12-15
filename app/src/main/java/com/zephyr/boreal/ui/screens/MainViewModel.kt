@@ -53,6 +53,8 @@ sealed interface MainScreenEvent {
   data object NavigateToStorageSummary : MainScreenEvent
 
   data object NavigateToReviewStorageChanges : MainScreenEvent
+
+  data object NavigateToStockList : MainScreenEvent
 }
 
 data class AlertUiState(
@@ -70,6 +72,7 @@ enum class MainTileId {
   SELL,
   ERRANDS,
   RECEIPTS,
+  STOCK,
 }
 
 data class RoundInfoUiModel(
@@ -292,6 +295,7 @@ class MainViewModel
         createSellTile(hasPrinter, user),
         createErrandsTile(isOnline, hasPrinter),
         createReceiptsTile(hasPrinter, receiptsCount),
+        createStockListTile(user),
       )
 
     private fun createStorageTile(
@@ -396,6 +400,20 @@ class MainViewModel
       )
     }
 
+    /** The store of the round, or else the user's own. Needs neither a connection nor a printer. */
+    private fun createStockListTile(user: User?): TileUiModel<MainTileId> {
+      val hasStore =
+        user != null && (user.state == UserState.ON_ROUND || user.storeOwnedId != null || user.storeInUseId != null)
+
+      return TileUiModel(
+        id = MainTileId.STOCK,
+        titleResId = R.string.tile_stock_list,
+        variant = if (hasStore) TileVariant.NEUTRAL else TileVariant.DISABLED,
+        iconResId = R.drawable.store,
+        disabledMessageResId = if (hasStore) null else R.string.disabled_tile_no_store,
+      )
+    }
+
     fun onTileClick(tile: TileUiModel<MainTileId>) {
       if (tile.variant == TileVariant.DISABLED) {
         showAlert(tile.disabledMessageResId)
@@ -426,6 +444,9 @@ class MainViewModel
           }
           MainTileId.RECEIPTS -> {
             eventChannel.send(MainScreenEvent.NavigateToReceiptsList)
+          }
+          MainTileId.STOCK -> {
+            eventChannel.send(MainScreenEvent.NavigateToStockList)
           }
         }
       }

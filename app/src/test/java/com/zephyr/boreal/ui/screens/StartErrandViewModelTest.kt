@@ -7,6 +7,7 @@ import com.zephyr.boreal.data.repository.PartnersRepository
 import com.zephyr.boreal.data.repository.RoundsRepository
 import com.zephyr.boreal.data.repository.SessionRepository
 import com.zephyr.boreal.data.repository.StepUpResult
+import com.zephyr.boreal.data.repository.StockDayRepository
 import com.zephyr.boreal.data.repository.StoresRepository
 import com.zephyr.boreal.data.repository.UnlockResult
 import com.zephyr.boreal.data.repository.UserRepository
@@ -62,6 +63,7 @@ class StartErrandViewModelTest {
   private val storeSessionStore: StoreSessionStore = mock()
   private val receiptsStore: ReceiptsStore = mock()
   private val connectivityObserver: ConnectivityObserver = mock()
+  private val stockDayRepository: StockDayRepository = mock()
   private val session: SessionRepository = mock()
 
   private val testDispatcher = StandardTestDispatcher()
@@ -99,6 +101,7 @@ class StartErrandViewModelTest {
       itemsRepository,
       storeSessionStore,
       receiptsStore,
+      stockDayRepository,
       StepUpPrompt(session, userSessionStore),
       connectivityObserver,
     )
@@ -443,6 +446,7 @@ class StartErrandViewModelTest {
       verify(partnersRepository).getPartners()
       verify(itemsRepository).getPriceLists(any())
       verify(userRepository).refreshCurrentUser()
+      verify(stockDayRepository).refreshInBackground(101)
 
       assertFalse(viewModel.uiState.value.isStartingRound)
       assertTrue(isSuccessCalled)
