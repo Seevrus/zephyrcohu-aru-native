@@ -69,3 +69,51 @@ receipts. Stopping the server from accepting an oversale.
 ## References
 `store/store/StoreSessionStore.kt`, `StorageSessionStore.kt`; `ui/screens/SelectItemsViewModel.kt`,
 `MainViewModel.kt`, `ReviewItemsViewModel.kt`, `ReceiptDetailsViewModel.kt`.
+
+## Status
+
+✅ Done (2026-12-17), App only.
+
+### What was built
+- `StoreSessionStore` now takes the DataStore and the application scope. Its two states (round
+  start, current) are saved after **every** change (`setStore`, `sellItems`,
+  `updateExpirationQuantity`, the reset, `clearStore`) under `draft_store_session_state`, and
+  restored on creation (`DraftStoreSessionState`).
+  - The writes are **not debounced** (unlike the other stores): a change is made once per sale or
+    storno, and a debounce would lose the last one if the process dies right after.
+  - The restore only fills an empty state, so a store set meanwhile (a round start) is never
+    overwritten, and a write waits for the restore, so it cannot replace what is about to be read.
+    An unreadable saved state counts as none.
+  - `awaitRestored()` lets readers wait for the restore.
+- Readers wait for it: `MainViewModel` (refill of an empty store), `SelectItemsViewModel`,
+  `ReviewItemsViewModel` (before a sale is built), `ReceiptDetailsViewModel` (before a storno).
+- The two refills (`MainViewModel`, `SelectItemsViewModel`) now also replace a saved state that
+  belongs to **another store** than the round's, not only an empty one.
+
+### Consequence, not worked around
+The store is not downloaded again after a restart while a saved state exists, so an Integra
+correction made during a round shows up only at the next round. Before, a restart while online with
+a cache older than 5 minutes refetched it. A refetch would have to avoid counting the round's
+sales twice, which is the problem this task removes.
+
+### Manual test guide
+Preparation: backend running, the App installed, a round running on a store with, say, 10 of an
+article.
+1. Sell 4 of it. Force-stop the App (recents → swipe away), turn airplane mode on, open the App.
+   The sell screen offers 6, not 10.
+2. Storno that receipt in the receipt details (online): 10 again. Force-stop and reopen offline:
+   still 10.
+3. Sell 2 more, force-stop **right after** the confirmation: after reopening it offers 8 (the last
+   sale is not lost).
+4. Airplane mode off: a sale of the remaining quantity goes through; selling more than 8 is not
+   offered.
+5. Finish the round, print, start a new round on another store: the sell screen shows that store's
+   stock, not the old one.
+
+### Verification
+- 765 unit tests, `ktlintCheck`, `detekt` clean. New: `StoreSessionStoreTest` (8 cases) and the
+  waiting and wrong-store cases in the Main, SelectItems, ReviewItems and ReceiptDetails tests.
+- Instrumented, emulator only: the select-items, review-items, receipt-details, main and summary
+  screen tests, 54 of 54.
+- The restart itself (steps 1 to 5) is only covered by the unit tests above; it has not been run on
+  a device yet.
