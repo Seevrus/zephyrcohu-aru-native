@@ -345,6 +345,7 @@ class ReceiptDetailsViewModelTest {
       assertEquals(101, requestCaptor.firstValue.cancelSerialNumber)
       assertEquals(2026, requestCaptor.firstValue.cancelYearCode)
 
+      verify(storeSessionStore).awaitRestored()
       verify(receiptsStore).addReceipt(cancelledReceipt)
       verify(storeSessionStore).updateExpirationQuantity(eq(10), eq(100), eq(5.0))
       verify(storeSessionStore).updateExpirationQuantity(eq(20), eq(200), eq(1.0))

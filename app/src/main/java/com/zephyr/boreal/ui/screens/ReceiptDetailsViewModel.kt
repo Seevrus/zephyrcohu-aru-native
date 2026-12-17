@@ -75,11 +75,12 @@ class ReceiptDetailsViewModel
     fun requestCancel() {
       val state = _uiState.value
       val receipt = state.receipt
-      val store = storeSessionStore.selectedStoreCurrentState.value
 
       viewModelScope.launch {
         _uiState.update { it.copy(isCancelInProgress = true, errorMessage = null) }
         try {
+          storeSessionStore.awaitRestored()
+          val store = storeSessionStore.selectedStoreCurrentState.value
           if (receipt == null) {
             _uiState.update { it.copy(errorMessage = "Számla nem található.") }
             return@launch

@@ -90,9 +90,11 @@ class SelectItemsViewModel
       viewModelScope.launch {
         userRepository.getCurrentUser().collect { resource ->
           val user = resource.getOrNull()
-          if (user?.state == UserState.ON_ROUND && storeSessionStore.selectedStoreCurrentState.value == null) {
+          if (user?.state == UserState.ON_ROUND) {
             val storeId = user.lastRound?.store?.id
-            if (storeId != null) {
+            // What was saved before a restart is the store with this round's sales taken out.
+            storeSessionStore.awaitRestored()
+            if (storeId != null && storeSessionStore.selectedStoreCurrentState.value?.id != storeId) {
               // Cached read on purpose: this runs mid-round, where the phone may be offline.
               val detailsRes = storesRepository.getStoreDetails(storeId)
               if (detailsRes is ApiResource.Success) {

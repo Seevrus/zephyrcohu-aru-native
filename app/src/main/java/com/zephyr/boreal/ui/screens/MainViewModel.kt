@@ -261,7 +261,13 @@ class MainViewModel
 
     /** Reads through the cache on purpose: this runs mid-round, where the phone may be offline. */
     private suspend fun ensureStoreSessionPopulated(storeInUseId: Int?) {
-      if (storeInUseId == null || storeSessionStore.selectedStoreCurrentState.value != null) {
+      if (storeInUseId == null) {
+        return
+      }
+
+      // What was saved before a restart is the store with this round's sales taken out.
+      storeSessionStore.awaitRestored()
+      if (storeSessionStore.selectedStoreCurrentState.value?.id == storeInUseId) {
         return
       }
 

@@ -808,6 +808,42 @@ class MainViewModelTest {
     }
 
   @Test
+  fun `ON_ROUND state refills a saved store session that belongs to another store`() =
+    runTest {
+      userStoreStateFlow.value = StoreUserState(storedToken = StoredToken("token", "2099"))
+      currentUserFlow.value = ApiResource.Success(mockUser.copy(state = DomainUserState.ON_ROUND, storeInUseId = 5))
+      isInternetReachableFlow.value = true
+      selectedStoreCurrentStateFlow.value = buildStoreDetails(9)
+      val storeDetails = buildStoreDetails(5)
+      whenever(storesRepository.getStoreDetails(5)).thenReturn(ApiResource.Success(storeDetails))
+
+      val viewModel = createViewModel()
+      val uiStateJob = backgroundScope.launch { viewModel.uiState.collect() }
+      advanceTimeBy(MainViewModel.FONT_WARMUP_DELAY_MS + 100)
+      runCurrent()
+
+      verify(storeSessionStore).setStore(storeDetails)
+      uiStateJob.cancel()
+    }
+
+  @Test
+  fun `ON_ROUND state looks at the store session only once it is restored`() =
+    runTest {
+      userStoreStateFlow.value = StoreUserState(storedToken = StoredToken("token", "2099"))
+      currentUserFlow.value = ApiResource.Success(mockUser.copy(state = DomainUserState.ON_ROUND, storeInUseId = 5))
+      isInternetReachableFlow.value = true
+      selectedStoreCurrentStateFlow.value = buildStoreDetails(5)
+
+      val viewModel = createViewModel()
+      val uiStateJob = backgroundScope.launch { viewModel.uiState.collect() }
+      advanceTimeBy(MainViewModel.FONT_WARMUP_DELAY_MS + 100)
+      runCurrent()
+
+      verify(storeSessionStore).awaitRestored()
+      uiStateJob.cancel()
+    }
+
+  @Test
   fun `no state-driven refresh happens while offline`() =
     runTest {
       userStoreStateFlow.value = StoreUserState(storedToken = StoredToken("token", "2099"))

@@ -774,6 +774,7 @@ class ReviewItemsViewModelTest {
       viewModel.confirmFinalize()
       runCurrent()
 
+      verify(storeSessionStore).awaitRestored()
       verify(receiptsStore).addReceipt(createdReceipt)
       verify(receiptsStore, never()).setCurrentReceipt(any())
       verify(receiptsStore, never()).updateCurrentReceipt(any())

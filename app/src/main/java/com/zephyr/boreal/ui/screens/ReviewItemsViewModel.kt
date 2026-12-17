@@ -190,6 +190,7 @@ class ReviewItemsViewModel
     }
 
     private suspend fun submitReceipt() {
+      storeSessionStore.awaitRestored()
       val draft = receiptsStore.currentReceipt.value
       if (_uiState.value.isSentSuccessfully || !isValidOptionalEmail(draft?.email.orEmpty())) {
         return

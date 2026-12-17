@@ -5,9 +5,12 @@ import com.zephyr.boreal.data.repository.ItemsRepository
 import com.zephyr.boreal.data.repository.StoresRepository
 import com.zephyr.boreal.data.repository.UserRepository
 import com.zephyr.boreal.domain.model.Item
+import com.zephyr.boreal.domain.model.Round
+import com.zephyr.boreal.domain.model.RoundStore
 import com.zephyr.boreal.domain.model.StoreDetails
 import com.zephyr.boreal.domain.model.StoreDetailsExpiration
 import com.zephyr.boreal.domain.model.User
+import com.zephyr.boreal.domain.model.UserState
 import com.zephyr.boreal.store.receipts.ReceiptsStore
 import com.zephyr.boreal.store.store.StoreSessionStore
 import kotlinx.coroutines.Dispatchers
@@ -25,8 +28,12 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -408,6 +415,76 @@ class SelectItemsViewModelTest {
 
       assertTrue(confirmed)
       verify(receiptsStore).setCurrentOrder(null)
+      job.cancel()
+    }
+
+  private fun details(id: Int) =
+    StoreDetails(
+      id = id,
+      name = "Store $id",
+      code = "S$id",
+      type = "S",
+      state = "R",
+      createdAt = "2026-12-17T00:00:00Z",
+      updatedAt = "2026-12-17T00:00:00Z",
+      expirations = emptyList(),
+    )
+
+  private fun userOnRoundAt(storeId: Int): User {
+    val round: Round =
+      mock {
+        on { store } doReturn RoundStore(storeId, "S$storeId", "Store $storeId")
+      }
+    return mock {
+      on { state } doReturn UserState.ON_ROUND
+      on { lastRound } doReturn round
+    }
+  }
+
+  @Test
+  fun `a restored store session of the round's store is kept`() =
+    runTest {
+      storeStateFlow.value = details(5)
+      currentUserFlow.value = ApiResource.Success(userOnRoundAt(5))
+
+      val viewModel = createViewModel()
+      val job = backgroundScope.launch { viewModel.uiState.collect {} }
+      advanceUntilIdle()
+
+      verify(storeSessionStore).awaitRestored()
+      verify(storesRepository, never()).getStoreDetails(any(), any())
+      verify(storeSessionStore, never()).setStore(any())
+      job.cancel()
+    }
+
+  @Test
+  fun `a saved store session of another store is refilled from the cache`() =
+    runTest {
+      storeStateFlow.value = details(9)
+      currentUserFlow.value = ApiResource.Success(userOnRoundAt(5))
+      whenever(storesRepository.getStoreDetails(5)).thenReturn(ApiResource.Success(details(5)))
+
+      val viewModel = createViewModel()
+      val job = backgroundScope.launch { viewModel.uiState.collect {} }
+      advanceUntilIdle()
+
+      verify(storeSessionStore).setStore(details(5))
+      job.cancel()
+    }
+
+  @Test
+  fun `an empty store session is refilled from the cache once the restore is over`() =
+    runTest {
+      currentUserFlow.value = ApiResource.Success(userOnRoundAt(5))
+      whenever(storesRepository.getStoreDetails(5)).thenReturn(ApiResource.Success(details(5)))
+
+      val viewModel = createViewModel()
+      val job = backgroundScope.launch { viewModel.uiState.collect {} }
+      advanceUntilIdle()
+
+      val order = inOrder(storeSessionStore)
+      order.verify(storeSessionStore).awaitRestored()
+      order.verify(storeSessionStore).setStore(details(5))
       job.cancel()
     }
 }
