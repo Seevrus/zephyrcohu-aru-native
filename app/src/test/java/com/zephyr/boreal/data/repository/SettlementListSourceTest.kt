@@ -100,6 +100,7 @@ class SettlementListSourceTest {
       val print = source().observe(flowOf(SettlementScope.ROUND), isClosing = false, fetchMissingDay = false).first()
 
       assertEquals(1, print.roundCount)
+      assertEquals(1, print.settlement!!.rounds.size)
       assertTrue(print.text!!.contains("Állapot  : Folyamatban"))
     }
 
@@ -109,6 +110,7 @@ class SettlementListSourceTest {
       val print = source().observe(flowOf(SettlementScope.DAY), isClosing = false, fetchMissingDay = false).first()
 
       assertEquals(2, print.roundCount)
+      assertEquals(2, print.settlement!!.rounds.size)
       assertTrue(print.text!!.contains("Nap      : 2026.12.10 (2 kör)"))
       assertFalse(print.isEarlierRoundsMissing)
     }
@@ -193,6 +195,7 @@ class SettlementListSourceTest {
         ).observe(flowOf(SettlementScope.DAY), isClosing = false, fetchMissingDay = false).first()
 
       assertNull(print.text)
+      assertNull(print.settlement)
     }
 
   @Test

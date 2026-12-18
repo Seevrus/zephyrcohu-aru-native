@@ -3,6 +3,7 @@ package com.zephyr.boreal.ui.screens
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zephyr.boreal.data.repository.SettlementListSource
+import com.zephyr.boreal.domain.model.Settlement
 import com.zephyr.boreal.domain.model.SettlementScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,6 +19,7 @@ data class SettlementUiState(
   val isPrintEnabled: Boolean = false,
   val scope: SettlementScope = SettlementScope.ROUND,
   val textToPrint: String? = null,
+  val settlement: Settlement? = null,
   val suggestedFileName: String = "",
   val roundCount: Int = 0,
   val receiptCount: Int = 0,
@@ -48,6 +50,7 @@ class RoundSettlementViewModel
                 isPrintEnabled = print.text != null,
                 scope = selectedScope.value,
                 textToPrint = print.text,
+                settlement = print.settlement,
                 suggestedFileName = print.suggestedFileName,
                 roundCount = print.roundCount,
                 receiptCount = print.receiptCount,

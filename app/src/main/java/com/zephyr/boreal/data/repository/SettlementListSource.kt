@@ -1,6 +1,7 @@
 package com.zephyr.boreal.data.repository
 
 import com.zephyr.boreal.di.DefaultDispatcher
+import com.zephyr.boreal.domain.model.Settlement
 import com.zephyr.boreal.domain.model.SettlementScope
 import com.zephyr.boreal.domain.model.UserState
 import com.zephyr.boreal.domain.model.day
@@ -22,6 +23,7 @@ import javax.inject.Inject
 /** What a settlement screen shows and prints; [text] is null when the user has no round to list. */
 data class SettlementPrint(
   val text: String? = null,
+  val settlement: Settlement? = null,
   val suggestedFileName: String = "",
   val roundCount: Int = 0,
   val receiptCount: Int = 0,
@@ -91,6 +93,7 @@ class SettlementListSource
 
             SettlementPrint(
               text = PrintEndErrandTextBuilder.build(settlement, LocalDateTime.now()),
+              settlement = settlement,
               suggestedFileName =
                 if (selected == SettlementScope.DAY) {
                   DevPrintFileNameBuilder.buildForDay(day)

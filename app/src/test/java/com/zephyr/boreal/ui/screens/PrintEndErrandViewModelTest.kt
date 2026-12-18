@@ -3,6 +3,7 @@ package com.zephyr.boreal.ui.screens
 import com.zephyr.boreal.data.local.dao.CacheMetadataDao
 import com.zephyr.boreal.data.repository.SettlementListSource
 import com.zephyr.boreal.data.repository.SettlementPrint
+import com.zephyr.boreal.domain.model.Settlement
 import com.zephyr.boreal.domain.model.SettlementScope
 import com.zephyr.boreal.store.receipts.ReceiptsStore
 import com.zephyr.boreal.store.store.StoreSessionStore
@@ -48,6 +49,7 @@ class PrintEndErrandViewModelTest {
     answerWith { scope ->
       SettlementPrint(
         text = "list-$scope",
+        settlement = Settlement(userName = "list-$scope", name = "n", rounds = emptyList()),
         suggestedFileName = "file.txt",
         roundCount = if (scope == SettlementScope.DAY) 2 else 1,
         receiptCount = 3,
@@ -83,6 +85,7 @@ class PrintEndErrandViewModelTest {
       assertTrue(state.isPrintEnabled)
       assertEquals(SettlementScope.ROUND, state.scope)
       assertEquals("list-ROUND", state.textToPrint)
+      assertEquals("list-ROUND", state.settlement?.userName)
       assertEquals(1, state.roundCount)
       uiStateJob.cancel()
     }
@@ -113,6 +116,11 @@ class PrintEndErrandViewModelTest {
 
       assertEquals(SettlementScope.DAY, viewModel.uiState.value.scope)
       assertEquals("list-DAY", viewModel.uiState.value.textToPrint)
+      assertEquals(
+        "list-DAY",
+        viewModel.uiState.value.settlement
+          ?.userName,
+      )
       assertEquals(2, viewModel.uiState.value.roundCount)
       uiStateJob.cancel()
     }

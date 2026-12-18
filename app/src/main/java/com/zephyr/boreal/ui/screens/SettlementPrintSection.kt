@@ -59,6 +59,11 @@ internal fun SettlementPrintSection(
       Text(text = stringResource(R.string.settlement_earlier_rounds_missing))
     }
 
+    uiState.settlement?.let {
+      Spacer(modifier = Modifier.height(16.dp))
+      SettlementListView(it)
+    }
+
     Spacer(modifier = Modifier.height(16.dp))
     if (uiState.receiptCount > 0) {
       Text(text = stringResource(R.string.settlement_print_intro))

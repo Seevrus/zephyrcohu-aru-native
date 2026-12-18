@@ -5,8 +5,12 @@ import com.zephyr.boreal.domain.model.Round
 import com.zephyr.boreal.domain.model.Settlement
 import com.zephyr.boreal.domain.model.SettlementReceipt
 import com.zephyr.boreal.domain.model.SettlementRound
+import com.zephyr.boreal.domain.model.SettlementTotals
 import com.zephyr.boreal.domain.model.User
+import com.zephyr.boreal.domain.model.dayTotals
+import com.zephyr.boreal.domain.model.sortedRounds
 import com.zephyr.boreal.domain.model.toSettlementReceipt
+import com.zephyr.boreal.domain.model.totals
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -110,12 +114,12 @@ object PrintEndErrandTextBuilder {
     settlement: Settlement,
     printedAt: LocalDateTime = LocalDateTime.now(),
   ): String {
-    val rounds = settlement.rounds.sortedBy { it.round.id }
+    val rounds = settlement.sortedRounds
     val title = title(settlement, printedAt)
 
     if (rounds.size == 1) {
       val only = rounds.single()
-      val totals = computeTotals(only.receipts)
+      val totals = only.totals
       val header = "$title\n${roundLines(only.round)}\n${dateRangeLine(only.round, printedAt)}\n${statusLine(only)}"
 
       return "\n$header\n\n${receiptsList(only.receipts)}${totalsText(totals)}\n${footer(totals)}\n"
@@ -125,9 +129,9 @@ object PrintEndErrandTextBuilder {
     val sections =
       rounds.joinToString(separator = "") { round ->
         "\n${roundLines(round.round)}\n${statusLine(round)}\n\n" +
-          "${receiptsList(round.receipts)}${totalsText(computeTotals(round.receipts))}\n"
+          "${receiptsList(round.receipts)}${totalsText(round.totals)}\n"
       }
-    val dayTotals = computeTotals(rounds.flatMap { it.receipts })
+    val dayTotals = settlement.dayTotals
 
     return "\n$header\n$sections\n" +
       "${totalsText(dayTotals, DAY_TOTAL_LABEL, DAY_CASH_LABEL)}\n${footer(dayTotals)}\n"
@@ -219,31 +223,8 @@ object PrintEndErrandTextBuilder {
       "$ITEMS_SEPARATOR\n"
   }
 
-  private data class Totals(
-    val quantity: Double,
-    val amount: Double,
-    val cashAmount: Double,
-    val numberOfReceipts: Int,
-  )
-
-  private fun computeTotals(receipts: List<SettlementReceipt>): Totals =
-    receipts.fold(Totals(0.0, 0.0, 0.0, 0)) { acc, receipt ->
-      val numberOfReceipts = acc.numberOfReceipts + if (receipt.cancelSerialNumber == null) 1 else 2
-
-      if (receipt.isCanceled) {
-        acc.copy(numberOfReceipts = numberOfReceipts)
-      } else {
-        acc.copy(
-          quantity = acc.quantity + receipt.quantity,
-          amount = acc.amount + receipt.roundedAmount,
-          cashAmount = acc.cashAmount + if (receipt.paymentDays > 0) 0.0 else receipt.roundedAmount,
-          numberOfReceipts = numberOfReceipts,
-        )
-      }
-    }
-
   private fun totalsText(
-    totals: Totals,
+    totals: SettlementTotals,
     totalLabel: String = ROUND_TOTAL_LABEL,
     cashLabel: String = ROUND_CASH_LABEL,
   ): String =
@@ -255,7 +236,7 @@ object PrintEndErrandTextBuilder {
       )} ${padLeftSide(totals.cashAmount, AMOUNT_WIDTH)}\n" +
       TOTALS_SEPARATOR
 
-  private fun footer(totals: Totals): String =
+  private fun footer(totals: SettlementTotals): String =
     "A számlákat és a készpénzt:\n" +
       "\n" +
       "\n" +

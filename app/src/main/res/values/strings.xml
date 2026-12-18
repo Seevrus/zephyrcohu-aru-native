@@ -43,6 +43,17 @@
     <string name="settlement_earlier_rounds_missing">Korábbi körök nem elérhetők offline.</string>
     <string name="settlement_print_intro">A lista a nyomtatóhoz történő kapcsolódás után a „Nyomtatás indítása” gombra koppintva nyomtatható ki.</string>
     <string name="settlement_nothing_to_print">Még nem készült számla, ezért nincs mit nyomtatni.</string>
+    <string name="settlement_round_heading">%1$d. kör · %2$s</string>
+    <string name="settlement_round_in_progress">Folyamatban</string>
+    <string name="settlement_round_closed">Lezárva</string>
+    <string name="settlement_round_empty">Nincs számla ebben a körben</string>
+    <string name="settlement_receipt_serial">%1$d/%2$d · %3$s</string>
+    <string name="settlement_receipt_cancel_serial">%1$d/%2$d</string>
+    <string name="settlement_total_receipts">Összesen (%1$d db számla)</string>
+    <string name="settlement_total_cash">Készpénzes számlák összesen</string>
+    <string name="settlement_day_total_receipts">Nap összesen (%1$d db számla)</string>
+    <string name="settlement_day_total_cash">Nap készpénzes számlák összesen</string>
+    <string name="settlement_day_quantity">Számlázott készlet összesen: %1$s karton</string>
     <string name="print_end_errand_return_button">Visszatérés a kezdőképernyőre</string>
     <string name="screen_print_title">Nyomtatás</string>
     <string name="tile_change_secret">PIN-kód / minta módosítása</string>

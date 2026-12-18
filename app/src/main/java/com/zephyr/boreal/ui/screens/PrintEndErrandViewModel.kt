@@ -50,6 +50,7 @@ class PrintEndErrandViewModel
                 isPrintEnabled = print.text != null,
                 scope = selectedScope.value,
                 textToPrint = print.text,
+                settlement = print.settlement,
                 suggestedFileName = print.suggestedFileName,
                 roundCount = print.roundCount,
                 receiptCount = print.receiptCount,

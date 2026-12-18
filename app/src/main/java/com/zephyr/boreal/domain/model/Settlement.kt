@@ -6,7 +6,9 @@ package com.zephyr.boreal.domain.model
  */
 data class SettlementReceipt(
   val serialNumber: Int,
+  val yearCode: Int,
   val cancelSerialNumber: Int?,
+  val cancelYearCode: Int?,
   val buyerName: String,
   val buyerVatNumber: String?,
   val roundedAmount: Double,
@@ -22,6 +24,17 @@ data class SettlementRound(
   val isInProgress: Boolean,
 )
 
+/**
+ * The figures a settlement list ends in. A cancelled invoice counts as two invoices (it and its
+ * storno) and adds no amount or quantity.
+ */
+data class SettlementTotals(
+  val quantity: Double,
+  val amount: Double,
+  val cashAmount: Double,
+  val numberOfReceipts: Int,
+)
+
 /** The rounds of one day of one driver, oldest first. A list of several rounds ends in day totals. */
 data class Settlement(
   val userName: String,
@@ -29,10 +42,44 @@ data class Settlement(
   val rounds: List<SettlementRound>,
 )
 
+/** The invoices of the round by serial number. */
+val SettlementRound.sortedReceipts: List<SettlementReceipt>
+  get() = receipts.sortedBy { it.serialNumber }
+
+/** The totals of the round's invoices. */
+val SettlementRound.totals: SettlementTotals
+  get() = receipts.totals()
+
+/** The rounds, oldest first. */
+val Settlement.sortedRounds: List<SettlementRound>
+  get() = rounds.sortedBy { it.round.id }
+
+/** The totals over every round of the list. */
+val Settlement.dayTotals: SettlementTotals
+  get() = rounds.flatMap { it.receipts }.totals()
+
+private fun List<SettlementReceipt>.totals(): SettlementTotals =
+  fold(SettlementTotals(0.0, 0.0, 0.0, 0)) { acc, receipt ->
+    val numberOfReceipts = acc.numberOfReceipts + if (receipt.cancelSerialNumber == null) 1 else 2
+
+    if (receipt.isCanceled) {
+      acc.copy(numberOfReceipts = numberOfReceipts)
+    } else {
+      acc.copy(
+        quantity = acc.quantity + receipt.quantity,
+        amount = acc.amount + receipt.roundedAmount,
+        cashAmount = acc.cashAmount + if (receipt.paymentDays > 0) 0.0 else receipt.roundedAmount,
+        numberOfReceipts = numberOfReceipts,
+      )
+    }
+  }
+
 fun Receipt.toSettlementReceipt() =
   SettlementReceipt(
     serialNumber = serialNumber,
+    yearCode = yearCode,
     cancelSerialNumber = cancelSerialNumber,
+    cancelYearCode = cancelYearCode,
     buyerName = buyer.name,
     buyerVatNumber = buyer.vatNumber,
     roundedAmount = roundedAmount,
@@ -44,7 +91,9 @@ fun Receipt.toSettlementReceipt() =
 fun RoundReceipt.toSettlementReceipt() =
   SettlementReceipt(
     serialNumber = serialNumber,
+    yearCode = yearCode,
     cancelSerialNumber = cancelSerialNumber,
+    cancelYearCode = cancelYearCode,
     buyerName = buyer.name,
     buyerVatNumber = buyer.vatNumber,
     roundedAmount = roundedAmount,

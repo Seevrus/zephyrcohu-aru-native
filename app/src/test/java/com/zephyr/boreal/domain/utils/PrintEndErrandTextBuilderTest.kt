@@ -13,6 +13,7 @@ import com.zephyr.boreal.domain.model.Settlement
 import com.zephyr.boreal.domain.model.SettlementRound
 import com.zephyr.boreal.domain.model.User
 import com.zephyr.boreal.domain.model.UserState
+import com.zephyr.boreal.domain.model.dayTotals
 import com.zephyr.boreal.domain.model.toSettlementReceipt
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -347,6 +348,27 @@ class PrintEndErrandTextBuilderTest {
 
   private fun settlement(vararg rounds: SettlementRound) =
     Settlement(userName = "user1", name = "Kovács Béla", rounds = rounds.toList())
+
+  @Test
+  fun `the totals on paper are the totals of the model`() {
+    val settlement =
+      settlement(
+        settlementRound(
+          17,
+          isInProgress = false,
+          buildRoundReceipt(serialNumber = 1, quantity = 2.0, roundedAmount = 100.0),
+          buildRoundReceipt(serialNumber = 2, quantity = 1.0, roundedAmount = 200.0, paymentDays = 8),
+          buildRoundReceipt(serialNumber = 3, cancelSerialNumber = 4, cancelYearCode = 26, roundedAmount = 50.0),
+        ),
+      )
+    val totals = settlement.dayTotals
+    val text = PrintEndErrandTextBuilder.build(settlement, printedAt)
+
+    assertTrue(text.contains("(${totals.numberOfReceipts} db számla)"))
+    assertTrue(text.contains("${TextPadding.padLeftSide("${totals.amount.toLong()}", 9)}\n"))
+    assertTrue(text.contains("${TextPadding.padLeftSide("${totals.cashAmount.toLong()}", 9)}\n"))
+    assertTrue(text.contains("${TextPadding.padLeftSide("${totals.quantity.toLong()}", 15)} karton"))
+  }
 
   @Test
   fun `the list is titled as a settlement list and carries the print time`() {

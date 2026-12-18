@@ -2,6 +2,7 @@ package com.zephyr.boreal.ui.screens
 
 import com.zephyr.boreal.data.repository.SettlementListSource
 import com.zephyr.boreal.data.repository.SettlementPrint
+import com.zephyr.boreal.domain.model.Settlement
 import com.zephyr.boreal.domain.model.SettlementScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -37,6 +38,7 @@ class RoundSettlementViewModelTest {
       (invocation.arguments[0] as Flow<SettlementScope>).map { scope ->
         SettlementPrint(
           text = "list-$scope",
+          settlement = Settlement(userName = "list-$scope", name = "n", rounds = emptyList()),
           roundCount = if (scope == SettlementScope.DAY) 3 else 1,
           receiptCount = 5,
           isOnRound = true,
@@ -63,6 +65,7 @@ class RoundSettlementViewModelTest {
       assertTrue(state.isPrintEnabled)
       assertEquals(SettlementScope.ROUND, state.scope)
       assertEquals("list-ROUND", state.textToPrint)
+      assertEquals("list-ROUND", state.settlement?.userName)
       assertTrue(state.isOnRound)
       job.cancel()
     }
@@ -80,6 +83,7 @@ class RoundSettlementViewModelTest {
       val state = viewModel.uiState.value
       assertEquals(SettlementScope.DAY, state.scope)
       assertEquals(3, state.roundCount)
+      assertEquals("list-DAY", state.settlement?.userName)
       assertTrue(state.isEarlierRoundsMissing)
       job.cancel()
     }
