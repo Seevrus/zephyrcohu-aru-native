@@ -153,6 +153,12 @@ fun SelectItemsScreen(
             )
           }
         }
+        com.zephyr.boreal.ui.components.BorealButton(
+          text = stringResource(R.string.dialog_cancel),
+          variant = com.zephyr.boreal.ui.components.ButtonVariant.NEUTRAL,
+          modifier = Modifier.padding(horizontal = 32.dp),
+          onClick = { isScanning = false },
+        )
       }
     }
     return

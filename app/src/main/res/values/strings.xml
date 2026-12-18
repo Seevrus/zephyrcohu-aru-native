@@ -247,6 +247,8 @@
     <string name="scanner_accept_and_back">Elfogadás és vissza</string>
     <string name="scanner_permission_required">Kamera engedély szükséges a vonalkód olvasáshoz</string>
     <string name="scanner_open_settings">Beállítások megnyitása</string>
+    <string name="scanner_aim_hint">Célozza a kódot a keresztre, majd koppintson</string>
+    <string name="scanner_shutter">Beolvasás</string>
 
     <!-- Select Items -->
     <string name="select_items_title">Tételek</string>

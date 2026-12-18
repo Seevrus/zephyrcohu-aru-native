@@ -139,6 +139,12 @@ fun SelectItemsFromStoreScreen(
             )
           }
         }
+        BorealButton(
+          text = stringResource(R.string.dialog_cancel),
+          variant = ButtonVariant.NEUTRAL,
+          modifier = Modifier.padding(horizontal = 32.dp),
+          onClick = { isScanning = false },
+        )
       }
     }
     return
