@@ -34,7 +34,6 @@ fun ErrandsScreen(
   onNavigateToStartErrand: () -> Unit = {},
   onNavigateToEndErrand: () -> Unit = {},
   onNavigateToSettlement: () -> Unit = {},
-  onNavigateToErrandHistory: () -> Unit = {},
   viewModel: ErrandsViewModel = hiltViewModel(),
 ) {
   val uiState by viewModel.uiState.collectAsState()
@@ -46,7 +45,6 @@ fun ErrandsScreen(
         ErrandsEvent.NavigateToStartErrand -> onNavigateToStartErrand()
         ErrandsEvent.NavigateToEndErrand -> onNavigateToEndErrand()
         ErrandsEvent.NavigateToSettlement -> onNavigateToSettlement()
-        ErrandsEvent.NavigateToErrandHistory -> onNavigateToErrandHistory()
       }
     }
   }

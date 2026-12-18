@@ -35,25 +35,6 @@ class RoundsRepository
     cacheMetadataDao: CacheMetadataDao,
     @param:ApplicationScope private val scope: CoroutineScope,
   ) : BaseRepository(connectivityObserver, userSessionStore, cacheMetadataDao) {
-    fun getRounds(): Flow<ApiResource<List<Round>>> =
-      networkBoundResource(
-        query = {
-          roundDao.getAllRounds().map { entities ->
-            entities
-              .map { it.toDomain() }
-              .filter { it.roundFinished != null }
-              .sortedByDescending { it.roundFinished }
-          }
-        },
-        fetch = {
-          apiService.getRounds(scope = SCOPE_USER).data
-        },
-        saveFetchResult = { dtos ->
-          roundDao.insertRounds(dtos.map { it.toEntity() })
-        },
-        queryKey = "get_rounds",
-      )
-
     /** The finished rounds that started on [date], from the cache. */
     fun observeDay(date: String): Flow<List<Round>> =
       roundDao.getRoundsStartedOn(date).map { entities ->

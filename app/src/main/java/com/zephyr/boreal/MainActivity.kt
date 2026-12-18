@@ -54,7 +54,6 @@ import com.zephyr.boreal.ui.screens.ReviewItemsViewModel
 import com.zephyr.boreal.ui.screens.ReviewStorageChangesScreen
 import com.zephyr.boreal.ui.screens.ReviewStorageChangesViewModel
 import com.zephyr.boreal.ui.screens.RoundSettlementScreen
-import com.zephyr.boreal.ui.screens.RoundsListScreen
 import com.zephyr.boreal.ui.screens.SearchPartnerNavScreen
 import com.zephyr.boreal.ui.screens.SearchPartnerNavViewModel
 import com.zephyr.boreal.ui.screens.SecretSetupScreen
@@ -248,19 +247,6 @@ fun BorealNavHost(
     }
     composable("print_end_errand") {
       PrintEndErrandRoute(navController)
-    }
-    composable("errand_history") {
-      RoundsListScreen(
-        onRoundClick = { roundId ->
-          navController.navigate("errand_history/$roundId")
-        },
-      )
-    }
-    composable(
-      "errand_history/{roundId}",
-      arguments = listOf(navArgument("roundId") { type = NavType.IntType }),
-    ) {
-      RoundDetailsRoute()
     }
     composable("stock_list") {
       StockListScreen()
@@ -503,9 +489,6 @@ private fun ErrandsRoute(navController: androidx.navigation.NavHostController) {
     },
     onNavigateToSettlement = {
       navController.navigate("round_settlement")
-    },
-    onNavigateToErrandHistory = {
-      navController.navigate("errand_history")
     },
   )
 }

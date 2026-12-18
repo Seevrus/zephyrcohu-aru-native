@@ -9,9 +9,6 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface RoundDao {
-  @Query("SELECT * FROM rounds")
-  fun getAllRounds(): Flow<List<RoundEntity>>
-
   @Query("SELECT * FROM rounds WHERE roundStarted LIKE :date || '%'")
   fun getRoundsStartedOn(date: String): Flow<List<RoundEntity>>
 

@@ -4,7 +4,6 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zephyr.boreal.R
-import com.zephyr.boreal.data.repository.RoundsRepository
 import com.zephyr.boreal.data.repository.UserRepository
 import com.zephyr.boreal.domain.model.User
 import com.zephyr.boreal.domain.model.UserState
@@ -31,15 +30,12 @@ sealed interface ErrandsEvent {
   data object NavigateToEndErrand : ErrandsEvent
 
   data object NavigateToSettlement : ErrandsEvent
-
-  data object NavigateToErrandHistory : ErrandsEvent
 }
 
 enum class ErrandTileId {
   START,
   END,
   SETTLEMENT,
-  LIST,
 }
 
 data class ErrandsUiState(
@@ -55,7 +51,6 @@ class ErrandsViewModel
     private val userRepository: UserRepository,
     private val connectivityObserver: ConnectivityObserver,
     private val printSettingsStore: PrintSettingsStore,
-    private val roundsRepository: RoundsRepository,
   ) : ViewModel() {
     private val alertStateFlow = MutableStateFlow<AlertUiState?>(null)
     private val eventChannel = Channel<ErrandsEvent>()
@@ -65,7 +60,6 @@ class ErrandsViewModel
       val user: User?,
       val isOnline: Boolean,
       val hasPrinter: Boolean,
-      val roundsCount: Int,
     )
 
     private val errandsContextFlow =
@@ -73,13 +67,11 @@ class ErrandsViewModel
         userRepository.getCurrentUser(),
         connectivityObserver.isInternetReachable,
         printSettingsStore.printSettingsState,
-        roundsRepository.getRounds(),
-      ) { userRes, isOnline, printSettings, roundsRes ->
+      ) { userRes, isOnline, printSettings ->
         ErrandsContext(
           user = userRes.getOrNull(),
           isOnline = isOnline,
           hasPrinter = printSettings.selectedPrinterMacAddress != null,
-          roundsCount = roundsRes.getOrNull()?.size ?: 0,
         )
       }.distinctUntilChanged()
 
@@ -114,7 +106,6 @@ class ErrandsViewModel
         createStartErrandTile(ctx.user, ctx.isOnline),
         createEndErrandTile(ctx.user, ctx.isOnline),
         createSettlementTile(ctx.user),
-        createListErrandsTile(ctx.roundsCount),
       )
 
     private fun createStartErrandTile(
@@ -185,25 +176,6 @@ class ErrandsViewModel
       )
     }
 
-    private fun createListErrandsTile(roundsCount: Int): TileUiModel<ErrandTileId> {
-      var state = TileVariant.DISABLED
-      var messageResId: Int? = null
-
-      if (roundsCount > 0) {
-        state = TileVariant.NEUTRAL
-      } else {
-        messageResId = R.string.errands_list_disabled_empty
-      }
-
-      return TileUiModel(
-        id = ErrandTileId.LIST,
-        titleResId = R.string.tile_errands_list,
-        variant = state,
-        iconResId = R.drawable.assignment_turned_in,
-        disabledMessageResId = messageResId,
-      )
-    }
-
     fun onTileClick(tile: TileUiModel<ErrandTileId>) {
       if (tile.variant == TileVariant.DISABLED) {
         showAlert(tile.disabledMessageResId)
@@ -213,7 +185,6 @@ class ErrandsViewModel
             ErrandTileId.START -> eventChannel.send(ErrandsEvent.NavigateToStartErrand)
             ErrandTileId.END -> eventChannel.send(ErrandsEvent.NavigateToEndErrand)
             ErrandTileId.SETTLEMENT -> eventChannel.send(ErrandsEvent.NavigateToSettlement)
-            ErrandTileId.LIST -> eventChannel.send(ErrandsEvent.NavigateToErrandHistory)
           }
         }
       }

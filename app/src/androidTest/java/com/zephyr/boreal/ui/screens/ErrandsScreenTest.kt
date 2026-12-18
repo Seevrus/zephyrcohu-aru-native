@@ -22,7 +22,7 @@ class ErrandsScreenTest {
     val appTitle = context.getString(R.string.screen_errands_title)
     val startTitle = context.getString(R.string.tile_errands_start)
     val endTitle = context.getString(R.string.tile_errands_end)
-    val listTitle = context.getString(R.string.tile_errands_list)
+    val settlementTitle = context.getString(R.string.tile_errands_settlement)
 
     composeTestRule.setContent {
       BorealTheme {
@@ -45,10 +45,10 @@ class ErrandsScreenTest {
                     iconResId = R.drawable.stop_circle,
                   ),
                   TileUiModel(
-                    id = ErrandTileId.LIST,
-                    titleResId = R.string.tile_errands_list,
+                    id = ErrandTileId.SETTLEMENT,
+                    titleResId = R.string.tile_errands_settlement,
                     variant = TileVariant.NEUTRAL,
-                    iconResId = R.drawable.assignment_turned_in,
+                    iconResId = R.drawable.receipt_solid_full,
                   ),
                 ),
             ),
@@ -64,7 +64,7 @@ class ErrandsScreenTest {
     // Assert Tiles
     composeTestRule.onNodeWithText(startTitle).assertIsDisplayed()
     composeTestRule.onNodeWithText(endTitle).assertIsDisplayed()
-    composeTestRule.onNodeWithText(listTitle).assertIsDisplayed()
+    composeTestRule.onNodeWithText(settlementTitle).assertIsDisplayed()
   }
 
   @Test

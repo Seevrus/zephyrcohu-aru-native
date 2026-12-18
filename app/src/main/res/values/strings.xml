@@ -106,7 +106,6 @@
     <string name="tile_errands_settlement">Körelszámoló lista</string>
     <string name="errands_start_disabled_offline">Kör indításához internetkapcsolat szükséges.</string>
     <string name="errands_end_disabled_offline">Kör zárásához internetkapcsolat szükséges.</string>
-    <string name="tile_errands_list">Lezárt körök</string>
     <string name="errands_start_disabled_loading">Rakodás közben kör nem indítható.</string>
     <string name="errands_start_disabled_on_round">Körindítás előtt szükséges a megkezdett kör zárása.</string>
     <string name="errands_end_disabled_not_on_round">A funkció csak körindítás után érhető el.</string>
@@ -153,18 +152,6 @@
     <string name="round_info_partner_list">Boltlista:</string>
     <string name="round_info_store">Raktár:</string>
     <string name="round_info_started">Kör kezdete:</string>
-
-    <!-- Errand History (Rounds List / Round Details) -->
-    <string name="screen_rounds_list_title">Körlista</string>
-    <string name="rounds_list_loading">Körök betöltése folyamatban...</string>
-    <string name="rounds_list_item_started">Indítva:</string>
-    <string name="rounds_list_item_finished">Lezárva:</string>
-    <string name="screen_round_details_title">Kör részletek</string>
-    <string name="round_details_loading">Kör betöltése folyamatban...</string>
-    <string name="round_details_store_label">Raktár:</string>
-    <string name="round_details_started_label">Kör kezdete:</string>
-    <string name="round_details_finished_label">Kör vége:</string>
-    <string name="round_details_partner_list_label">Partnerlista:</string>
 
     <!-- Select Store (Storage) -->
     <string name="screen_select_store_title">Raktár kiválasztása</string>

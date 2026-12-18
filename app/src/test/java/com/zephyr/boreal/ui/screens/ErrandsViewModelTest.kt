@@ -2,7 +2,6 @@ package com.zephyr.boreal.ui.screens
 
 import com.zephyr.boreal.R
 import com.zephyr.boreal.data.repository.ApiResource
-import com.zephyr.boreal.data.repository.RoundsRepository
 import com.zephyr.boreal.data.repository.UserRepository
 import com.zephyr.boreal.domain.model.Round
 import com.zephyr.boreal.domain.model.User
@@ -35,13 +34,11 @@ class ErrandsViewModelTest {
   private val userRepository: UserRepository = mock()
   private val connectivityObserver: ConnectivityObserver = mock()
   private val printSettingsStore: PrintSettingsStore = mock()
-  private val roundsRepository: RoundsRepository = mock()
   private val testDispatcher = StandardTestDispatcher()
 
   private val isInternetReachableFlow = MutableStateFlow(true)
   private val printSettingsFlow = MutableStateFlow(PrintSettingsState())
   private val currentUserFlow = MutableStateFlow<ApiResource<User>>(ApiResource.Loading())
-  private val roundsFlow = MutableStateFlow<ApiResource<List<Round>>>(ApiResource.Success(emptyList()))
 
   @BeforeEach
   fun setUp() {
@@ -49,7 +46,6 @@ class ErrandsViewModelTest {
     whenever(userRepository.getCurrentUser()).thenReturn(currentUserFlow)
     whenever(connectivityObserver.isInternetReachable).thenReturn(isInternetReachableFlow)
     whenever(printSettingsStore.printSettingsState).thenReturn(printSettingsFlow)
-    whenever(roundsRepository.getRounds()).thenReturn(roundsFlow)
   }
 
   @AfterEach
@@ -62,7 +58,6 @@ class ErrandsViewModelTest {
       userRepository,
       connectivityObserver,
       printSettingsStore,
-      roundsRepository,
     )
 
   @Test
@@ -310,55 +305,37 @@ class ErrandsViewModelTest {
     }
 
   @Test
-  fun `List tile should be NEUTRAL when rounds are present`() =
+  fun `the hub offers the start, end and settlement tiles and nothing else`() =
     runTest {
       printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = "00:11:22:33:44:55")
-      isInternetReachableFlow.value = true
-      roundsFlow.value = ApiResource.Success(listOf(mock<Round>()))
 
       val viewModel = createViewModel()
       backgroundScope.launch { viewModel.uiState.collect() }
       runCurrent()
 
-      val listTile =
+      assertEquals(
+        listOf(ErrandTileId.START, ErrandTileId.END, ErrandTileId.SETTLEMENT),
         viewModel.uiState.value.tiles
-          .find { it.id == ErrandTileId.LIST }
-      assertEquals(TileVariant.NEUTRAL, listTile?.variant)
+          .map { it.id },
+      )
     }
 
   @Test
-  fun `List tile should be DISABLED when no rounds are present`() =
+  fun `clicking a disabled tile raises the alert, and dismissing it clears it`() =
     runTest {
       printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = "00:11:22:33:44:55")
-      isInternetReachableFlow.value = true
-      roundsFlow.value = ApiResource.Success(emptyList())
+      val mockUser = mock<User>()
+      whenever(mockUser.state).thenReturn(com.zephyr.boreal.domain.model.UserState.IDLE)
+      currentUserFlow.value = ApiResource.Success(mockUser)
 
       val viewModel = createViewModel()
       backgroundScope.launch { viewModel.uiState.collect() }
       runCurrent()
 
-      val listTile =
+      viewModel.onTileClick(
         viewModel.uiState.value.tiles
-          .find { it.id == ErrandTileId.LIST }
-      assertEquals(TileVariant.DISABLED, listTile?.variant)
-      assertEquals(R.string.errands_list_disabled_empty, listTile?.disabledMessageResId)
-    }
-
-  @Test
-  fun `Clicking disabled tile should trigger alert`() =
-    runTest {
-      printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = "00:11:22:33:44:55")
-      isInternetReachableFlow.value = true
-      roundsFlow.value = ApiResource.Success(emptyList()) // Disables LIST tile
-
-      val viewModel = createViewModel()
-      backgroundScope.launch { viewModel.uiState.collect() }
-      runCurrent()
-
-      val listTile =
-        viewModel.uiState.value.tiles
-          .find { it.id == ErrandTileId.LIST }!!
-      viewModel.onTileClick(listTile)
+          .first { it.id == ErrandTileId.SETTLEMENT },
+      )
       runCurrent()
 
       assertNotNull(viewModel.uiState.value.alertState)
@@ -367,25 +344,6 @@ class ErrandsViewModelTest {
         viewModel.uiState.value.alertState
           ?.messageResId,
       )
-    }
-
-  @Test
-  fun `Alert dismissal should clear alert state`() =
-    runTest {
-      printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = "00:11:22:33:44:55")
-      isInternetReachableFlow.value = true
-      roundsFlow.value = ApiResource.Success(emptyList())
-
-      val viewModel = createViewModel()
-      backgroundScope.launch { viewModel.uiState.collect() }
-      runCurrent()
-
-      val listTile =
-        viewModel.uiState.value.tiles
-          .find { it.id == ErrandTileId.LIST }!!
-      viewModel.onTileClick(listTile)
-      runCurrent()
-      assertNotNull(viewModel.uiState.value.alertState)
 
       viewModel.dismissAlert()
       runCurrent()
