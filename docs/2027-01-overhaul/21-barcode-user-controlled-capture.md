@@ -69,3 +69,52 @@ Nothing.
 ## References
 `ui/components/BarcodeScanner.kt`, `ui/screens/SelectItemsScreen.kt`,
 `SelectItemsFromStoreScreen.kt`, `gradle/libs.versions.toml`.
+
+## Status
+
+Done (App). The multi-barcode check on a real device has **not** been run (see the guide below).
+
+**What was built**
+- `ui/components/BarcodeSelection.kt` (pure logic): `BarcodeCandidate`, `BarcodeSelection.select` (the
+  box under the reticle, of several the one with the nearer centre, else the nearest within the
+  threshold), `BarcodeSelection.hit` (a tap, with slop, the smallest box if several) and
+  `BarcodeCommitLatch` (one commit only).
+- `ui/components/BarcodeScanner.kt`: `BarcodeScanner(onBarcodeScanned, modifier)` keeps its signature, so
+  `SelectItemsScreen` and `SelectItemsFromStoreScreen` are untouched. The camera is now a
+  `LifecycleCameraController` with a `MlKitAnalyzer` in view coordinates, so detection is continuous and
+  nothing is committed by itself. `BarcodeCaptureContent` (no camera in it) draws the cross, a thin
+  outline for every barcode, a thick one for the selected, the value chip and a large round shutter.
+  Shutter or a tap on an outline commits; a tap elsewhere focuses (`FocusMeteringAction` and a short ring).
+  A commit freezes the overlay on the chosen box for 400 ms, then calls the callback once.
+- New dependency (approved in the spec): `androidx.camera:camera-mlkit-vision` 1.6.2, on the existing
+  `camerax` version.
+- Strings: `scanner_aim_hint`, `scanner_shutter`.
+- Added on request: a "Mégsem" (cancel) button under the scanner on both screens (reuses `dialog_cancel`). It is
+  there before and after a scan, leaves the scanner without taking the code, and sits below
+  "Elfogadás és vissza" once a code has been scanned. Same effect as the back key.
+
+**My calls** (the spec left them open): the reticle is the centre of the preview; nearest-box threshold
+40 dp; tap slop 16 dp; focus ring 600 ms; thin outlines light grey, the selected outline in the warning
+colour (the neutral colour is too dark over a camera picture). A committed scan stays committed, as before.
+
+**Manual test guide** (real device, a package with several barcodes close together)
+1. Open the scanner (sell flow or storage flow). The cross is in the centre and the hint is at the top.
+2. Hold the phone so several barcodes are in view: each gets a thin outline, and the one under the cross
+   a thick one, with its value in a chip above the shutter. Move the phone: the thick outline follows
+   the cross. The shutter is greyed out while no barcode is in view.
+3. Nothing is taken by itself: wait a few seconds with a code under the cross.
+4. Tap the shutter: the thick outline stays for a moment, then "Beolvasott kód" shows that code.
+5. Open the scanner again, tap on the outline of a code that is not under the cross: that one is taken.
+6. Tap on an empty part of the picture: the camera focuses there (a ring shows) and nothing is taken.
+7. "Mégsem" under the picture: with or without a scanned code it closes the scanner and the item search is
+   unchanged (not run on a device; the scanner branch of the two screens has no automated test).
+
+**Verification**
+- Unit: `BarcodeSelectionTest` (10 tests); ktlintCheck, detekt, `testDebugUnitTest`, `assembleDebug`,
+  `compileDebugAndroidTestKotlin` green.
+- Instrumented, emulator only (`ANDROID_SERIAL=emulator-5554`; the phone listed by adb was not touched):
+  `BarcodeCaptureContentTest` 7 tests (shutter disabled with nothing in view; value shown and shutter
+  enabled under the cross; no commit without a tap; shutter commits once, after the freeze; tap on an
+  outline; tap elsewhere only focuses; a commit survives the camera moving on), and
+  `SelectItemsFromStoreScreenTest` and `SelectItemsScreenContentTest` still pass. The camera layer itself
+  (`CameraWithCapture`) was not exercised: the emulator has no barcodes to see.
