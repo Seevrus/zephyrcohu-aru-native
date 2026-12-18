@@ -100,4 +100,9 @@ class DevPrintFileNameBuilderTest {
     assertEquals("Partner Ltd._2026-03-03_10.txt", DevPrintFileNameBuilder.build(original))
     assertEquals("Partner Ltd._2026-03-03_11.txt", DevPrintFileNameBuilder.build(cancel))
   }
+
+  @Test
+  fun `a day list is named after its day, not after the store of one of its rounds`() {
+    assertEquals("korelszamolas_nap_2026-12-10.txt", DevPrintFileNameBuilder.buildForDay("2026-12-10"))
+  }
 }

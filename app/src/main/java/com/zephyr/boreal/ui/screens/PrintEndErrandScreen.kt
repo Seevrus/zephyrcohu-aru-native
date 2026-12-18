@@ -20,11 +20,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zephyr.boreal.R
-import com.zephyr.boreal.ui.components.BorealAlert
+import com.zephyr.boreal.domain.model.SettlementScope
 import com.zephyr.boreal.ui.components.BorealButton
 import com.zephyr.boreal.ui.components.BorealTopAppBar
 import com.zephyr.boreal.ui.components.ButtonVariant
-import com.zephyr.boreal.ui.components.ErrorCard
 import com.zephyr.boreal.ui.components.LoadingIndicator
 import com.zephyr.boreal.ui.components.PrinterConnector
 import com.zephyr.boreal.ui.components.SuccessCard
@@ -43,20 +42,21 @@ fun PrintEndErrandScreen(
 
   PrintEndErrandScreenContent(
     uiState = uiState,
+    onScopeSelected = viewModel::onScopeSelected,
     onPrintSuccess = viewModel::onPrintSuccess,
     onReturnClick = { viewModel.onReturnClick(onNavigateHome) },
-    onConfirmExitClick = { viewModel.confirmExit(onNavigateHome) },
-    onDismissExitConfirm = viewModel::dismissExitConfirm,
   )
 }
 
 @Composable
 internal fun PrintEndErrandScreenContent(
-  uiState: PrintEndErrandUiState,
+  uiState: SettlementUiState,
+  onScopeSelected: (SettlementScope) -> Unit,
   onPrintSuccess: () -> Unit,
   onReturnClick: () -> Unit,
-  onConfirmExitClick: () -> Unit,
-  onDismissExitConfirm: () -> Unit,
+  printSection: @Composable (String, String) -> Unit = { text, fileName ->
+    PrinterConnector(textToPrint = text, suggestedFileName = fileName, onPrintSuccess = onPrintSuccess)
+  },
 ) {
   Scaffold(
     topBar = {
@@ -84,91 +84,34 @@ internal fun PrintEndErrandScreenContent(
     ) {
       SuccessCard(message = stringResource(R.string.print_end_errand_success_header))
 
-      if (!uiState.isPrintEnabled) {
-        Spacer(modifier = Modifier.height(16.dp))
-        ErrorCard(message = stringResource(R.string.print_end_errand_missing_data))
-      }
-
-      PrintStatusSection(uiState = uiState, onPrintSuccess = onPrintSuccess)
+      Spacer(modifier = Modifier.height(16.dp))
+      SettlementPrintSection(
+        uiState = uiState,
+        roundLabel = R.string.settlement_scope_close_round,
+        dayLabel = R.string.settlement_scope_close_day,
+        onScopeSelected = onScopeSelected,
+        onPrintSuccess = onPrintSuccess,
+        printSection = printSection,
+      )
 
       Spacer(modifier = Modifier.height(16.dp))
-      Text(text = stringResource(R.string.print_end_errand_no_more_printing))
+      Text(text = stringResource(R.string.print_end_errand_printing_is_optional))
 
       Spacer(modifier = Modifier.height(30.dp))
 
-      ReturnButtonSection(uiState = uiState, onReturnClick = onReturnClick)
+      Box(
+        modifier =
+          Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 30.dp),
+      ) {
+        BorealButton(
+          text = stringResource(R.string.print_end_errand_return_button),
+          variant = ButtonVariant.OK,
+          onClick = onReturnClick,
+          modifier = Modifier.align(Alignment.Center),
+        )
+      }
     }
-
-    if (uiState.showExitConfirm) {
-      ExitConfirmAlert(onConfirmExitClick = onConfirmExitClick, onDismissExitConfirm = onDismissExitConfirm)
-    }
   }
-}
-
-@Composable
-private fun PrintStatusSection(
-  uiState: PrintEndErrandUiState,
-  onPrintSuccess: () -> Unit,
-) {
-  if (uiState.textToPrint == null) {
-    return
-  }
-
-  Spacer(modifier = Modifier.height(16.dp))
-  Text(
-    text =
-      stringResource(
-        if (uiState.canLeaveWithoutPrint) {
-          R.string.print_end_errand_no_print_needed
-        } else {
-          R.string.print_end_errand_print_intro
-        },
-      ),
-  )
-
-  if (!uiState.canLeaveWithoutPrint) {
-    Spacer(modifier = Modifier.height(8.dp))
-    PrinterConnector(
-      textToPrint = uiState.textToPrint,
-      suggestedFileName = uiState.suggestedFileName,
-      onPrintSuccess = onPrintSuccess,
-    )
-  }
-}
-
-@Composable
-private fun ReturnButtonSection(
-  uiState: PrintEndErrandUiState,
-  onReturnClick: () -> Unit,
-) {
-  Box(
-    modifier =
-      Modifier
-        .fillMaxWidth()
-        .padding(horizontal = 30.dp),
-  ) {
-    BorealButton(
-      text = stringResource(R.string.print_end_errand_return_button),
-      variant = if (uiState.canLeaveWithoutPrint || uiState.isPrinted) ButtonVariant.OK else ButtonVariant.DISABLED,
-      onClick = onReturnClick,
-      modifier = Modifier.align(Alignment.Center),
-    )
-  }
-}
-
-@Composable
-private fun ExitConfirmAlert(
-  onConfirmExitClick: () -> Unit,
-  onDismissExitConfirm: () -> Unit,
-) {
-  BorealAlert(
-    title = stringResource(R.string.print_end_errand_exit_confirm_title),
-    message = stringResource(R.string.print_end_errand_exit_confirm_message),
-    confirmButtonText = stringResource(R.string.dialog_yes),
-    confirmButtonVariant = ButtonVariant.WARNING,
-    cancelButtonText = stringResource(R.string.dialog_cancel),
-    onConfirmClick = onConfirmExitClick,
-    onCancelClick = onDismissExitConfirm,
-    onDismissRequest = onDismissExitConfirm,
-  )
 }

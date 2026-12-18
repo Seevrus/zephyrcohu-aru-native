@@ -9,6 +9,7 @@ import com.zephyr.boreal.data.repository.RoundsRepository
 import com.zephyr.boreal.data.repository.StockDayRepository
 import com.zephyr.boreal.data.repository.StoresRepository
 import com.zephyr.boreal.data.repository.UserRepository
+import com.zephyr.boreal.domain.model.day
 import com.zephyr.boreal.network.ConnectivityObserver
 import com.zephyr.boreal.store.receipts.ReceiptsStore
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -125,6 +126,8 @@ class EndErrandViewModel
             // Refresh user state so the app knows the round is closed
             userRepository.refreshCurrentUser()
             storeInUseId?.let(stockDayRepository::refreshInBackground)
+            // The closed round is on the server now, so the day list can include it next time.
+            roundsRepository.refreshDayInBackground(activeRound.day)
 
             _uiState.update { it.copy(isLoading = false, isEndErrandPending = false) }
             onSuccess()

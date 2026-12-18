@@ -215,6 +215,7 @@ class StartErrandViewModel
             viewModelScope.launch { partnersRepository.getPartners().first() }
             viewModelScope.launch { itemsRepository.getPriceLists() }
             stockDayRepository.refreshInBackground(storeId)
+            roundsRepository.refreshDayInBackground(state.formattedDate)
 
             userRepository.refreshCurrentUser()
 

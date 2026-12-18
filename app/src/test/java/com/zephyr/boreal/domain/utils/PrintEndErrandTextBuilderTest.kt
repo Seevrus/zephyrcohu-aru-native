@@ -9,12 +9,18 @@ import com.zephyr.boreal.domain.model.RoundReceipt
 import com.zephyr.boreal.domain.model.RoundReceiptBuyer
 import com.zephyr.boreal.domain.model.RoundStore
 import com.zephyr.boreal.domain.model.RoundUser
+import com.zephyr.boreal.domain.model.Settlement
+import com.zephyr.boreal.domain.model.SettlementRound
 import com.zephyr.boreal.domain.model.User
 import com.zephyr.boreal.domain.model.UserState
+import com.zephyr.boreal.domain.model.toSettlementReceipt
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.mock
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 class PrintEndErrandTextBuilderTest {
@@ -125,7 +131,7 @@ class PrintEndErrandTextBuilderTest {
   fun `header block includes today, user, store, round and date range`() {
     val text = PrintEndErrandTextBuilder.build(emptyList(), round, user)
 
-    assertTrue(text.contains("{b}KÖRELSZÁMOLÁS | $today{/b}"))
+    assertTrue(text.contains("{b}KÖRELSZÁMOLÓ LISTA | $today{/b}"))
     assertTrue(text.contains("Üzletkötő: user1   Kovács Béla"))
     assertTrue(text.contains("Raktár   : K1      Kamion 1"))
     assertTrue(text.contains("Kör      : 17      Északi kör"))
@@ -291,7 +297,7 @@ class PrintEndErrandTextBuilderTest {
 
     val text = PrintEndErrandTextBuilder.build(historicalRound)
 
-    assertTrue(text.contains("{b}KÖRELSZÁMOLÁS | $today{/b}"))
+    assertTrue(text.contains("{b}KÖRELSZÁMOLÓ LISTA | $today{/b}"))
     assertTrue(text.contains("Üzletkötő: user1   Kovács Béla"))
     assertTrue(text.contains("Raktár   : K1      Kamion 1"))
     assertTrue(text.contains("Kör      : 17      Északi kör"))
@@ -325,5 +331,113 @@ class PrintEndErrandTextBuilderTest {
           "${TextPadding.padLeftSide("300", 11)} Ft",
       ),
     )
+  }
+
+  private val printedAt = LocalDateTime.of(2026, 12, 17, 14, 32)
+
+  private fun settlementRound(
+    id: Int,
+    isInProgress: Boolean,
+    vararg receipts: RoundReceipt,
+  ) = SettlementRound(
+    round = round.copy(id = id, roundFinished = if (isInProgress) null else "2026-01-05"),
+    receipts = receipts.map { it.toSettlementReceipt() },
+    isInProgress = isInProgress,
+  )
+
+  private fun settlement(vararg rounds: SettlementRound) =
+    Settlement(userName = "user1", name = "Kovács Béla", rounds = rounds.toList())
+
+  @Test
+  fun `the list is titled as a settlement list and carries the print time`() {
+    val text = PrintEndErrandTextBuilder.build(settlement(settlementRound(17, isInProgress = false)), printedAt)
+
+    assertTrue(text.contains("{b}KÖRELSZÁMOLÓ LISTA | 2026.12.17.{/b}"))
+    assertTrue(text.contains("Nyomtatva: 2026.12.17. 14:32"))
+  }
+
+  @Test
+  fun `a round in progress is marked Folyamatban and a finished one Lezárva`() {
+    val running = PrintEndErrandTextBuilder.build(settlement(settlementRound(17, isInProgress = true)), printedAt)
+    val closed = PrintEndErrandTextBuilder.build(settlement(settlementRound(17, isInProgress = false)), printedAt)
+
+    assertTrue(running.contains("Állapot  : Folyamatban"))
+    assertFalse(running.contains("Lezárva"))
+    assertTrue(closed.contains("Állapot  : Lezárva"))
+  }
+
+  @Test
+  fun `a single round has no day totals`() {
+    val round = settlementRound(17, isInProgress = true, buildRoundReceipt(1))
+
+    val text = PrintEndErrandTextBuilder.build(settlement(round), printedAt)
+
+    assertFalse(text.contains("Nap összesen"))
+  }
+
+  @Test
+  fun `several rounds print a section each and the day totals once`() {
+    val earlier =
+      settlementRound(
+        17,
+        false,
+        buildRoundReceipt(1, roundedAmount = 400.0, quantity = 1.0),
+        buildRoundReceipt(2, roundedAmount = 600.0, paymentDays = 8, quantity = 2.0),
+      )
+    val current = settlementRound(18, true, buildRoundReceipt(3, roundedAmount = 300.0, quantity = 4.0))
+
+    val text = PrintEndErrandTextBuilder.build(settlement(current, earlier), printedAt)
+
+    assertEquals(2, Regex("Állapot  : ").findAll(text).count())
+    assertTrue(text.indexOf("Kör      : 17 ") < text.indexOf("Kör      : 18 "))
+    assertTrue(text.contains("Nap      : 2026.01.05 (2 kör)"))
+    assertTrue(text.contains(totalsLine("Összesen (2 db számla)", 1000)))
+    assertTrue(text.contains(totalsLine("Összesen (1 db számla)", 300)))
+    assertTrue(text.contains(totalsLine("Nap összesen (3 db számla)", 1300)))
+    assertTrue(text.contains(totalsLine("Nap készpénzes számlák összesen", 700)))
+    assertEquals(1, Regex("A számlákat és a készpénzt:").findAll(text).count())
+    assertTrue(
+      text.contains(
+        "Számlázott készlet összesen: ${TextPadding.padLeftSide("7", 15)} karton, " +
+          "${TextPadding.padLeftSide("1300", 11)} Ft",
+      ),
+    )
+  }
+
+  @Test
+  fun `a canceled receipt of an earlier round counts as two in the day totals and adds no money`() {
+    val earlier =
+      settlementRound(
+        17,
+        false,
+        buildRoundReceipt(5, cancelSerialNumber = 6, cancelYearCode = 26, roundedAmount = 700.0),
+      )
+    val current = settlementRound(18, true, buildRoundReceipt(7, roundedAmount = 200.0))
+
+    val text = PrintEndErrandTextBuilder.build(settlement(earlier, current), printedAt)
+
+    assertTrue(text.contains(totalsLine("Nap összesen (3 db számla)", 200)))
+  }
+
+  @Test
+  fun `no line of a one-round or a day list is wider than the separator lines`() {
+    val earlier =
+      settlementRound(
+        17,
+        false,
+        buildRoundReceipt(1, buyerName = "Nagyon Hosszú Partner Cégnév Kft. Bt.", roundedAmount = 123456.0),
+      )
+    val current = settlementRound(18, true, buildRoundReceipt(3, roundedAmount = 300.0))
+
+    val texts =
+      listOf(
+        PrintEndErrandTextBuilder.build(settlement(current), printedAt),
+        PrintEndErrandTextBuilder.build(settlement(earlier, current), printedAt),
+      )
+
+    texts.forEach { text ->
+      val widest = text.lines().maxOf { it.replace("{b}", "").replace("{/b}", "").length }
+      assertEquals(67, widest)
+    }
   }
 }

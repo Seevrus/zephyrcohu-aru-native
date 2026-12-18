@@ -44,13 +44,23 @@ class RoundApiServiceTest : BaseApiTest() {
         """.trimIndent()
       enqueueResponse(body = json)
 
-      val response = service.getRounds()
+      val response = service.getRounds(scope = "user")
       val recordedRequest = mockWebServer.takeRequest()
 
       assertEquals("GET", recordedRequest.method)
-      assertEquals("/rounds", recordedRequest.path)
+      assertEquals("/rounds?scope=user", recordedRequest.path)
       assertEquals(1, response.data.size)
       assertEquals(1, response.data[0].id)
+    }
+
+  @Test
+  fun `getRounds with a date asks for the rounds of that day`() =
+    runTest {
+      enqueueResponse(body = """{ "data": [] }""")
+
+      service.getRounds(scope = "user", date = "2026-12-10")
+
+      assertEquals("/rounds?scope=user&date=2026-12-10", mockWebServer.takeRequest().path)
     }
 
   @Test

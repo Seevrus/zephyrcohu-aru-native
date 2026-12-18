@@ -33,6 +33,7 @@ fun ErrandsScreen(
   onNavigateBack: () -> Unit = {},
   onNavigateToStartErrand: () -> Unit = {},
   onNavigateToEndErrand: () -> Unit = {},
+  onNavigateToSettlement: () -> Unit = {},
   onNavigateToErrandHistory: () -> Unit = {},
   viewModel: ErrandsViewModel = hiltViewModel(),
 ) {
@@ -44,6 +45,7 @@ fun ErrandsScreen(
         ErrandsEvent.NavigateBack -> onNavigateBack()
         ErrandsEvent.NavigateToStartErrand -> onNavigateToStartErrand()
         ErrandsEvent.NavigateToEndErrand -> onNavigateToEndErrand()
+        ErrandsEvent.NavigateToSettlement -> onNavigateToSettlement()
         ErrandsEvent.NavigateToErrandHistory -> onNavigateToErrandHistory()
       }
     }

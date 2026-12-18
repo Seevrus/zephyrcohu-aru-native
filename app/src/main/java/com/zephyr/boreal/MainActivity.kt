@@ -53,6 +53,7 @@ import com.zephyr.boreal.ui.screens.ReviewItemsScreen
 import com.zephyr.boreal.ui.screens.ReviewItemsViewModel
 import com.zephyr.boreal.ui.screens.ReviewStorageChangesScreen
 import com.zephyr.boreal.ui.screens.ReviewStorageChangesViewModel
+import com.zephyr.boreal.ui.screens.RoundSettlementScreen
 import com.zephyr.boreal.ui.screens.RoundsListScreen
 import com.zephyr.boreal.ui.screens.SearchPartnerNavScreen
 import com.zephyr.boreal.ui.screens.SearchPartnerNavViewModel
@@ -241,6 +242,9 @@ fun BorealNavHost(
     }
     composable("end_errand") {
       EndErrandRoute(navController)
+    }
+    composable("round_settlement") {
+      RoundSettlementScreen()
     }
     composable("print_end_errand") {
       PrintEndErrandRoute(navController)
@@ -496,6 +500,9 @@ private fun ErrandsRoute(navController: androidx.navigation.NavHostController) {
     },
     onNavigateToEndErrand = {
       navController.navigate("end_errand")
+    },
+    onNavigateToSettlement = {
+      navController.navigate("round_settlement")
     },
     onNavigateToErrandHistory = {
       navController.navigate("errand_history")

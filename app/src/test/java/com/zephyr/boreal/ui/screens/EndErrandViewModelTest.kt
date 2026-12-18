@@ -154,6 +154,7 @@ class EndErrandViewModelTest {
     runTest {
       val mockRound = mock<Round>()
       whenever(mockRound.id).thenReturn(55)
+      whenever(mockRound.roundStarted).thenReturn("2026-12-10")
       val mockUser = mock<User>()
       whenever(mockUser.lastRound).thenReturn(mockRound)
       whenever(mockUser.storeInUseId).thenReturn(101)
@@ -190,6 +191,7 @@ class EndErrandViewModelTest {
 
       verify(userRepository).refreshCurrentUser()
       verify(stockDayRepository).refreshInBackground(101)
+      verify(roundsRepository).refreshDayInBackground("2026-12-10")
       assertTrue(callbackInvoked)
       assertFalse(viewModel.uiState.value.isLoading)
 
@@ -202,6 +204,7 @@ class EndErrandViewModelTest {
     runTest {
       val mockRound = mock<Round>()
       whenever(mockRound.id).thenReturn(55)
+      whenever(mockRound.roundStarted).thenReturn("2026-12-10")
       val mockUser = mock<User>()
       whenever(mockUser.lastRound).thenReturn(mockRound)
       whenever(mockUser.storeInUseId).thenReturn(101)

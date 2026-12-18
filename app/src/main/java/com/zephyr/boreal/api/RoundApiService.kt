@@ -8,10 +8,15 @@ import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.POST
+import retrofit2.http.Query
 
 interface RoundApiService {
+  /** [scope] is whose rounds (`user` or `company`); [date] (`yyyy-MM-dd`) narrows them to one day, uncapped. */
   @GET("rounds")
-  suspend fun getRounds(): RoundsResponseDto
+  suspend fun getRounds(
+    @Query("scope") scope: String,
+    @Query("date") date: String? = null,
+  ): RoundsResponseDto
 
   @POST("rounds/start")
   suspend fun startRound(

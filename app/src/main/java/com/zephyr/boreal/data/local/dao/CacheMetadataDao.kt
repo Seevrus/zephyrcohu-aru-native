@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import com.zephyr.boreal.data.local.CacheMetadataEntity
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface CacheMetadataDao {
@@ -13,6 +14,9 @@ interface CacheMetadataDao {
 
   @Query("SELECT * FROM cache_metadata WHERE queryKey = :queryKey")
   suspend fun getCacheMetadata(queryKey: String): CacheMetadataEntity?
+
+  @Query("SELECT * FROM cache_metadata WHERE queryKey = :queryKey")
+  fun observeCacheMetadata(queryKey: String): Flow<CacheMetadataEntity?>
 
   @Query("DELETE FROM cache_metadata WHERE queryKey = :queryKey")
   suspend fun clearCacheMetadata(queryKey: String)

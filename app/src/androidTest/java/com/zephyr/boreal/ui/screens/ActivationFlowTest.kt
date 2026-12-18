@@ -253,6 +253,8 @@ class ActivationFlowTest {
   private object NoCacheMetadataDao : CacheMetadataDao {
     override suspend fun getCacheMetadata(queryKey: String): CacheMetadataEntity? = null
 
+    override fun observeCacheMetadata(queryKey: String): Flow<CacheMetadataEntity?> = flowOf(null)
+
     override suspend fun insertCacheMetadata(metadata: CacheMetadataEntity) = Unit
 
     override suspend fun clearCacheMetadata(queryKey: String) = Unit

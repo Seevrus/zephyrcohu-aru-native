@@ -41,6 +41,7 @@ object DevPrintFileNameBuilder {
    * Same identifier+date shape as [build]/[buildForStorage], keyed on the round's store and id
    * since a round summary has no single receipt to key off of.
    */
+
   fun buildForRound(round: Round): String {
     val safeStoreName =
       round.store.name
@@ -49,4 +50,7 @@ object DevPrintFileNameBuilder {
     val date = LocalDate.now().format(FILE_NAME_DATE_FORMAT)
     return "korelszamolas_${safeStoreName}_${round.id}_$date.txt"
   }
+
+  /** A list of the whole day may span rounds of several stores, so it is named after the day alone. */
+  fun buildForDay(day: String): String = "korelszamolas_nap_$day.txt"
 }

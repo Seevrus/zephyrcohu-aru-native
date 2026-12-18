@@ -2,10 +2,14 @@ package com.zephyr.boreal.domain.utils
 
 import com.zephyr.boreal.domain.model.Receipt
 import com.zephyr.boreal.domain.model.Round
-import com.zephyr.boreal.domain.model.RoundReceipt
+import com.zephyr.boreal.domain.model.Settlement
+import com.zephyr.boreal.domain.model.SettlementReceipt
+import com.zephyr.boreal.domain.model.SettlementRound
 import com.zephyr.boreal.domain.model.User
+import com.zephyr.boreal.domain.model.toSettlementReceipt
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
@@ -36,6 +40,10 @@ object PrintEndErrandTextBuilder {
   private const val AMOUNT_WIDTH = 9
 
   private const val SUMMARY_LABEL_WIDTH = 57
+  private const val ROUND_TOTAL_LABEL = "Összesen"
+  private const val ROUND_CASH_LABEL = "Készpénzes számlák összesen"
+  private const val DAY_TOTAL_LABEL = "Nap összesen"
+  private const val DAY_CASH_LABEL = "Nap készpénzes számlák összesen"
 
   private const val FOOTER_DASHES = "------------------"
   private const val FOOTER_LEFT_LABEL_WIDTH = 47
@@ -46,90 +54,128 @@ object PrintEndErrandTextBuilder {
 
   private val headerDateFormatter = DateTimeFormatter.ofPattern("yyyy.MM.dd.")
   private val rowDateFormatter = DateTimeFormatter.ofPattern("yyyy.MM.dd")
+  private val printedAtFormatter = DateTimeFormatter.ofPattern("yyyy.MM.dd. HH:mm")
 
   fun build(
     receipts: List<Receipt>,
     round: Round,
     user: User,
-  ): String = build(receipts.map { it.toPrintable() }, round, userName = user.userName, name = user.name)
+    printedAt: LocalDateTime = LocalDateTime.now(),
+  ): String =
+    build(
+      Settlement(
+        userName = user.userName,
+        name = user.name,
+        rounds =
+          listOf(
+            SettlementRound(
+              round,
+              receipts.map { it.toSettlementReceipt() },
+              isInProgress = round.roundFinished == null,
+            ),
+          ),
+      ),
+      printedAt,
+    )
 
   /**
    * The historical-round branch: reads a fetched [Round]'s own `receipts`/`user` instead of the
    * live `ReceiptsStore`/logged-in `User`, so an errand-history round can be reprinted verbatim.
    */
-  fun build(round: Round): String =
-    build(round.receipts.map { it.toPrintable() }, round, userName = round.user.userName, name = round.user.name)
-
-  private fun build(
-    receipts: List<PrintableReceipt>,
+  fun build(
     round: Round,
-    userName: String,
-    name: String,
-  ): String {
-    val totals = computeTotals(receipts)
-    val header = header(round, userName, name)
-    val receiptsList = receiptsList(receipts)
-    val totalsText = totalsText(totals)
-    val footer = footer(totals)
+    printedAt: LocalDateTime = LocalDateTime.now(),
+  ): String =
+    build(
+      Settlement(
+        userName = round.user.userName,
+        name = round.user.name,
+        rounds =
+          listOf(
+            SettlementRound(
+              round,
+              round.receipts.map { it.toSettlementReceipt() },
+              isInProgress = round.roundFinished == null,
+            ),
+          ),
+      ),
+      printedAt,
+    )
 
-    return "\n$header\n\n$receiptsList$totalsText\n$footer\n"
+  /**
+   * The settlement list of one or more rounds of a day. A single round prints as one list; several
+   * rounds print a section each, oldest first, followed by the day totals and one handover footer.
+   */
+  fun build(
+    settlement: Settlement,
+    printedAt: LocalDateTime = LocalDateTime.now(),
+  ): String {
+    val rounds = settlement.rounds.sortedBy { it.round.id }
+    val title = title(settlement, printedAt)
+
+    if (rounds.size == 1) {
+      val only = rounds.single()
+      val totals = computeTotals(only.receipts)
+      val header = "$title\n${roundLines(only.round)}\n${dateRangeLine(only.round, printedAt)}\n${statusLine(only)}"
+
+      return "\n$header\n\n${receiptsList(only.receipts)}${totalsText(totals)}\n${footer(totals)}\n"
+    }
+
+    val header = "$title\n${dayLine(rounds)}"
+    val sections =
+      rounds.joinToString(separator = "") { round ->
+        "\n${roundLines(round.round)}\n${statusLine(round)}\n\n" +
+          "${receiptsList(round.receipts)}${totalsText(computeTotals(round.receipts))}\n"
+      }
+    val dayTotals = computeTotals(rounds.flatMap { it.receipts })
+
+    return "\n$header\n$sections\n" +
+      "${totalsText(dayTotals, DAY_TOTAL_LABEL, DAY_CASH_LABEL)}\n${footer(dayTotals)}\n"
   }
 
-  private data class PrintableReceipt(
-    val serialNumber: Int,
-    val cancelSerialNumber: Int?,
-    val buyerName: String,
-    val buyerVatNumber: String?,
-    val roundedAmount: Double,
-    val quantity: Double,
-    val paymentDays: Int,
-    val isCanceled: Boolean,
-  )
-
-  private fun Receipt.toPrintable() =
-    PrintableReceipt(
-      serialNumber = serialNumber,
-      cancelSerialNumber = cancelSerialNumber,
-      buyerName = buyer.name,
-      buyerVatNumber = buyer.vatNumber,
-      roundedAmount = roundedAmount,
-      quantity = quantity,
-      paymentDays = paymentDays,
-      isCanceled = isCanceled,
-    )
-
-  private fun RoundReceipt.toPrintable() =
-    PrintableReceipt(
-      serialNumber = serialNumber,
-      cancelSerialNumber = cancelSerialNumber,
-      buyerName = buyer.name,
-      buyerVatNumber = buyer.vatNumber,
-      roundedAmount = roundedAmount,
-      quantity = quantity,
-      paymentDays = paymentDays,
-      isCanceled = cancelSerialNumber != null && cancelYearCode != null,
-    )
-
-  private fun header(
-    round: Round,
-    userName: String,
-    name: String,
-  ): String {
-    val today = LocalDate.now().format(headerDateFormatter)
-    val roundStarted = parseRoundDate(round.roundStarted).format(rowDateFormatter)
-    val roundFinished = (round.roundFinished?.let { parseRoundDate(it) } ?: LocalDate.now()).format(rowDateFormatter)
-
-    return "{b}KÖRELSZÁMOLÁS | $today{/b}\n" +
+  private fun title(
+    settlement: Settlement,
+    printedAt: LocalDateTime,
+  ): String =
+    "{b}KÖRELSZÁMOLÓ LISTA | ${printedAt.toLocalDate().format(headerDateFormatter)}{/b}\n" +
+      "Nyomtatva: ${printedAt.format(printedAtFormatter)}\n" +
       "$HEADER_SEPARATOR\n" +
-      "Üzletkötő: ${padRightSide(userName, HEADER_ID_WIDTH)} ${padRightSide(name, HEADER_LABEL_WIDTH)}\n" +
-      "Raktár   : ${padRightSide(
-        round.store.code,
+      "Üzletkötő: ${padRightSide(
+        settlement.userName,
         HEADER_ID_WIDTH,
-      )} ${padRightSide(round.store.name, HEADER_LABEL_WIDTH)}\n" +
+      )} ${padRightSide(settlement.name, HEADER_LABEL_WIDTH)}"
+
+  private fun roundLines(round: Round): String =
+    "Raktár   : ${padRightSide(
+      round.store.code,
+      HEADER_ID_WIDTH,
+    )} ${padRightSide(round.store.name, HEADER_LABEL_WIDTH)}\n" +
       "Kör      : ${padRightSide(round.id.toString(), HEADER_ID_WIDTH)} " +
-      "${padRightSide(round.partnerList.name, HEADER_LABEL_WIDTH)}\n" +
-      "Kördátum : $roundStarted .. $roundFinished"
+      padRightSide(round.partnerList.name, HEADER_LABEL_WIDTH)
+
+  private fun dateRangeLine(
+    round: Round,
+    printedAt: LocalDateTime,
+  ): String {
+    val roundStarted = parseRoundDate(round.roundStarted).format(rowDateFormatter)
+    val roundFinished =
+      (
+        round.roundFinished?.let {
+          parseRoundDate(it)
+        } ?: printedAt.toLocalDate()
+      ).format(rowDateFormatter)
+
+    return "Kördátum : $roundStarted .. $roundFinished"
   }
+
+  private fun dayLine(rounds: List<SettlementRound>): String {
+    val day = parseRoundDate(rounds.first().round.roundStarted).format(rowDateFormatter)
+
+    return "Nap      : $day (${rounds.size} kör)"
+  }
+
+  private fun statusLine(round: SettlementRound): String =
+    "Állapot  : ${if (round.isInProgress) "Folyamatban" else "Lezárva"}"
 
   /**
    * The backend sends round dates as plain `yyyy-MM-dd`, but some responses/tests use a full
@@ -142,7 +188,7 @@ object PrintEndErrandTextBuilder {
       LocalDate.parse(value)
     }
 
-  private fun receiptsList(receipts: List<PrintableReceipt>): String {
+  private fun receiptsList(receipts: List<SettlementReceipt>): String {
     val rows = mutableListOf<Pair<Int, String>>()
 
     receipts.forEach { receipt ->
@@ -180,7 +226,7 @@ object PrintEndErrandTextBuilder {
     val numberOfReceipts: Int,
   )
 
-  private fun computeTotals(receipts: List<PrintableReceipt>): Totals =
+  private fun computeTotals(receipts: List<SettlementReceipt>): Totals =
     receipts.fold(Totals(0.0, 0.0, 0.0, 0)) { acc, receipt ->
       val numberOfReceipts = acc.numberOfReceipts + if (receipt.cancelSerialNumber == null) 1 else 2
 
@@ -196,11 +242,15 @@ object PrintEndErrandTextBuilder {
       }
     }
 
-  private fun totalsText(totals: Totals): String =
-    "${padRightSide("Összesen (${totals.numberOfReceipts} db számla)", SUMMARY_LABEL_WIDTH)} " +
+  private fun totalsText(
+    totals: Totals,
+    totalLabel: String = ROUND_TOTAL_LABEL,
+    cashLabel: String = ROUND_CASH_LABEL,
+  ): String =
+    "${padRightSide("$totalLabel (${totals.numberOfReceipts} db számla)", SUMMARY_LABEL_WIDTH)} " +
       "${padLeftSide(totals.amount, AMOUNT_WIDTH)}\n" +
       "${padRightSide(
-        "Készpénzes számlák összesen",
+        cashLabel,
         SUMMARY_LABEL_WIDTH,
       )} ${padLeftSide(totals.cashAmount, AMOUNT_WIDTH)}\n" +
       TOTALS_SEPARATOR

@@ -30,12 +30,15 @@ sealed interface ErrandsEvent {
 
   data object NavigateToEndErrand : ErrandsEvent
 
+  data object NavigateToSettlement : ErrandsEvent
+
   data object NavigateToErrandHistory : ErrandsEvent
 }
 
 enum class ErrandTileId {
   START,
   END,
+  SETTLEMENT,
   LIST,
 }
 
@@ -81,7 +84,7 @@ class ErrandsViewModel
       }.distinctUntilChanged()
 
     private val ErrandsContext.isAccessDenied: Boolean
-      get() = !isOnline || !hasPrinter
+      get() = !hasPrinter
 
     val uiState: StateFlow<ErrandsUiState> =
       combine(
@@ -108,17 +111,26 @@ class ErrandsViewModel
 
     private fun buildTiles(ctx: ErrandsContext): List<TileUiModel<ErrandTileId>> =
       listOf(
-        createStartErrandTile(ctx.user),
+        createStartErrandTile(ctx.user, ctx.isOnline),
         createEndErrandTile(ctx.user, ctx.isOnline),
+        createSettlementTile(ctx.user),
         createListErrandsTile(ctx.roundsCount),
       )
 
-    private fun createStartErrandTile(user: User?): TileUiModel<ErrandTileId> {
+    private fun createStartErrandTile(
+      user: User?,
+      isOnline: Boolean,
+    ): TileUiModel<ErrandTileId> {
       var state = TileVariant.DISABLED
       var messageResId: Int? = null
 
       when (user?.state) {
-        UserState.IDLE -> state = TileVariant.OK
+        UserState.IDLE ->
+          if (isOnline) {
+            state = TileVariant.OK
+          } else {
+            messageResId = R.string.errands_start_disabled_offline
+          }
         UserState.LOADING -> messageResId = R.string.errands_start_disabled_loading
         UserState.ON_ROUND -> messageResId = R.string.errands_start_disabled_on_round
         null -> {}
@@ -143,6 +155,8 @@ class ErrandsViewModel
       if (user?.state == UserState.ON_ROUND) {
         if (isOnline) {
           state = TileVariant.WARNING
+        } else {
+          messageResId = R.string.errands_end_disabled_offline
         }
       } else {
         messageResId = R.string.errands_end_disabled_not_on_round
@@ -154,6 +168,20 @@ class ErrandsViewModel
         variant = state,
         iconResId = R.drawable.stop_circle,
         disabledMessageResId = messageResId,
+      )
+    }
+
+    /** Works offline: the list is made from what is on the phone. */
+    private fun createSettlementTile(user: User?): TileUiModel<ErrandTileId> {
+      // Outside a round it lists the last round and its day, so any user who has a last round has it.
+      val isAvailable = user?.state == UserState.ON_ROUND || user?.lastRound != null
+
+      return TileUiModel(
+        id = ErrandTileId.SETTLEMENT,
+        titleResId = R.string.tile_errands_settlement,
+        variant = if (isAvailable) TileVariant.NEUTRAL else TileVariant.DISABLED,
+        iconResId = R.drawable.receipt_solid_full,
+        disabledMessageResId = if (isAvailable) null else R.string.errands_list_disabled_empty,
       )
     }
 
@@ -184,6 +212,7 @@ class ErrandsViewModel
           when (tile.id) {
             ErrandTileId.START -> eventChannel.send(ErrandsEvent.NavigateToStartErrand)
             ErrandTileId.END -> eventChannel.send(ErrandsEvent.NavigateToEndErrand)
+            ErrandTileId.SETTLEMENT -> eventChannel.send(ErrandsEvent.NavigateToSettlement)
             ErrandTileId.LIST -> eventChannel.send(ErrandsEvent.NavigateToErrandHistory)
           }
         }

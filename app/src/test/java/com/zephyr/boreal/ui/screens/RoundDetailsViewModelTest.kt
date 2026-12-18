@@ -122,7 +122,7 @@ class RoundDetailsViewModelTest {
 
       assertTrue(
         viewModel.uiState.value.textToPrint!!
-          .contains("KÖRELSZÁMOLÁS"),
+          .contains("KÖRELSZÁMOLÓ LISTA"),
       )
       assertTrue(
         viewModel.uiState.value.suggestedFileName

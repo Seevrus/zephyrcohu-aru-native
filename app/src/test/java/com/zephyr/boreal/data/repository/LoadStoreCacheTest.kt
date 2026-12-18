@@ -17,6 +17,7 @@ import com.zephyr.boreal.store.user.UserSessionStore
 import com.zephyr.boreal.store.user.UserState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.SerializationException
@@ -165,6 +166,8 @@ class LoadStoreCacheTest {
     }
 
     override suspend fun getCacheMetadata(queryKey: String): CacheMetadataEntity? = rows[queryKey]
+
+    override fun observeCacheMetadata(queryKey: String): Flow<CacheMetadataEntity?> = flowOf(rows[queryKey])
 
     override suspend fun clearCacheMetadata(queryKey: String) {
       rows.remove(queryKey)

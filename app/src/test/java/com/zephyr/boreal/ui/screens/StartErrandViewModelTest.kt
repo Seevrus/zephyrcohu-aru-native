@@ -447,6 +447,11 @@ class StartErrandViewModelTest {
       verify(itemsRepository).getPriceLists(any())
       verify(userRepository).refreshCurrentUser()
       verify(stockDayRepository).refreshInBackground(101)
+      verify(
+        roundsRepository,
+      ).refreshDayInBackground(
+        java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date()),
+      )
 
       assertFalse(viewModel.uiState.value.isStartingRound)
       assertTrue(isSuccessCalled)
