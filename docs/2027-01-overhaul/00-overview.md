@@ -63,6 +63,7 @@ The task files are authoritative where the two disagree (they carry the later de
 | 18 | Customer email on the final sell screen | App | 23 | 15, 17 | ✅ |
 | 19 | Stock list: "where is my store at today" | BE + App | 25 | 03, 05, 11 | ✅ |
 | 20 | Round settlement list, any time and per day | BE + App | 24 | 02, 11 | ✅ |
+| 20-2 | The settlement list on screen, before and without printing | App | 24 follow-up | 20 | ✅ |
 | 21 | User-controlled barcode capture | App | 22 | — | ⬜ |
 | 22 | Retire "last 10 rounds" history | App | 27 | 19, 20 | ⬜ |
 | 23 | Bulk delete of partner lists | BE | 29 | — | ⬜ |
