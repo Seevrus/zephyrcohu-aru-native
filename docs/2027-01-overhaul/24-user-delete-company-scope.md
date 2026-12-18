@@ -30,3 +30,26 @@ Nothing.
 ## References
 `app/Http/Controllers/UserController.php` (`delete`), `app/Http/Requests/DeleteUserRequest.php`,
 `app/Policies/UserPolicy.php`.
+
+## Status
+
+✅ Done (BE only; no App change).
+
+**What was built**
+- `UserController::delete` looks the user up through `$sender->company->users()->…->firstOrFail()`. The
+  self-delete guard, the `remove` policy call and the `logs` row stay.
+- `DeleteUserRequest`: the unscoped `exists:users,user_name` rule became `required|string`; the scoped
+  lookup replaces it.
+- Tests: `tests/Feature/UserController/DeleteUserTest.php` (7). Three were red first: same name in two
+  companies, a name only another company has, an unknown name.
+
+**Wire change to know about:** an unknown user name now answers `404` (was `422`), and a name that only
+another company has answers the same `404`, so it no longer shows that the name exists elsewhere.
+
+**Manual guide (Postman, "Delete user", admin token)**
+1. Two companies each with a user "kovacs". As company A's admin, `POST users/delete {"userName":"kovacs"}`
+   → success; company A's "kovacs" is gone, company B's remains.
+2. Repeat with a name that does not exist, or that only company B has → `404`.
+3. Delete your own user name → refused (`401`), the user remains.
+
+**Verification:** `DeleteUserTest` 7 passed; whole BE suite 389 passed; pint clean.
