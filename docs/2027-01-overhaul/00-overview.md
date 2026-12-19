@@ -68,7 +68,7 @@ The task files are authoritative where the two disagree (they carry the later de
 | 22 | Retire "last 10 rounds" history | App + BE | 27 | 19, 20 | ✅ |
 | 23 | Bulk delete of partner lists | BE | 29 | — | ✅ |
 | 24 | Scope user deletion to the sender's company | BE | bug | — | ✅ |
-| 25 | File printer available to everyone | App | 30 | — | ⬜ |
+| 25 | File printer available to everyone | App | 30 | — | ✅ |
 | 26 | Back / forward / main-menu buttons | App | 32 | ideally last | ⬜ |
 | 27 | A sale is booked exactly once (idempotent resend) | BE + App | bug | 05 | ⬜ |
 | 28 | Cancelling a sale keeps the round's receipts | App | bug | — | ✅ |
