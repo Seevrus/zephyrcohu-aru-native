@@ -5,13 +5,12 @@ import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.content.Context
 import com.zephyr.boreal.R
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.spy
 import org.mockito.kotlin.whenever
 
 class BluetoothHelperTest {
@@ -26,7 +25,7 @@ class BluetoothHelperTest {
     whenever(context.getSystemService(Context.BLUETOOTH_SERVICE)).thenReturn(bluetoothManager)
     whenever(bluetoothManager.adapter).thenReturn(bluetoothAdapter)
     whenever(context.getString(R.string.bluetooth_unknown_device)).thenReturn("Unknown Device")
-    whenever(context.getString(R.string.bluetooth_dev_test_device)).thenReturn("Dev Test")
+    whenever(context.getString(R.string.bluetooth_file_printer)).thenReturn("Print to file")
 
     bluetoothHelper = BluetoothHelper(context)
   }
@@ -92,38 +91,25 @@ class BluetoothHelperTest {
   }
 
   @Test
-  fun `getPairedDevices excludes the dev test device when neither DEBUG nor isDev`() {
-    val spyHelper = spy(bluetoothHelper)
-    doReturn(false).whenever(spyHelper).isDebugBuild()
+  fun `getPairedDevices always offers the file printer`() {
     whenever(bluetoothAdapter.isEnabled).thenReturn(true)
     whenever(bluetoothAdapter.bondedDevices).thenReturn(emptySet())
 
-    val devices = spyHelper.getPairedDevices(isDev = false)
+    val devices = bluetoothHelper.getPairedDevices()
 
-    assertTrue(devices.none { it.address == BorealPrinter.DEV_PRINTER_ADDRESS })
+    assertTrue(devices.any { it.address == BorealPrinter.DEV_PRINTER_ADDRESS && it.name == "Print to file" })
   }
 
   @Test
-  fun `getPairedDevices includes the dev test device when isDev is true even on a non-debug build`() {
-    val spyHelper = spy(bluetoothHelper)
-    doReturn(false).whenever(spyHelper).isDebugBuild()
+  fun `getPairedDevices lists the file printer next to the paired printers`() {
     whenever(bluetoothAdapter.isEnabled).thenReturn(true)
-    whenever(bluetoothAdapter.bondedDevices).thenReturn(emptySet())
+    val device: BluetoothDevice = mock()
+    whenever(device.name).thenReturn("Datecs")
+    whenever(device.address).thenReturn("11:22")
+    whenever(bluetoothAdapter.bondedDevices).thenReturn(setOf(device))
 
-    val devices = spyHelper.getPairedDevices(isDev = true)
+    val devices = bluetoothHelper.getPairedDevices()
 
-    assertTrue(devices.any { it.address == BorealPrinter.DEV_PRINTER_ADDRESS && it.name == "Dev Test" })
-  }
-
-  @Test
-  fun `getPairedDevices includes the dev test device when DEBUG is true regardless of isDev`() {
-    val spyHelper = spy(bluetoothHelper)
-    doReturn(true).whenever(spyHelper).isDebugBuild()
-    whenever(bluetoothAdapter.isEnabled).thenReturn(true)
-    whenever(bluetoothAdapter.bondedDevices).thenReturn(emptySet())
-
-    val devices = spyHelper.getPairedDevices(isDev = false)
-
-    assertTrue(devices.any { it.address == BorealPrinter.DEV_PRINTER_ADDRESS && it.name == "Dev Test" })
+    assertEquals(listOf("Datecs", "Print to file"), devices.map { it.name })
   }
 }

@@ -75,6 +75,10 @@ internal fun PrinterConnectorContent(
   modifier: Modifier = Modifier,
 ) {
   Column(modifier = modifier) {
+    if (uiState.isFilePrinterSelected) {
+      WarningCard(message = stringResource(R.string.print_file_printer_warning))
+    }
+
     Text(
       text =
         stringResource(

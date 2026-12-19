@@ -17,6 +17,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -58,6 +59,19 @@ class PrinterConnectorViewModelTest {
 
       assertTrue(viewModel.uiState.value.isBluetoothEnabled)
       assertEquals("00:11:22:33:44:55", viewModel.uiState.value.selectedPrinterAddress)
+    }
+
+  @Test
+  fun `flags the file printer only while it is the selected printer`() =
+    runTest(testDispatcher) {
+      val viewModel = createViewModel()
+      advanceUntilIdle()
+      assertFalse(viewModel.uiState.value.isFilePrinterSelected)
+
+      printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = BorealPrinter.DEV_PRINTER_ADDRESS)
+      advanceUntilIdle()
+
+      assertTrue(viewModel.uiState.value.isFilePrinterSelected)
     }
 
   @Test
@@ -178,6 +192,24 @@ class PrinterConnectorViewModelTest {
       // The dead-end regression test: PRINTING must not be a terminal state — the connector is
       // usable again immediately, even before onSaveFileResult (the SAF picker callback) ever runs.
       assertEquals(PrinterConnectorPhase.CONNECTED, viewModel.uiState.value.phase)
+    }
+
+  @Test
+  fun `the saved file holds the text without the printer tags`() =
+    runTest(testDispatcher) {
+      whenever(borealPrinter.connect(BorealPrinter.DEV_PRINTER_ADDRESS)).thenReturn(Result.success(Unit))
+      whenever(borealPrinter.printTaggedText("{b}HEAD{/b}\nrow"))
+        .thenReturn(Result.success(PrintOutcome.SaveToFile("{b}HEAD{/b}\nrow")))
+      printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = BorealPrinter.DEV_PRINTER_ADDRESS)
+      val viewModel = createViewModel()
+      advanceUntilIdle()
+      viewModel.connect()
+      advanceUntilIdle()
+
+      viewModel.print("{b}HEAD{/b}\nrow", "file.txt")
+      advanceUntilIdle()
+
+      assertEquals(SaveFileRequest("file.txt", "HEAD\nrow"), viewModel.uiState.value.saveFileRequest)
     }
 
   @Test

@@ -95,7 +95,8 @@
 
     <!-- Bluetooth -->
     <string name="bluetooth_unknown_device">Ismeretlen eszköz</string>
-    <string name="bluetooth_dev_test_device">Fejlesztői teszt</string>
+    <string name="bluetooth_file_printer">Nyomtatás fájlba</string>
+    <string name="print_file_printer_warning">Fájlba nyomtatás van kiválasztva – a bizonylat nem kerül papírra.</string>
     <string name="offline_warning">Az alkalmazás jelenleg internetkapcsolat nélkül működik.</string>
 
 

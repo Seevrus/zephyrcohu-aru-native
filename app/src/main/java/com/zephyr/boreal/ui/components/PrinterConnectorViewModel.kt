@@ -3,6 +3,7 @@ package com.zephyr.boreal.ui.components
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.zephyr.boreal.domain.utils.PrintTextTags
 import com.zephyr.boreal.printer.BluetoothHelper
 import com.zephyr.boreal.printer.BorealPrinter
 import com.zephyr.boreal.printer.PrintOutcome
@@ -43,7 +44,10 @@ data class PrinterConnectorUiState(
   val error: PrinterConnectorError? = null,
   val saveFileRequest: SaveFileRequest? = null,
   val printSuccessToken: Int = 0,
-)
+) {
+  /** The "print to file" printer is selected: nothing goes to paper, the receipt is saved as a file. */
+  val isFilePrinterSelected: Boolean get() = selectedPrinterAddress == BorealPrinter.DEV_PRINTER_ADDRESS
+}
 
 private const val TIMEOUT_MARKER = "timeout"
 private const val BROKEN_PIPE_MARKER = "Broken pipe"
@@ -127,7 +131,7 @@ class PrinterConnectorViewModel
                 _uiState.update {
                   it.copy(
                     phase = PrinterConnectorPhase.CONNECTED,
-                    saveFileRequest = SaveFileRequest(suggestedFileName, outcome.text),
+                    saveFileRequest = SaveFileRequest(suggestedFileName, PrintTextTags.strip(outcome.text)),
                   )
                 }
               }

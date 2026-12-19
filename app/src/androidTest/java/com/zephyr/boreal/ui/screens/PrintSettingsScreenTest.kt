@@ -1,11 +1,15 @@
 package com.zephyr.boreal.ui.screens
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.platform.app.InstrumentationRegistry
 import com.zephyr.boreal.R
 import com.zephyr.boreal.printer.BluetoothDeviceData
+import com.zephyr.boreal.printer.BorealPrinter
 import com.zephyr.boreal.ui.theme.BorealTheme
 import org.junit.Rule
 import org.junit.Test
@@ -101,4 +105,43 @@ class PrintSettingsScreenTest {
     composeTestRule.onNodeWithText(modeLabel).assertIsDisplayed()
     composeTestRule.onNodeWithText("My Printer").assertIsDisplayed()
   }
+
+  @Test
+  fun printSettingsScreen_warnsOnlyWhileTheFilePrinterIsSelected() {
+    val context = InstrumentationRegistry.getInstrumentation().targetContext
+    val warning = context.getString(R.string.print_file_printer_warning)
+    var uiState by mutableStateOf(readyState(selected = BorealPrinter.DEV_PRINTER_ADDRESS))
+
+    composeTestRule.setContent {
+      BorealTheme {
+        PrintSettingsScreenContent(
+          uiState = uiState,
+          onOpenSettings = {},
+          onEnableBluetooth = {},
+          onPrinterSelected = {},
+          onPrintFullStorageListChanged = {},
+          onSave = {},
+        )
+      }
+    }
+
+    composeTestRule.onNodeWithText(warning).assertIsDisplayed()
+
+    uiState = readyState(selected = "11:22")
+
+    composeTestRule.onNodeWithText(warning).assertDoesNotExist()
+  }
+
+  private fun readyState(selected: String) =
+    PrintSettingsUiState(
+      hasPermissions = true,
+      isBluetoothEnabled = true,
+      isInitialCheck = false,
+      pairedDevices =
+        listOf(
+          BluetoothDeviceData("My Printer", "11:22"),
+          BluetoothDeviceData("Nyomtatás fájlba", BorealPrinter.DEV_PRINTER_ADDRESS),
+        ),
+      selectedPrinterAddress = selected,
+    )
 }

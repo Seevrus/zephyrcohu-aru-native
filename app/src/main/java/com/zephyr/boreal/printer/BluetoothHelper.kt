@@ -23,8 +23,6 @@ open class BluetoothHelper(
   private val bluetoothManager = context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
   private val bluetoothAdapter: BluetoothAdapter? = bluetoothManager.adapter
 
-  internal open fun isDebugBuild(): Boolean = com.zephyr.boreal.BuildConfig.DEBUG
-
   open fun isBluetoothEnabled(): Boolean =
     try {
       bluetoothAdapter?.isEnabled == true
@@ -60,7 +58,7 @@ open class BluetoothHelper(
       }
     }.onStart { emit(isBluetoothEnabled()) }
 
-  open fun getPairedDevices(isDev: Boolean = false): List<BluetoothDeviceData> {
+  open fun getPairedDevices(): List<BluetoothDeviceData> {
     try {
       if (!isBluetoothEnabled()) {
         return emptyList()
@@ -75,9 +73,7 @@ open class BluetoothHelper(
         devices.add(BluetoothDeviceData(name = deviceName, address = deviceHardwareAddress))
       }
 
-      if (isDebugBuild() || isDev) {
-        devices.add(getDevTestDevice())
-      }
+      devices.add(getFilePrinter())
 
       devices.sortBy { it.name }
 
@@ -87,9 +83,10 @@ open class BluetoothHelper(
     }
   }
 
-  private fun getDevTestDevice(): BluetoothDeviceData =
+  /** The "print to file" pseudo printer, offered to every user next to the paired Bluetooth printers. */
+  private fun getFilePrinter(): BluetoothDeviceData =
     BluetoothDeviceData(
-      name = context.getString(R.string.bluetooth_dev_test_device),
+      name = context.getString(R.string.bluetooth_file_printer),
       address = BorealPrinter.DEV_PRINTER_ADDRESS,
     )
 }

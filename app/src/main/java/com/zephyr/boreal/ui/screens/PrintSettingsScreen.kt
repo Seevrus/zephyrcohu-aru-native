@@ -34,6 +34,7 @@ import com.zephyr.boreal.ui.components.BorealTopAppBar
 import com.zephyr.boreal.ui.components.ButtonVariant
 import com.zephyr.boreal.ui.components.DropdownItem
 import com.zephyr.boreal.ui.components.ErrorCard
+import com.zephyr.boreal.ui.components.WarningCard
 import com.zephyr.boreal.ui.theme.BorealColors
 
 @Composable
@@ -202,6 +203,10 @@ private fun SettingsFormView(
     onSelect = onPrinterSelected,
     modifier = Modifier.fillMaxWidth(),
   )
+
+  if (uiState.isFilePrinterSelected) {
+    WarningCard(message = stringResource(R.string.print_file_printer_warning))
+  }
 
   Spacer(modifier = Modifier.height(16.dp))
 

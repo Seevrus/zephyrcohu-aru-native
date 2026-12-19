@@ -2,9 +2,9 @@ package com.zephyr.boreal.ui.screens
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.zephyr.boreal.data.repository.UserRepository
 import com.zephyr.boreal.printer.BluetoothDeviceData
 import com.zephyr.boreal.printer.BluetoothHelper
+import com.zephyr.boreal.printer.BorealPrinter
 import com.zephyr.boreal.store.print.PrintSettingsStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,7 +25,10 @@ data class PrintSettingsUiState(
   val hasPermissions: Boolean = false,
   val canAskPermissions: Boolean = true,
   val isInitialCheck: Boolean = true,
-)
+) {
+  /** The "print to file" printer is selected: nothing goes to paper, the receipt is saved as a file. */
+  val isFilePrinterSelected: Boolean get() = selectedPrinterAddress == BorealPrinter.DEV_PRINTER_ADDRESS
+}
 
 @HiltViewModel
 class PrintSettingsViewModel
@@ -33,7 +36,6 @@ class PrintSettingsViewModel
   constructor(
     private val printSettingsStore: PrintSettingsStore,
     private val bluetoothHelper: BluetoothHelper,
-    private val userRepository: UserRepository,
   ) : ViewModel() {
     private val _uiState = MutableStateFlow(PrintSettingsUiState())
     val uiState: StateFlow<PrintSettingsUiState> = _uiState.asStateFlow()
@@ -53,11 +55,10 @@ class PrintSettingsViewModel
         combine(
           _uiState.map { it.hasPermissions }.distinctUntilChanged(),
           bluetoothHelper.observeBluetoothState(),
-          userRepository.getCurrentUser().map { it.getOrNull()?.isDev ?: false }.distinctUntilChanged(),
-        ) { hasPerms, isEnabled, isDev ->
+        ) { hasPerms, isEnabled ->
           val pairedDevices =
             if (isEnabled || hasPerms) {
-              bluetoothHelper.getPairedDevices(isDev)
+              bluetoothHelper.getPairedDevices()
             } else {
               emptyList()
             }

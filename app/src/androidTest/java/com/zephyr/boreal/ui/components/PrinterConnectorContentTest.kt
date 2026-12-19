@@ -12,6 +12,8 @@ import org.junit.Test
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 
+private const val FILE_PRINTER_WARNING = "Fájlba nyomtatás van kiválasztva – a bizonylat nem kerül papírra."
+
 class PrinterConnectorContentTest {
   @get:Rule
   val composeTestRule = createComposeRule()
@@ -44,6 +46,32 @@ class PrinterConnectorContentTest {
     setContent(uiState = PrinterConnectorUiState(isBluetoothEnabled = false))
 
     composeTestRule.onNodeWithText("Bluetooth kikapcsolva").assertIsDisplayed()
+  }
+
+  @Test
+  fun warnsThatNothingIsPrintedWhileTheFilePrinterIsSelected() {
+    setContent(
+      uiState =
+        PrinterConnectorUiState(
+          isBluetoothEnabled = true,
+          selectedPrinterAddress = BorealPrinter.DEV_PRINTER_ADDRESS,
+        ),
+    )
+
+    composeTestRule.onNodeWithText(FILE_PRINTER_WARNING).assertIsDisplayed()
+  }
+
+  @Test
+  fun showsNoFilePrinterWarningForARealPrinter() {
+    setContent(
+      uiState =
+        PrinterConnectorUiState(
+          isBluetoothEnabled = true,
+          selectedPrinterAddress = "11:22:33:44:55:66",
+        ),
+    )
+
+    composeTestRule.onNodeWithText(FILE_PRINTER_WARNING).assertDoesNotExist()
   }
 
   @Test
