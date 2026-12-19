@@ -44,7 +44,7 @@ class ReceiptsRepository
      * booked with that receipt, whatever serial number the repeat comes with.
      *
      * An empty `data` array with a 200 status therefore means the backend booked nothing: another
-     * sale holds the serial number. That happens when the locally cached receipt list is stale (e.g.
+     * sale or storno holds the serial number. That happens when the locally cached receipt list is stale (e.g.
      * after a reinstall) and recomputes a number the server has already used. Retry with the next
      * serial number until the server accepts one.
      *
@@ -81,14 +81,18 @@ class ReceiptsRepository
       return if (isRefusal) SaleResult.Rejected(message) else SaleResult.Unknown(message)
     }
 
+    /** Like a sale, a storno whose serial number is taken is left out of the answer: try the next one. */
     suspend fun cancelReceipt(request: CreateCancelReceiptDataDto): ApiResource<Receipt> =
       try {
-        val response = apiService.cancelReceipt(CreateCancelReceiptsRequestDto(listOf(request)))
-        val cancelled = response.data.firstOrNull()
+        val cancelled =
+          (0 until MAX_SERIAL_NUMBER_RETRIES).firstNotNullOfOrNull { bump ->
+            val attempt = request.copy(cancelSerialNumber = request.cancelSerialNumber + bump)
+            apiService.cancelReceipt(CreateCancelReceiptsRequestDto(listOf(attempt))).data.firstOrNull()
+          }
         if (cancelled != null) {
           ApiResource.Success(cancelled.toDomain())
         } else {
-          ApiResource.Error("A visszavonandó számla nem található.")
+          ApiResource.Error("A számla nem található, vagy nincs szabad sorszám a sztornóhoz.")
         }
       } catch (e: Exception) {
         Log.e(TAG, "cancelReceipt failed", e)

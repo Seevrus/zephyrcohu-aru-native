@@ -358,6 +358,23 @@ class ReceiptDetailsViewModelTest {
     }
 
   @Test
+  fun `a second tap while the cancel is being sent does nothing`() =
+    runTest {
+      receiptFlow.value = buildReceipt(id = 42)
+      selectedStoreCurrentStateFlow.value = buildStore(firstAvailableSerialNumber = 100, yearCode = 2026)
+      whenever(receiptsStore.nextAvailableSerialNumber(100)).thenReturn(101)
+      whenever(receiptsRepository.cancelReceipt(any())).thenReturn(ApiResource.Success(buildReceipt(id = 42)))
+      val viewModel = createViewModel()
+      runCurrent()
+
+      viewModel.requestCancel()
+      viewModel.requestCancel()
+      runCurrent()
+
+      verify(receiptsRepository, times(1)).cancelReceipt(any())
+    }
+
+  @Test
   fun `cancel error shows raw message for dev users`() =
     runTest {
       receiptFlow.value = buildReceipt(id = 42)

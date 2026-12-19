@@ -75,9 +75,10 @@ class ReceiptDetailsViewModel
     fun requestCancel() {
       val state = _uiState.value
       val receipt = state.receipt
+      if (state.isCancelInProgress) return
 
+      _uiState.update { it.copy(isCancelInProgress = true, errorMessage = null) }
       viewModelScope.launch {
-        _uiState.update { it.copy(isCancelInProgress = true, errorMessage = null) }
         try {
           storeSessionStore.awaitRestored()
           val store = storeSessionStore.selectedStoreCurrentState.value

@@ -1,6 +1,8 @@
 package com.zephyr.boreal.data.repository
 
 import com.zephyr.boreal.api.ReceiptApiService
+import com.zephyr.boreal.api.dto.request.CreateCancelReceiptDataDto
+import com.zephyr.boreal.api.dto.request.CreateCancelReceiptsRequestDto
 import com.zephyr.boreal.api.dto.request.CreateReceiptRequestDataDto
 import com.zephyr.boreal.api.dto.request.CreateReceiptsRequestDto
 import com.zephyr.boreal.api.dto.response.ReceiptBuyerDto
@@ -134,6 +136,24 @@ class ReceiptsRepositoryTest {
           .first()
           .serialNumber,
       )
+    }
+
+  @Test
+  fun `cancelReceipt retries with the next serial number when the one it sent is taken`() =
+    runTest {
+      whenever(apiService.cancelReceipt(any()))
+        .thenReturn(ReceiptsResponseDto(emptyList()))
+        .thenReturn(ReceiptsResponseDto(listOf(buildResponseData(100))))
+
+      val result =
+        createRepository().cancelReceipt(
+          CreateCancelReceiptDataDto(id = 1, cancelSerialNumber = 101, cancelYearCode = 26),
+        )
+
+      assertTrue(result is ApiResource.Success)
+      val captor = argumentCaptor<CreateCancelReceiptsRequestDto>()
+      verify(apiService, times(2)).cancelReceipt(captor.capture())
+      assertEquals(listOf(101, 102), captor.allValues.map { it.data.single().cancelSerialNumber })
     }
 
   @Test

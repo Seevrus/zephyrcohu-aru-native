@@ -222,6 +222,7 @@ class ReviewItemsViewModelTest {
       Dispatchers.setMain(testDispatcher)
       whenever(receiptsStore.currentReceipt).thenReturn(currentReceiptFlow)
       whenever(receiptsStore.currentOrder).thenReturn(currentOrderFlow)
+      whenever(receiptsStore.setCurrentOrder(anyOrNull())).thenAnswer { currentOrderFlow.value = it.getArgument(0) }
       whenever(receiptsStore.nextAvailableSerialNumber(any())).thenReturn(100)
       whenever(receiptsStore.beginSubmission()).thenReturn(SALE_KEY)
       whenever(userRepository.getCurrentUser()).thenReturn(userFlow)
@@ -1021,6 +1022,41 @@ class ReviewItemsViewModelTest {
       verify(receiptsRepository, times(1)).createOrders(any())
       verify(receiptsRepository, times(2)).createReceipt(any())
       assertTrue(viewModel.uiState.value.isSentSuccessfully)
+    }
+
+  @Test
+  fun `a sale sent again after a restart does not order again`() =
+    runTest {
+      currentReceiptFlow.value = buildDraft()
+      currentOrderFlow.value = buildOrder()
+      userFlow.value = ApiResource.Success(buildUser())
+      storeFlow.value = buildStore()
+      stubOrderSuccess()
+      whenever(receiptsRepository.createReceipt(any())).thenReturn(SaleResult.Unknown("timeout"))
+
+      repeat(2) {
+        val viewModel = createViewModel()
+        runCurrent()
+        viewModel.retryReceipt()
+        runCurrent()
+      }
+
+      verify(receiptsRepository, times(1)).createOrders(any())
+      verify(receiptsRepository, times(2)).createReceipt(any())
+    }
+
+  @Test
+  fun `a second tap while the sale is being sent does nothing`() =
+    runTest {
+      whenever(receiptsRepository.createReceipt(any())).thenReturn(SaleResult.Created(buildReceipt()))
+      val viewModel = finalizableViewModel()
+
+      viewModel.retryReceipt()
+      viewModel.retryReceipt()
+      runCurrent()
+
+      verify(receiptsRepository, times(1)).createReceipt(any())
+      verify(storeSessionStore, times(1)).sellItems(any())
     }
 
   private fun TestScope.finalizableViewModel(draft: DraftReceipt = buildDraft()): ReviewItemsViewModel {

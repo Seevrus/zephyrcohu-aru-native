@@ -322,7 +322,7 @@ private fun ReviewItemsEmailField(
       value = uiState.email,
       onValueChange = onEmailChange,
       isError = uiState.isEmailInvalid,
-      enabled = !uiState.isSentSuccessfully,
+      enabled = !uiState.isSentSuccessfully && !uiState.isFrozen,
       keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
     )
     val hint =

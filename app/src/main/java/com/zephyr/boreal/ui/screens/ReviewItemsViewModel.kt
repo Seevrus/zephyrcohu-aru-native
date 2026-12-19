@@ -76,8 +76,6 @@ class ReviewItemsViewModel
     private val _uiState = MutableStateFlow(ReviewItemsUiState())
     val uiState: StateFlow<ReviewItemsUiState> = _uiState.asStateFlow()
 
-    private var isOrderSubmitted = false
-
     init {
       viewModelScope.launch {
         receiptsStore.currentReceipt.collect { draft ->
@@ -194,16 +192,15 @@ class ReviewItemsViewModel
 
     fun confirmFinalize() {
       _uiState.update { it.copy(showFinalizeConfirmation = false) }
-      viewModelScope.launch {
-        _uiState.update { it.copy(isLoading = true) }
-        submitReceipt()
-        _uiState.update { it.copy(isLoading = false) }
-      }
+      retryReceipt()
     }
 
+    /** A second tap while the sale is being sent is ignored: it would take the stock out twice. */
     fun retryReceipt() {
+      if (_uiState.value.isLoading) return
+
+      _uiState.update { it.copy(isLoading = true) }
       viewModelScope.launch {
-        _uiState.update { it.copy(isLoading = true) }
         submitReceipt()
         _uiState.update { it.copy(isLoading = false) }
       }
@@ -329,23 +326,19 @@ class ReviewItemsViewModel
 
     /**
      * Submits the order built when items were confirmed on the select-items screen, if any.
-     * Guarded by [isOrderSubmitted] so a retry after a receipt-only failure doesn't resubmit an
-     * order that already succeeded (mirrors the RN app's saveOrder/saveReceipt/saveStorage steps).
+     * An accepted order is dropped from the draft, so that sending the sale again, also after a
+     * restart, does not order again.
      * @return true if the order step succeeded (or there was nothing to submit), false on error.
      */
     private suspend fun submitOrderIfNeeded(user: User): Boolean {
       val order = receiptsStore.currentOrder.value
 
       return when {
-        isOrderSubmitted -> true
-        order == null || order.items.isEmpty() -> {
-          isOrderSubmitted = true
-          true
-        }
+        order == null || order.items.isEmpty() -> true
         else ->
           when (val result = receiptsRepository.createOrders(listOf(order.toDto()))) {
             is ApiResource.Success -> {
-              isOrderSubmitted = true
+              receiptsStore.setCurrentOrder(null)
               true
             }
             is ApiResource.Error -> {
