@@ -97,9 +97,13 @@ App:
   then the mark ends. A kill in between retries and the server answers with the same receipt.
 - Names: `isCreateOutcomeUnknown` (a cancel is a separate request); the column is NOT NULL (chosen with the user).
 
-**Not covered:** offline selling; `receipts/cancel`; orders. `isOrderSubmitted` lives in the ViewModel, so an
-order made in the same finalize can still be sent again after a restart. An old app version sends no key and
+**Not covered:** offline selling. An old app version sends no key and
 now gets 422, so the BE and the App go out together.
+
+**Added by the pre-merge review (2026-12-19)**
+- Invoices and stornos share one sequence of serial numbers. `POST receipts` and `POST receipts/cancel` both leave
+  out of `data` an entry whose number is taken by either kind; the App sends it again with the next number.
+- An accepted order is dropped from the draft, so a resend after a restart does not order twice.
 
 **Manual guide (real device, BE with the migration run)**
 1. Sell something, Véglegesítés, and switch on flight mode right after the confirmation (or kill the network

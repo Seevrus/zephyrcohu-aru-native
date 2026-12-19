@@ -90,6 +90,10 @@ receipts. Stopping the server from accepting an oversale.
 - The two refills (`MainViewModel`, `SelectItemsViewModel`) now also replace a saved state that
   belongs to **another store** than the round's, not only an empty one.
 
+### Changed by the pre-merge review (2026-12-19)
+Only the current stock is kept. Leaving a closed round clears it (it was set back to the round start), so a later
+round of the same store always loads its stock anew. The reset sequence is `store/RoundReset`.
+
 ### Consequence, not worked around
 The store is not downloaded again after a restart while a saved state exists, so an Integra
 correction made during a round shows up only at the next round. Before, a restart while online with

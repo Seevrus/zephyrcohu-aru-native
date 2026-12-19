@@ -124,7 +124,7 @@ Done (BE and App).
   confirmation is gone and the return button always leaves directly. The reset sequence is kept.
 - Errands hub: a "Körelszámoló lista" tile, enabled while on a round **and afterwards, for the last
   round's day** (see below). **The hub now opens
-  offline**; Start and End are greyed out offline with a reason, the no-printer gate stays.
+  offline**, and so does its tile on the main menu; Start and End are greyed out offline with a reason, the no-printer gate stays.
 - `BorealToggle` (extracted from the stock list) is shared by the stock list and both new screens.
 
 ### After the round (added at the user's request)
