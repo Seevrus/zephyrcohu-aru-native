@@ -45,7 +45,9 @@ import com.zephyr.boreal.api.dto.response.StepUpGrantDto
 import com.zephyr.boreal.api.dto.response.StoreResponseDataDto
 import com.zephyr.boreal.api.dto.response.StoresResponseDto
 import com.zephyr.boreal.api.dto.response.TokenDto
+import com.zephyr.boreal.data.local.dao.CacheMetadataDao
 import com.zephyr.boreal.data.local.record.ReceiptDao
+import com.zephyr.boreal.data.repository.InFlightFetches
 import com.zephyr.boreal.di.NetworkModule
 import com.zephyr.boreal.di.SessionApi
 import com.zephyr.boreal.domain.model.SecretKind
@@ -240,10 +242,7 @@ private const val AD_HOC_RECEIPT =
   "quantity":1,"netAmount":100,"vatAmount":27,"grossAmount":127,"vatAmounts":[],"roundAmount":-2,
   "roundedAmount":125,$STAMPS}]}"""
 
-/**
- * Starting a round from the unlock screen on, against a server that answers from memory: the PIN is
- * asked again, the server grants a step-up, and only the round start carries the grant.
- */
+/** Whole flows from the unlock screen on, against a server that answers from memory. */
 @HiltAndroidTest
 @UninstallModules(StoreModule::class, NetworkModule::class)
 class AppFlowTest {
@@ -360,6 +359,9 @@ class AppFlowTest {
   lateinit var receipts: ReceiptDao
 
   @Inject
+  lateinit var cacheMetadata: CacheMetadataDao
+
+  @Inject
   lateinit var printSettings: PrintSettingsStore
 
   private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
@@ -385,6 +387,19 @@ class AppFlowTest {
     composeTestRule.onNodeWithTag(confirmTag).performScrollTo().performClick()
   }
 
+  /** The databases are shared by the tests, so what another one cached must not be taken for fresh. */
+  private fun startClean(isOnRound: Boolean) {
+    hiltRule.inject()
+    FakeServer.requests.clear()
+    FakeServer.isOnRound = isOnRound
+    InFlightFetches.forgetAll()
+    runBlocking {
+      receipts.clearReceipts()
+      cacheMetadata.clearAll()
+    }
+    activatePhone()
+  }
+
   private fun activatePhone() {
     keys.generateKeyPair()
     val verifier = LocalVerifier(keys).create(PIN)
@@ -397,12 +412,10 @@ class AppFlowTest {
     }
   }
 
+  /** The PIN is asked again, the server grants a step-up, and only the round start carries the grant. */
   @Test
   fun startingARoundAsksForThePinAgainAndSendsTheGrant() {
-    hiltRule.inject()
-    FakeServer.requests.clear()
-    FakeServer.isOnRound = false
-    activatePhone()
+    startClean(isOnRound = false)
 
     ActivityScenario.launch(MainActivity::class.java).use {
       waitForTag("unlock_submit")
@@ -444,13 +457,10 @@ class AppFlowTest {
     assertTrue(sent.none { it !== start && it.stepUpGrant != null })
   }
 
+  /** From the form to the receipt the server gets. */
   @Test
   fun aPrivatePersonWithoutATaxNumberCanBeSoldTo() {
-    hiltRule.inject()
-    FakeServer.requests.clear()
-    FakeServer.isOnRound = true
-    runBlocking { receipts.clearReceipts() }
-    activatePhone()
+    startClean(isOnRound = true)
 
     ActivityScenario.launch(MainActivity::class.java).use {
       waitForTag("unlock_submit")
