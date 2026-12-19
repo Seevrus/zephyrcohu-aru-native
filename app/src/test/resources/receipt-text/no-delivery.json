@@ -1,6 +1,6 @@
 {
   "isCancel": false,
-  "companyPhoneNumber": null,
+  "companyPhoneNumber": "+36201112233",
   "receipt": {
     "id": 109,
     "companyId": 1,
@@ -47,7 +47,7 @@
       "id": 1,
       "userName": "teszt",
       "name": "Teszt Elek",
-      "phoneNumber": null
+      "phoneNumber": "+36301234567"
     },
     "items": [
       {

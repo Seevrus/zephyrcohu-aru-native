@@ -16,7 +16,7 @@ Bank: -                                    | Adószám: 87654321-2-43
 
 ===================================================================
 Kelt és teljesítés: 2026-12-01      | Fizetés: Készpénz, 2026-12-01
-Üzletkötő: Teszt Elek                                              
+Üzletkötő: Teszt Elek                                  +36301234567
 Szoftver:            Zephyr Boreal 11.40.0000 | zephyr.bt@gmail.com
 -------------------------------------------------------------------
 Ssz|VTSZ    Cikk   Lejárat Megnevezés
