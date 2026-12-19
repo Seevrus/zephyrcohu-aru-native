@@ -158,3 +158,18 @@ Done (2026-12-14), not yet checked by the user.
 
 **Verified**: 343 Pest tests passed, Pint, `composer validate`; two sample PDFs looked at.
 Manual test (user, 2026-12-14): the mail arrived and the PDF looks right.
+
+### Follow-up (2026-12-19): new mail body, company phone and email required
+- The mail body follows the user's template: greeting "Tisztelt Cím!", the attachment sentence, then issuer
+  (`vendor_name`), recipient (`buyer_name`), gross total as `50800.00 HUF` (storno negative), payment deadline
+  (`paid_date`, `2026.12.24`), the company phone to call, and the no-reply line. HTML and text views both.
+- The storno uses the same template; its first sentence names the invoice it cancels (my wording, not from the
+  template). The invoice serial number is only in the subject now, as the template says.
+- `companies.phone_number` and `companies.email` are NOT NULL (migration `make_company_phone_number_and_email_required`,
+  fails if a company still lacks one; checked: none in the dev DB). Check production before deploying.
+- Tests: `DeliveryTest` has a new test for the body and the storno assertions follow the new format.
+  The shared receipt-text fixtures (BE and App copies, manifest rewritten) no longer have a null company phone:
+  all use `+36201112233`; `no-delivery` now has an agent phone (so its golden text gained that number), leaving
+  `private-person` as the one case that prints the company phone. The App's `Company.phoneNumber` stays nullable
+  on purpose: the unauthenticated company list maps a `PartialCompany` (id and name only) into it.
+- Verified: 394 Pest tests passed, Pint. Not seen: the mail rendered in a real mail client.
