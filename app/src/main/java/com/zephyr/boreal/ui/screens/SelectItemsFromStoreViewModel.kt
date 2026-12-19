@@ -2,10 +2,10 @@ package com.zephyr.boreal.ui.screens
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.zephyr.boreal.data.repository.ApiResource
 import com.zephyr.boreal.data.repository.ItemsRepository
 import com.zephyr.boreal.data.repository.StoresRepository
 import com.zephyr.boreal.data.repository.UserRepository
+import com.zephyr.boreal.data.repository.settled
 import com.zephyr.boreal.domain.model.LoadConflictNotice
 import com.zephyr.boreal.domain.model.StorageListItem
 import com.zephyr.boreal.domain.utils.loadChangeRange
@@ -113,7 +113,7 @@ class SelectItemsFromStoreViewModel
     init {
       if (storageSessionStore.storageListItems.value == null) {
         viewModelScope.launch {
-          val itemsResource = itemsRepository.getItems().first { it !is ApiResource.Loading }
+          val itemsResource = itemsRepository.getItems().settled()
           val catalogItems = itemsResource.getOrNull() ?: emptyList()
           val primary = storageSessionStore.primaryStoreDetails.value
           val selectedInitial = storageSessionStore.selectedStoreInitialState.value

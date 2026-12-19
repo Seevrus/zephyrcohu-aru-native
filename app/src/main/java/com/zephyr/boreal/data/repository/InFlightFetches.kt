@@ -1,5 +1,6 @@
 package com.zephyr.boreal.data.repository
 
+import com.zephyr.boreal.data.local.dao.CacheMetadataDao
 import kotlinx.coroutines.CompletableDeferred
 
 /**
@@ -57,4 +58,10 @@ object InFlightFetches {
 
   @Synchronized
   fun forgetAll() = latest.clear()
+}
+
+/** What is cached under [queryKey] is out of date: the next reader fetches it again. */
+suspend fun CacheMetadataDao.invalidate(queryKey: String) {
+  InFlightFetches.forget(queryKey)
+  clearCacheMetadata(queryKey)
 }

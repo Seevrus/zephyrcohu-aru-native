@@ -6,22 +6,22 @@ import androidx.lifecycle.viewModelScope
 import com.zephyr.boreal.R
 import com.zephyr.boreal.data.local.dao.CacheMetadataDao
 import com.zephyr.boreal.data.repository.ApiResource
-import com.zephyr.boreal.data.repository.InFlightFetches
 import com.zephyr.boreal.data.repository.ItemsRepository
 import com.zephyr.boreal.data.repository.PartnersRepository
 import com.zephyr.boreal.data.repository.StoresRepository
 import com.zephyr.boreal.data.repository.UserRepository
+import com.zephyr.boreal.data.repository.settled
 import com.zephyr.boreal.domain.model.User
 import com.zephyr.boreal.domain.model.UserState
 import com.zephyr.boreal.domain.model.canLoadAnyStore
 import com.zephyr.boreal.domain.model.canLoadStore
 import com.zephyr.boreal.domain.model.canUseApp
 import com.zephyr.boreal.network.ConnectivityObserver
+import com.zephyr.boreal.store.RoundReset
 import com.zephyr.boreal.store.print.PrintSettingsStore
 import com.zephyr.boreal.store.receipts.ReceiptsStore
 import com.zephyr.boreal.store.store.StorageSessionStore
 import com.zephyr.boreal.store.store.StoreSessionStore
-import com.zephyr.boreal.store.user.UserSessionStore
 import com.zephyr.boreal.ui.components.TileVariant
 import com.zephyr.boreal.update.AppUpdateGate
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -30,9 +30,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -99,7 +99,7 @@ data class MainScreenUiState(
 class MainViewModel
   @Inject
   constructor(
-    private val userSessionStore: UserSessionStore,
+    private val roundReset: RoundReset,
     private val cacheMetadataDao: CacheMetadataDao,
     private val userRepository: UserRepository,
     private val connectivityObserver: ConnectivityObserver,
@@ -216,11 +216,11 @@ class MainViewModel
         delay(FONT_WARMUP_DELAY_MS)
         isReadyFlow.value = true
       }
-      viewModelScope.launch { consumePendingResetAfterPrint() }
+      viewModelScope.launch { roundReset.resumeIfPending() }
       viewModelScope.launch {
         combine(userFlow, deviceStateFlow) { user, deviceCtx -> user to deviceCtx }
           .distinctUntilChanged()
-          .collect { (user, deviceCtx) ->
+          .collectLatest { (user, deviceCtx) ->
             refreshStateDrivenData(user, deviceCtx)
           }
       }
@@ -236,6 +236,7 @@ class MainViewModel
       }
     }
 
+    /** Downloads what the sell flow needs, so that it is on the phone when the connection is lost. */
     private suspend fun refreshStateDrivenData(
       user: User?,
       deviceCtx: DeviceState,
@@ -246,16 +247,16 @@ class MainViewModel
 
       when (user?.state) {
         UserState.LOADING -> {
-          itemsRepository.getItems().first()
-          storesRepository.getStores().first()
+          itemsRepository.getItems().settled()
+          storesRepository.getStores().settled()
         }
         UserState.ON_ROUND -> {
-          itemsRepository.getItems().first()
-          itemsRepository.getOtherItems().first()
-          partnersRepository.getPartnerLists().first()
-          partnersRepository.getPartners().first()
-          itemsRepository.getPriceLists().first()
           ensureStoreSessionPopulated(user.storeInUseId)
+          itemsRepository.getItems().settled()
+          itemsRepository.getOtherItems().settled()
+          partnersRepository.getPartnerLists().settled()
+          partnersRepository.getPartners().settled()
+          itemsRepository.getPriceLists().settled()
         }
         else -> {}
       }
@@ -279,19 +280,6 @@ class MainViewModel
       }
     }
 
-    private suspend fun consumePendingResetAfterPrint() {
-      if (!userSessionStore.isPendingResetAfterPrint.first()) {
-        return
-      }
-
-      receiptsStore.resetReceipts()
-      storeSessionStore.resetSelectedStoreCurrentState()
-      userSessionStore.setPendingResetAfterPrint(false)
-      // The round is over, so whatever is cached about the user is out of date.
-      InFlightFetches.forget("get_current_user")
-      cacheMetadataDao.clearCacheMetadata("get_current_user")
-    }
-
     private fun buildTiles(
       isOnline: Boolean,
       hasPrinter: Boolean,
@@ -301,7 +289,7 @@ class MainViewModel
       listOf(
         createStorageTile(isOnline, hasPrinter, user),
         createSellTile(hasPrinter, user),
-        createErrandsTile(isOnline, hasPrinter),
+        createErrandsTile(hasPrinter),
         createReceiptsTile(hasPrinter, receiptsCount),
         createStockListTile(user),
       )
@@ -363,27 +351,15 @@ class MainViewModel
       )
     }
 
-    private fun createErrandsTile(
-      isOnline: Boolean,
-      hasPrinter: Boolean,
-    ): TileUiModel<MainTileId> {
-      var state = TileVariant.DISABLED
-      var messageResId: Int? = null
-
-      when {
-        !isOnline -> messageResId = R.string.disabled_tile_offline
-        hasPrinter -> state = TileVariant.NEUTRAL
-        else -> messageResId = R.string.disabled_tile_no_printer
-      }
-
-      return TileUiModel(
+    /** Opens offline too: the settlement list behind it needs no connection. */
+    private fun createErrandsTile(hasPrinter: Boolean): TileUiModel<MainTileId> =
+      TileUiModel(
         id = MainTileId.ERRANDS,
         titleResId = R.string.tile_rounds,
-        variant = state,
+        variant = if (hasPrinter) TileVariant.NEUTRAL else TileVariant.DISABLED,
         iconResId = R.drawable.rectangle_list_solid_full,
-        disabledMessageResId = messageResId,
+        disabledMessageResId = if (hasPrinter) null else R.string.disabled_tile_no_printer,
       )
-    }
 
     private fun createReceiptsTile(
       hasPrinter: Boolean,

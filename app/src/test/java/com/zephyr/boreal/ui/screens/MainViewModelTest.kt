@@ -18,19 +18,19 @@ import com.zephyr.boreal.domain.model.StoreDetails
 import com.zephyr.boreal.domain.model.User
 import com.zephyr.boreal.domain.model.UserRole
 import com.zephyr.boreal.network.ConnectivityObserver
+import com.zephyr.boreal.store.RoundReset
 import com.zephyr.boreal.store.print.PrintSettingsState
 import com.zephyr.boreal.store.print.PrintSettingsStore
 import com.zephyr.boreal.store.receipts.ReceiptsStore
 import com.zephyr.boreal.store.store.StorageSessionStore
 import com.zephyr.boreal.store.store.StoreSessionStore
-import com.zephyr.boreal.store.user.StoredToken
-import com.zephyr.boreal.store.user.UserSessionStore
 import com.zephyr.boreal.ui.components.TileVariant
 import com.zephyr.boreal.update.AppUpdateGate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -55,12 +55,11 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import com.zephyr.boreal.domain.model.UserState as DomainUserState
-import com.zephyr.boreal.store.user.UserState as StoreUserState
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @Suppress("LargeClass")
 class MainViewModelTest {
-  private val userSessionStore: UserSessionStore = mock()
+  private val roundReset: RoundReset = mock()
   private val cacheMetadataDao: com.zephyr.boreal.data.local.dao.CacheMetadataDao = mock()
   private val userRepository: UserRepository = mock()
   private val connectivityObserver: ConnectivityObserver = mock()
@@ -75,7 +74,6 @@ class MainViewModelTest {
   private val testDispatcher = StandardTestDispatcher()
 
   private val isInternetReachableFlow = MutableStateFlow(true)
-  private val userStoreStateFlow = MutableStateFlow(StoreUserState())
   private val printSettingsFlow = MutableStateFlow(PrintSettingsState())
   private val currentUserFlow = MutableStateFlow<ApiResource<User>>(ApiResource.Loading())
   private val currentReceiptFlow = MutableStateFlow<DraftReceipt?>(null)
@@ -83,14 +81,13 @@ class MainViewModelTest {
   private val isStorageSavedToApiFlow = MutableStateFlow(false)
   private val storageIdempotencyKeyFlow = MutableStateFlow<String?>(null)
   private val storageListItemsFlow = MutableStateFlow<List<com.zephyr.boreal.domain.model.StorageListItem>?>(null)
-  private val isPendingResetAfterPrintFlow = MutableStateFlow(false)
   private val selectedStoreCurrentStateFlow = MutableStateFlow<StoreDetails?>(null)
-  private val itemsFlow = MutableStateFlow<ApiResource<List<Item>>>(ApiResource.Loading())
-  private val otherItemsFlow = MutableStateFlow<ApiResource<List<OtherItem>>>(ApiResource.Loading())
-  private val priceListsFlow = MutableStateFlow<ApiResource<List<PriceList>>>(ApiResource.Loading())
-  private val partnersFlow = MutableStateFlow<ApiResource<List<Partner>>>(ApiResource.Loading())
-  private val partnerListsFlow = MutableStateFlow<ApiResource<List<PartnerList>>>(ApiResource.Loading())
-  private val storesFlow = MutableStateFlow<ApiResource<List<Store>>>(ApiResource.Loading())
+  private val itemsFlow = MutableStateFlow<ApiResource<List<Item>>>(ApiResource.Success(emptyList()))
+  private val otherItemsFlow = MutableStateFlow<ApiResource<List<OtherItem>>>(ApiResource.Success(emptyList()))
+  private val priceListsFlow = MutableStateFlow<ApiResource<List<PriceList>>>(ApiResource.Success(emptyList()))
+  private val partnersFlow = MutableStateFlow<ApiResource<List<Partner>>>(ApiResource.Success(emptyList()))
+  private val partnerListsFlow = MutableStateFlow<ApiResource<List<PartnerList>>>(ApiResource.Success(emptyList()))
+  private val storesFlow = MutableStateFlow<ApiResource<List<Store>>>(ApiResource.Success(emptyList()))
 
   private val mockUser =
     User(
@@ -115,14 +112,12 @@ class MainViewModelTest {
     Dispatchers.setMain(testDispatcher)
     whenever(userRepository.getCurrentUser()).thenReturn(currentUserFlow)
     whenever(connectivityObserver.isInternetReachable).thenReturn(isInternetReachableFlow)
-    whenever(userSessionStore.userState).thenReturn(userStoreStateFlow)
     whenever(printSettingsStore.printSettingsState).thenReturn(printSettingsFlow)
     whenever(receiptsStore.receipts).thenReturn(receiptsFlow)
     whenever(receiptsStore.currentReceipt).thenReturn(currentReceiptFlow)
     whenever(storageSessionStore.isStorageSavedToApi).thenReturn(isStorageSavedToApiFlow)
     whenever(storageSessionStore.storageListItems).thenReturn(storageListItemsFlow)
     whenever(storageSessionStore.idempotencyKey).thenReturn(storageIdempotencyKeyFlow)
-    whenever(userSessionStore.isPendingResetAfterPrint).thenReturn(isPendingResetAfterPrintFlow)
     whenever(storeSessionStore.selectedStoreCurrentState).thenReturn(selectedStoreCurrentStateFlow)
     whenever(itemsRepository.getItems()).thenReturn(itemsFlow)
     whenever(itemsRepository.getOtherItems()).thenReturn(otherItemsFlow)
@@ -140,7 +135,7 @@ class MainViewModelTest {
 
   private fun createViewModel() =
     MainViewModel(
-      userSessionStore,
+      roundReset,
       cacheMetadataDao,
       userRepository,
       connectivityObserver,
@@ -214,7 +209,6 @@ class MainViewModelTest {
   @Test
   fun `Storage tile should be OK when idle, online, and has printer`() =
     runTest {
-      userStoreStateFlow.value = StoreUserState(storedToken = StoredToken("token", "2099"))
       currentUserFlow.value = ApiResource.Success(mockUser)
       printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = "00:11:22:33:44:55")
       isInternetReachableFlow.value = true
@@ -235,7 +229,6 @@ class MainViewModelTest {
   @Test
   fun `Storage tile should be DISABLED with offline message when offline`() =
     runTest {
-      userStoreStateFlow.value = StoreUserState(storedToken = StoredToken("token", "2099"))
       currentUserFlow.value = ApiResource.Success(mockUser)
       printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = "00:11:22:33:44:55")
       isInternetReachableFlow.value = false
@@ -256,7 +249,6 @@ class MainViewModelTest {
   @Test
   fun `Storage tile should be DISABLED with no printer message when printer is missing`() =
     runTest {
-      userStoreStateFlow.value = StoreUserState(storedToken = StoredToken("token", "2099"))
       currentUserFlow.value = ApiResource.Success(mockUser)
       printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = null)
       isInternetReachableFlow.value = true
@@ -277,7 +269,6 @@ class MainViewModelTest {
   @Test
   fun `Sell tile should be NEUTRAL when user is ON_ROUND`() =
     runTest {
-      userStoreStateFlow.value = StoreUserState(storedToken = StoredToken("token", "2099"))
       currentUserFlow.value = ApiResource.Success(mockUser.copy(state = DomainUserState.ON_ROUND))
       printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = "00:11:22:33:44:55")
 
@@ -296,7 +287,6 @@ class MainViewModelTest {
   @Test
   fun `Clicking disabled tile should trigger alert`() =
     runTest {
-      userStoreStateFlow.value = StoreUserState(storedToken = StoredToken("token", "2099"))
       isInternetReachableFlow.value = false // Disables storage tile
       val viewModel = createViewModel()
       val uiStateJob = backgroundScope.launch { viewModel.uiState.collect() }
@@ -321,7 +311,6 @@ class MainViewModelTest {
   @Test
   fun `Alert dismissal should clear alert state`() =
     runTest {
-      userStoreStateFlow.value = StoreUserState(storedToken = StoredToken("token", "2099"))
       isInternetReachableFlow.value = false
       val viewModel = createViewModel()
       val uiStateJob = backgroundScope.launch { viewModel.uiState.collect() }
@@ -344,7 +333,6 @@ class MainViewModelTest {
   @Test
   fun `Receipts tile should be NEUTRAL when logged in, has printer, round in progress, and receipts exist`() =
     runTest {
-      userStoreStateFlow.value = StoreUserState(storedToken = StoredToken("token", "2099"))
       currentUserFlow.value = ApiResource.Success(mockUser.copy(state = DomainUserState.ON_ROUND))
       printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = "00:11:22:33:44:55")
       receiptsFlow.value = listOf(buildReceipt(1))
@@ -365,7 +353,6 @@ class MainViewModelTest {
   @Test
   fun `Receipts tile should be DISABLED with no-receipts message when receipts list is empty`() =
     runTest {
-      userStoreStateFlow.value = StoreUserState(storedToken = StoredToken("token", "2099"))
       currentUserFlow.value = ApiResource.Success(mockUser.copy(state = DomainUserState.ON_ROUND))
       printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = "00:11:22:33:44:55")
       receiptsFlow.value = emptyList()
@@ -386,7 +373,6 @@ class MainViewModelTest {
   @Test
   fun `Receipts tile should be DISABLED with no-receipts message when round not in progress`() =
     runTest {
-      userStoreStateFlow.value = StoreUserState(storedToken = StoredToken("token", "2099"))
       currentUserFlow.value = ApiResource.Success(mockUser.copy(state = DomainUserState.IDLE))
       printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = "00:11:22:33:44:55")
       receiptsFlow.value = listOf(buildReceipt(1))
@@ -408,7 +394,6 @@ class MainViewModelTest {
   @Test
   fun `Clicking Receipts tile should navigate to Receipts List screen`() =
     runTest {
-      userStoreStateFlow.value = StoreUserState(storedToken = StoredToken("token", "2099"))
       currentUserFlow.value = ApiResource.Success(mockUser.copy(state = DomainUserState.ON_ROUND))
       printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = "00:11:22:33:44:55")
       receiptsFlow.value = listOf(buildReceipt(1))
@@ -435,7 +420,6 @@ class MainViewModelTest {
   @Test
   fun `Storage tile should be NEUTRAL when user state is LOADING`() =
     runTest {
-      userStoreStateFlow.value = StoreUserState(storedToken = StoredToken("token", "2099"))
       currentUserFlow.value = ApiResource.Success(mockUser.copy(state = DomainUserState.LOADING))
       printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = "00:11:22:33:44:55")
 
@@ -454,7 +438,6 @@ class MainViewModelTest {
   @Test
   fun `Storage tile should be DISABLED with no role message when roles missing`() =
     runTest {
-      userStoreStateFlow.value = StoreUserState(storedToken = StoredToken("token", "2099"))
       currentUserFlow.value = ApiResource.Success(mockUser.copy(roles = listOf(UserRole.APP)))
       printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = "00:11:22:33:44:55")
 
@@ -474,7 +457,6 @@ class MainViewModelTest {
   @Test
   fun `Errands tile should be NEUTRAL when idle, online, and has printer`() =
     runTest {
-      userStoreStateFlow.value = StoreUserState(storedToken = StoredToken("token", "2099"))
       currentUserFlow.value = ApiResource.Success(mockUser)
       printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = "00:11:22:33:44:55")
       isInternetReachableFlow.value = true
@@ -493,9 +475,28 @@ class MainViewModelTest {
     }
 
   @Test
+  fun `Errands tile opens offline too, for the settlement list`() =
+    runTest {
+      currentUserFlow.value = ApiResource.Success(mockUser)
+      printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = "00:11:22:33:44:55")
+      isInternetReachableFlow.value = false
+
+      val viewModel = createViewModel()
+      val uiStateJob = backgroundScope.launch { viewModel.uiState.collect() }
+      runCurrent()
+
+      assertEquals(
+        TileVariant.NEUTRAL,
+        viewModel.uiState.value.tiles
+          .find { it.id == MainTileId.ERRANDS }
+          ?.variant,
+      )
+      uiStateJob.cancel()
+    }
+
+  @Test
   fun `Clicking Errands tile should navigate to Errands screen`() =
     runTest {
-      userStoreStateFlow.value = StoreUserState(storedToken = StoredToken("token", "2099"))
       currentUserFlow.value = ApiResource.Success(mockUser)
       printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = "00:11:22:33:44:55")
       isInternetReachableFlow.value = true
@@ -522,7 +523,6 @@ class MainViewModelTest {
   @Test
   fun `Clicking Sell tile should navigate to Select Partner screen`() =
     runTest {
-      userStoreStateFlow.value = StoreUserState(storedToken = StoredToken("token", "2099"))
       currentUserFlow.value = ApiResource.Success(mockUser.copy(state = DomainUserState.ON_ROUND))
       printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = "00:11:22:33:44:55")
       isInternetReachableFlow.value = true
@@ -549,7 +549,6 @@ class MainViewModelTest {
   @Test
   fun `Clicking Storage tile navigates to select store when no storage session is in progress`() =
     runTest {
-      userStoreStateFlow.value = StoreUserState(storedToken = StoredToken("token", "2099"))
       currentUserFlow.value = ApiResource.Success(mockUser)
       printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = "00:11:22:33:44:55")
 
@@ -574,7 +573,6 @@ class MainViewModelTest {
   @Test
   fun `Clicking Storage tile resumes at select items when a storage session is in progress but not saved`() =
     runTest {
-      userStoreStateFlow.value = StoreUserState(storedToken = StoredToken("token", "2099"))
       currentUserFlow.value = ApiResource.Success(mockUser.copy(state = DomainUserState.LOADING))
       printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = "00:11:22:33:44:55")
       storageListItemsFlow.value = emptyList()
@@ -600,7 +598,6 @@ class MainViewModelTest {
   @Test
   fun `Clicking Storage tile resumes at review while a sent load is unsettled`() =
     runTest {
-      userStoreStateFlow.value = StoreUserState(storedToken = StoredToken("token", "2099"))
       currentUserFlow.value = ApiResource.Success(mockUser.copy(state = DomainUserState.LOADING))
       printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = "00:11:22:33:44:55")
       storageListItemsFlow.value = emptyList()
@@ -627,7 +624,6 @@ class MainViewModelTest {
   @Test
   fun `Clicking Sell tile resumes at review while a sent sale is unsettled`() =
     runTest {
-      userStoreStateFlow.value = StoreUserState(storedToken = StoredToken("token", "2099"))
       currentUserFlow.value = ApiResource.Success(mockUser.copy(state = DomainUserState.ON_ROUND))
       printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = "00:11:22:33:44:55")
       currentReceiptFlow.value = DraftReceipt(idempotencyKey = "key", isCreateOutcomeUnknown = true)
@@ -653,7 +649,6 @@ class MainViewModelTest {
   @Test
   fun `Clicking Storage tile resumes at summary when changes were already saved to the API`() =
     runTest {
-      userStoreStateFlow.value = StoreUserState(storedToken = StoredToken("token", "2099"))
       currentUserFlow.value = ApiResource.Success(mockUser.copy(state = DomainUserState.LOADING))
       printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = "00:11:22:33:44:55")
       storageListItemsFlow.value = emptyList()
@@ -680,7 +675,6 @@ class MainViewModelTest {
   @Test
   fun `roundInfo should be populated when user has active round`() =
     runTest {
-      userStoreStateFlow.value = StoreUserState(storedToken = StoredToken("token", "2099"))
       val activeRound =
         com.zephyr.boreal.domain.model.Round(
           id = 1,
@@ -718,7 +712,6 @@ class MainViewModelTest {
   @Test
   fun `roundInfo should be null when user has finished round`() =
     runTest {
-      userStoreStateFlow.value = StoreUserState(storedToken = StoredToken("token", "2099"))
       val finishedRound =
         com.zephyr.boreal.domain.model.Round(
           id = 1,
@@ -765,7 +758,6 @@ class MainViewModelTest {
   @Test
   fun `LOADING state triggers items and stores refresh when online`() =
     runTest {
-      userStoreStateFlow.value = StoreUserState(storedToken = StoredToken("token", "2099"))
       currentUserFlow.value = ApiResource.Success(mockUser.copy(state = DomainUserState.LOADING))
       isInternetReachableFlow.value = true
 
@@ -783,7 +775,6 @@ class MainViewModelTest {
   @Test
   fun `ON_ROUND state triggers items, otherItems, partners, partnerLists and priceLists refresh when online`() =
     runTest {
-      userStoreStateFlow.value = StoreUserState(storedToken = StoredToken("token", "2099"))
       currentUserFlow.value = ApiResource.Success(mockUser.copy(state = DomainUserState.ON_ROUND))
       isInternetReachableFlow.value = true
 
@@ -801,9 +792,28 @@ class MainViewModelTest {
     }
 
   @Test
+  fun `ON_ROUND state waits for each download, which leaving at the loading state would stop`() =
+    runTest {
+      currentUserFlow.value = ApiResource.Success(mockUser.copy(state = DomainUserState.ON_ROUND))
+      isInternetReachableFlow.value = true
+      var isDownloaded = false
+      whenever(itemsRepository.getItems()).thenReturn(
+        flow {
+          emit(ApiResource.Loading(emptyList()))
+          isDownloaded = true
+          emit(ApiResource.Success(emptyList()))
+        },
+      )
+
+      createViewModel()
+      runCurrent()
+
+      assertTrue(isDownloaded)
+    }
+
+  @Test
   fun `ON_ROUND state repopulates an empty store session from the user's storeInUseId`() =
     runTest {
-      userStoreStateFlow.value = StoreUserState(storedToken = StoredToken("token", "2099"))
       currentUserFlow.value = ApiResource.Success(mockUser.copy(state = DomainUserState.ON_ROUND, storeInUseId = 5))
       isInternetReachableFlow.value = true
       val storeDetails = buildStoreDetails(5)
@@ -822,7 +832,6 @@ class MainViewModelTest {
   @Test
   fun `ON_ROUND state does not refetch store details when the store session is already populated`() =
     runTest {
-      userStoreStateFlow.value = StoreUserState(storedToken = StoredToken("token", "2099"))
       currentUserFlow.value = ApiResource.Success(mockUser.copy(state = DomainUserState.ON_ROUND, storeInUseId = 5))
       isInternetReachableFlow.value = true
       selectedStoreCurrentStateFlow.value = buildStoreDetails(5)
@@ -839,7 +848,6 @@ class MainViewModelTest {
   @Test
   fun `ON_ROUND state refills a saved store session that belongs to another store`() =
     runTest {
-      userStoreStateFlow.value = StoreUserState(storedToken = StoredToken("token", "2099"))
       currentUserFlow.value = ApiResource.Success(mockUser.copy(state = DomainUserState.ON_ROUND, storeInUseId = 5))
       isInternetReachableFlow.value = true
       selectedStoreCurrentStateFlow.value = buildStoreDetails(9)
@@ -858,7 +866,6 @@ class MainViewModelTest {
   @Test
   fun `ON_ROUND state looks at the store session only once it is restored`() =
     runTest {
-      userStoreStateFlow.value = StoreUserState(storedToken = StoredToken("token", "2099"))
       currentUserFlow.value = ApiResource.Success(mockUser.copy(state = DomainUserState.ON_ROUND, storeInUseId = 5))
       isInternetReachableFlow.value = true
       selectedStoreCurrentStateFlow.value = buildStoreDetails(5)
@@ -875,7 +882,6 @@ class MainViewModelTest {
   @Test
   fun `no state-driven refresh happens while offline`() =
     runTest {
-      userStoreStateFlow.value = StoreUserState(storedToken = StoredToken("token", "2099"))
       currentUserFlow.value = ApiResource.Success(mockUser.copy(state = DomainUserState.ON_ROUND))
       isInternetReachableFlow.value = false
 
@@ -889,35 +895,12 @@ class MainViewModelTest {
     }
 
   @Test
-  fun `pending reset after print performs the local resets and drops the cached user stamp`() =
+  fun `a round reset missed before a restart is made up for`() =
     runTest {
-      isPendingResetAfterPrintFlow.value = true
-      userStoreStateFlow.value = StoreUserState(storedToken = StoredToken("token", "2099-01-01T00:00:00Z"))
-
-      val viewModel = createViewModel()
-      val uiStateJob = backgroundScope.launch { viewModel.uiState.collect() }
+      createViewModel()
       runCurrent()
 
-      verify(receiptsStore).resetReceipts()
-      verify(storeSessionStore).resetSelectedStoreCurrentState()
-      verify(userSessionStore).setPendingResetAfterPrint(false)
-      verify(cacheMetadataDao).clearCacheMetadata("get_current_user")
-      uiStateJob.cancel()
-    }
-
-  @Test
-  fun `pending reset after print does nothing when the flag is false`() =
-    runTest {
-      isPendingResetAfterPrintFlow.value = false
-      userStoreStateFlow.value = StoreUserState(storedToken = StoredToken("token", "2099"))
-
-      val viewModel = createViewModel()
-      val uiStateJob = backgroundScope.launch { viewModel.uiState.collect() }
-      runCurrent()
-
-      verify(receiptsStore, never()).resetReceipts()
-      verify(cacheMetadataDao, never()).clearCacheMetadata("get_current_user")
-      uiStateJob.cancel()
+      verify(roundReset).resumeIfPending()
     }
 
   @Test

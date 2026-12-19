@@ -1,5 +1,8 @@
 package com.zephyr.boreal.data.repository
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+
 /**
  * A generic class that holds a value with its loading status.
  * @param <T>
@@ -42,3 +45,6 @@ sealed class ApiResource<out T> {
       is Loading -> data
     }
 }
+
+/** The answer once a running request is over. `first()` would leave at the loading state, which stops the request. */
+suspend fun <T> Flow<ApiResource<T>>.settled(): ApiResource<T> = first { it !is ApiResource.Loading }

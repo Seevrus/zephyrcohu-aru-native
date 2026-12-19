@@ -18,6 +18,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -50,7 +51,7 @@ class EndErrandViewModelTest {
   private val isOnlineFlow = MutableStateFlow(true)
   private val currentUserFlow = MutableStateFlow<ApiResource<User?>>(ApiResource.Loading())
   private val storesFlow = MutableStateFlow<ApiResource<List<Store>>>(ApiResource.Loading())
-  private val receiptsFlow = MutableStateFlow<List<Receipt>>(emptyList())
+  private var storedReceipts = emptyList<Receipt>()
   private val currentReceiptFlow = MutableStateFlow<DraftReceipt?>(null)
 
   @BeforeEach
@@ -60,7 +61,7 @@ class EndErrandViewModelTest {
     whenever(userRepository.getCurrentUser()).thenReturn(currentUserFlow)
     whenever(storesRepository.getStores(any())).thenReturn(storesFlow)
     whenever(storesRepository.getStores()).thenReturn(storesFlow)
-    whenever(receiptsStore.receipts).thenReturn(receiptsFlow)
+    runBlocking { whenever(receiptsStore.storedReceipts()).thenAnswer { storedReceipts } }
     whenever(receiptsStore.currentReceipt).thenReturn(currentReceiptFlow)
   }
 
@@ -199,7 +200,7 @@ class EndErrandViewModelTest {
       storesFlow.value = ApiResource.Success(listOf(mockStore))
 
       // Setup receipts flow
-      receiptsFlow.value = emptyList()
+      storedReceipts = emptyList()
 
       whenever(roundsRepository.finishRound(any())).thenReturn(ApiResource.Success(mock()))
       whenever(userRepository.refreshCurrentUser()).thenReturn(ApiResource.Success(mock()))
@@ -295,7 +296,7 @@ class EndErrandViewModelTest {
 
       val receipt2 = receipt1.copy(id = 2, serialNumber = 15, cancelSerialNumber = 18)
 
-      receiptsFlow.value = listOf(receipt1, receipt2)
+      storedReceipts = listOf(receipt1, receipt2)
 
       whenever(roundsRepository.finishRound(any())).thenReturn(ApiResource.Success(mock()))
       whenever(userRepository.refreshCurrentUser()).thenReturn(ApiResource.Success(mock()))

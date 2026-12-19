@@ -2,7 +2,6 @@ package com.zephyr.boreal.ui.screens
 
 import com.zephyr.boreal.R
 import com.zephyr.boreal.data.repository.ApiResource
-import com.zephyr.boreal.data.repository.ItemsRepository
 import com.zephyr.boreal.data.repository.PartnersRepository
 import com.zephyr.boreal.data.repository.RoundsRepository
 import com.zephyr.boreal.data.repository.SessionRepository
@@ -28,7 +27,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -59,7 +57,6 @@ class StartErrandViewModelTest {
   private val storesRepository: StoresRepository = mock()
   private val partnersRepository: PartnersRepository = mock()
   private val userRepository: UserRepository = mock()
-  private val itemsRepository: ItemsRepository = mock()
   private val storeSessionStore: StoreSessionStore = mock()
   private val receiptsStore: ReceiptsStore = mock()
   private val connectivityObserver: ConnectivityObserver = mock()
@@ -98,7 +95,6 @@ class StartErrandViewModelTest {
       storesRepository,
       partnersRepository,
       userRepository,
-      itemsRepository,
       storeSessionStore,
       receiptsStore,
       stockDayRepository,
@@ -399,7 +395,7 @@ class StartErrandViewModelTest {
     }
 
   @Test
-  fun `startRound success resets receipts, fetches details, triggers precaching, and runs onSuccess`() =
+  fun `startRound success resets receipts, fetches details, and runs onSuccess`() =
     runTest {
       currentUserFlow.value = ApiResource.Success(mock())
       storesFlow.value = ApiResource.Success(emptyList())
@@ -417,11 +413,6 @@ class StartErrandViewModelTest {
       val mockStoreDetails = mock<com.zephyr.boreal.domain.model.StoreDetails>()
       whenever(storesRepository.getStoreDetails(eq(101), any())).thenReturn(ApiResource.Success(mockStoreDetails))
       whenever(userRepository.refreshCurrentUser()).thenReturn(ApiResource.Success(mock()))
-
-      whenever(itemsRepository.getItems()).thenReturn(flowOf(ApiResource.Success(emptyList())))
-      whenever(itemsRepository.getOtherItems()).thenReturn(flowOf(ApiResource.Success(emptyList())))
-      whenever(partnersRepository.getPartners()).thenReturn(flowOf(ApiResource.Success(emptyList())))
-      whenever(itemsRepository.getPriceLists(any())).thenReturn(flowOf(ApiResource.Success(emptyList())))
 
       var isSuccessCalled = false
       enterSecret(viewModel)
@@ -441,10 +432,6 @@ class StartErrandViewModelTest {
       verify(storesRepository).getStoreDetails(eq(101), eq(true))
       verify(storeSessionStore).setStore(mockStoreDetails)
 
-      verify(itemsRepository).getItems()
-      verify(itemsRepository).getOtherItems()
-      verify(partnersRepository).getPartners()
-      verify(itemsRepository).getPriceLists(any())
       verify(userRepository).refreshCurrentUser()
       verify(stockDayRepository).refreshInBackground(101)
       verify(
@@ -475,10 +462,6 @@ class StartErrandViewModelTest {
       whenever(roundsRepository.startRound(any(), any())).thenReturn(ApiResource.Success(mock()))
       whenever(storesRepository.getStoreDetails(eq(101), any())).thenReturn(ApiResource.Error("timeout"))
       whenever(userRepository.refreshCurrentUser()).thenReturn(ApiResource.Success(mock()))
-      whenever(itemsRepository.getItems()).thenReturn(flowOf(ApiResource.Success(emptyList())))
-      whenever(itemsRepository.getOtherItems()).thenReturn(flowOf(ApiResource.Success(emptyList())))
-      whenever(partnersRepository.getPartners()).thenReturn(flowOf(ApiResource.Success(emptyList())))
-      whenever(itemsRepository.getPriceLists(any())).thenReturn(flowOf(ApiResource.Success(emptyList())))
 
       var isSuccessCalled = false
       enterSecret(viewModel)

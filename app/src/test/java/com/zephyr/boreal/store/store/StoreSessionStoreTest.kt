@@ -77,7 +77,6 @@ class StoreSessionStoreTest {
       val restored = restarted()
 
       assertEquals(6.0, restored.selectedStoreCurrentState.value.quantity())
-      assertEquals(10.0, restored.selectedStoreInitialState.value.quantity())
     }
 
   @Test
@@ -106,17 +105,6 @@ class StoreSessionStoreTest {
     }
 
   @Test
-  fun `resetting to the round start is saved`() =
-    runTest {
-      val store = StoreSessionStore(dataStore, appScope())
-      store.setStore(details())
-      store.sellItems(mapOf(1 to mapOf(11 to 4.0)))
-      store.resetSelectedStoreCurrentState()
-
-      assertEquals(10.0, restarted().selectedStoreCurrentState.value.quantity())
-    }
-
-  @Test
   fun `a cleared store stays cleared after a restart`() =
     runTest {
       val store = StoreSessionStore(dataStore, appScope())
@@ -126,7 +114,6 @@ class StoreSessionStoreTest {
       val restored = restarted()
 
       assertNull(restored.selectedStoreCurrentState.value)
-      assertNull(restored.selectedStoreInitialState.value)
     }
 
   @Test

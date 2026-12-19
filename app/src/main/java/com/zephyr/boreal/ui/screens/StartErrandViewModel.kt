@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zephyr.boreal.api.dto.request.StartRoundRequestDataDto
 import com.zephyr.boreal.data.repository.ApiResource
-import com.zephyr.boreal.data.repository.ItemsRepository
 import com.zephyr.boreal.data.repository.PartnersRepository
 import com.zephyr.boreal.data.repository.RoundsRepository
 import com.zephyr.boreal.data.repository.StockDayRepository
@@ -25,7 +24,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -74,7 +72,6 @@ class StartErrandViewModel
     private val storesRepository: StoresRepository,
     private val partnersRepository: PartnersRepository,
     private val userRepository: UserRepository,
-    private val itemsRepository: ItemsRepository,
     private val storeSessionStore: StoreSessionStore,
     private val receiptsStore: ReceiptsStore,
     private val stockDayRepository: StockDayRepository,
@@ -209,11 +206,6 @@ class StartErrandViewModel
               storeSessionStore.clearStore()
             }
 
-            // Precaching
-            viewModelScope.launch { itemsRepository.getItems().first() }
-            viewModelScope.launch { itemsRepository.getOtherItems().first() }
-            viewModelScope.launch { partnersRepository.getPartners().first() }
-            viewModelScope.launch { itemsRepository.getPriceLists() }
             stockDayRepository.refreshInBackground(storeId)
             roundsRepository.refreshDayInBackground(state.formattedDate)
 

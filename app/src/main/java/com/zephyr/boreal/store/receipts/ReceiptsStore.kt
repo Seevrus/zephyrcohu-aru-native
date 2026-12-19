@@ -36,6 +36,7 @@ import javax.inject.Singleton
 
 @OptIn(FlowPreview::class)
 @Singleton
+@Suppress("TooManyFunctions")
 class ReceiptsStore
   @Inject
   constructor(
@@ -68,6 +69,9 @@ class ReceiptsStore
         .getAllReceipts()
         .map { entities -> entities.map { it.toDomain() } }
         .stateIn(scope = scope, started = SharingStarted.WhileSubscribed(5000), initialValue = emptyList())
+
+    /** Reads the database directly: [receipts] is empty while no screen collects it. */
+    suspend fun storedReceipts(): List<Receipt> = receiptDao.getAllReceipts().first().map { it.toDomain() }
 
     /** Looks the receipt up directly rather than scanning [receipts], so callers don't pay for
      * the full list and aren't affected by [receipts]' `WhileSubscribed` staleness window. */
@@ -144,13 +148,7 @@ class ReceiptsStore
 
     suspend fun resetReceipts() {
       receiptDao.clearReceipts()
-      _currentReceipt.value = null
-      _selectedItems.value = emptyMap()
-      _selectedOrderItems.value = emptyMap()
-      _currentOrder.value = null
-      _otherItemSelections.value = emptyMap()
-      draftSnapshot.value = null
-      dataStore.edit { it.remove(DRAFT_SELL_FLOW_STATE) }
+      resetSellFlowDraft()
     }
 
     /**

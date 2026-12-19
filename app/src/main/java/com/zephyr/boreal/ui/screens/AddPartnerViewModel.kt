@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zephyr.boreal.data.repository.ApiResource
 import com.zephyr.boreal.data.repository.PartnersRepository
+import com.zephyr.boreal.data.repository.settled
 import com.zephyr.boreal.domain.model.DraftReceipt
 import com.zephyr.boreal.domain.model.PartnerType
 import com.zephyr.boreal.domain.model.ReceiptBuyer
@@ -14,7 +15,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -82,9 +82,7 @@ class AddPartnerViewModel
     ) {
       viewModelScope.launch {
         val resource =
-          partnersRepository.searchTaxNumber(taxNumber).first {
-            it !is ApiResource.Loading
-          }
+          partnersRepository.searchTaxNumber(taxNumber).settled()
         if (resource is ApiResource.Success) {
           val taxPayer = resource.data.getOrNull(index) ?: return@launch
           prefillFromTaxPayer(taxPayer)

@@ -1,6 +1,7 @@
 package com.zephyr.boreal.data.repository
 
 import com.zephyr.boreal.api.AuthApiService
+import com.zephyr.boreal.data.local.converters.CacheGroups
 import com.zephyr.boreal.data.local.dao.CacheMetadataDao
 import com.zephyr.boreal.data.local.dao.UserDao
 import com.zephyr.boreal.data.mapper.toDomain
@@ -37,7 +38,7 @@ class UserRepository
           userDao.insertUser(response.toEntity())
         },
         shouldFetch = { it != null },
-        queryKey = "get_current_user",
+        queryKey = CacheGroups.CURRENT_USER,
       )
 
     suspend fun refreshCurrentUser(): ApiResource<User> =

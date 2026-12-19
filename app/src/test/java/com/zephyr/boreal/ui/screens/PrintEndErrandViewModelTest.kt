@@ -1,13 +1,10 @@
 package com.zephyr.boreal.ui.screens
 
-import com.zephyr.boreal.data.local.dao.CacheMetadataDao
 import com.zephyr.boreal.data.repository.SettlementListSource
 import com.zephyr.boreal.data.repository.SettlementPrint
 import com.zephyr.boreal.domain.model.Settlement
 import com.zephyr.boreal.domain.model.SettlementScope
-import com.zephyr.boreal.store.receipts.ReceiptsStore
-import com.zephyr.boreal.store.store.StoreSessionStore
-import com.zephyr.boreal.store.user.UserSessionStore
+import com.zephyr.boreal.store.RoundReset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -36,10 +33,7 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class PrintEndErrandViewModelTest {
   private val settlementSource: SettlementListSource = mock()
-  private val cacheMetadataDao: CacheMetadataDao = mock()
-  private val receiptsStore: ReceiptsStore = mock()
-  private val storeSessionStore: StoreSessionStore = mock()
-  private val userSessionStore: UserSessionStore = mock()
+  private val roundReset: RoundReset = mock()
 
   private val testDispatcher = StandardTestDispatcher()
 
@@ -70,8 +64,7 @@ class PrintEndErrandViewModelTest {
     }
   }
 
-  private fun createViewModel() =
-    PrintEndErrandViewModel(settlementSource, cacheMetadataDao, receiptsStore, storeSessionStore, userSessionStore)
+  private fun createViewModel() = PrintEndErrandViewModel(settlementSource, roundReset)
 
   @Test
   fun `the closing round's list is offered for printing`() =
@@ -134,7 +127,7 @@ class PrintEndErrandViewModelTest {
       viewModel.onPrintSuccess()
       advanceUntilIdle()
 
-      verify(userSessionStore).setPendingResetAfterPrint(true)
+      verify(roundReset).markPrinted()
     }
 
   @Test
@@ -145,47 +138,27 @@ class PrintEndErrandViewModelTest {
       advanceUntilIdle()
 
       var exited = false
-      viewModel.onReturnClick { exited = true }
+      viewModel.exit { exited = true }
       advanceUntilIdle()
 
       assertTrue(exited)
-      verify(receiptsStore).resetReceipts()
-      verify(storeSessionStore).resetSelectedStoreCurrentState()
-      verify(userSessionStore).setPendingResetAfterPrint(false)
-      verify(cacheMetadataDao).clearCacheMetadata("get_current_user")
+      verify(roundReset).reset()
       uiStateJob.cancel()
     }
 
   @Test
-  fun `the back press exits directly as well`() =
-    runTest {
-      val viewModel = createViewModel()
-      val uiStateJob = backgroundScope.launch { viewModel.uiState.collect() }
-      advanceUntilIdle()
-
-      var exited = false
-      viewModel.onBackPress { exited = true }
-      advanceUntilIdle()
-
-      assertTrue(exited)
-      uiStateJob.cancel()
-    }
-
-  @Test
-  fun `exit runs the reset sequence exactly once across both the button and back-press paths`() =
+  fun `leaving twice resets the round once`() =
     runTest {
       val viewModel = createViewModel()
       val uiStateJob = backgroundScope.launch { viewModel.uiState.collect() }
       advanceUntilIdle()
 
       var exitCount = 0
-      viewModel.onReturnClick { exitCount++ }
-      viewModel.onBackPress { exitCount++ }
+      viewModel.exit { exitCount++ }
+      viewModel.exit { exitCount++ }
       advanceUntilIdle()
 
-      verify(receiptsStore, times(1)).resetReceipts()
-      verify(storeSessionStore, times(1)).resetSelectedStoreCurrentState()
-      verify(cacheMetadataDao, times(1)).clearCacheMetadata("get_current_user")
+      verify(roundReset, times(1)).reset()
       assertEquals(1, exitCount)
       uiStateJob.cancel()
     }

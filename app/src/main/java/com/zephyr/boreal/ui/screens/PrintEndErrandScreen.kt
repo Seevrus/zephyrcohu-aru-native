@@ -37,14 +37,14 @@ fun PrintEndErrandScreen(
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
   BackHandler(enabled = true) {
-    viewModel.onBackPress(onNavigateHome)
+    viewModel.exit(onNavigateHome)
   }
 
   PrintEndErrandScreenContent(
     uiState = uiState,
     onScopeSelected = viewModel::onScopeSelected,
     onPrintSuccess = viewModel::onPrintSuccess,
-    onReturnClick = { viewModel.onReturnClick(onNavigateHome) },
+    onReturnClick = { viewModel.exit(onNavigateHome) },
   )
 }
 

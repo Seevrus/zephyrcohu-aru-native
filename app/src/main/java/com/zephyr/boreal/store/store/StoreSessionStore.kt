@@ -23,8 +23,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * The stock of the store of the running round: the state at round start, and the current one that
- * every sale and storno adjusts.
+ * The stock of the store of the running round, which every sale and storno adjusts.
  *
  * It is a **record**, saved after every change and restored after a restart. The cached store
  * cannot stand in for it: that holds the quantities of the last download, which does not include
@@ -49,16 +48,9 @@ class StoreSessionStore
     private val json = PersistenceJson.instance
     private val restored = CompletableDeferred<Unit>()
 
-    // Track the initial state of the store at the start of the round
-    private val _selectedStoreInitialState = MutableStateFlow<StoreDetails?>(null)
-    val selectedStoreInitialState: StateFlow<StoreDetails?> = _selectedStoreInitialState.asStateFlow()
-
     // Track the active state of the store (expirations updated dynamically in-memory)
     private val _selectedStoreCurrentState = MutableStateFlow<StoreDetails?>(null)
     val selectedStoreCurrentState: StateFlow<StoreDetails?> = _selectedStoreCurrentState.asStateFlow()
-
-    // Convenient alias for general consumption
-    val selectedStore: StateFlow<StoreDetails?> = _selectedStoreCurrentState
 
     /** The state to write; only the latest one matters if changes come faster than the writes. */
     private val pendingWrite = MutableStateFlow<DraftStoreSessionState?>(null)
@@ -67,7 +59,6 @@ class StoreSessionStore
       scope.launch {
         val saved = decode(dataStore.data.first())
         // Only an empty state is filled: a store set in the meantime is newer than what was saved.
-        _selectedStoreInitialState.update { it ?: saved.selectedStoreInitialState }
         _selectedStoreCurrentState.update { it ?: saved.selectedStoreCurrentState }
         restored.complete(Unit)
       }
@@ -100,17 +91,14 @@ class StoreSessionStore
     private fun persist() {
       pendingWrite.value =
         DraftStoreSessionState(
-          selectedStoreInitialState = _selectedStoreInitialState.value,
           selectedStoreCurrentState = _selectedStoreCurrentState.value,
         )
     }
 
     /**
      * Initializes the store state with a newly loaded StoreDetails object.
-     * Both the initial and current active state will be set to this base.
      */
     fun setStore(storeDetails: StoreDetails) {
-      _selectedStoreInitialState.value = storeDetails
       _selectedStoreCurrentState.value = storeDetails
       persist()
     }
@@ -163,18 +151,9 @@ class StoreSessionStore
     }
 
     /**
-     * Resets only the active mutable state back to the initial round snapshot.
-     */
-    fun resetSelectedStoreCurrentState() {
-      _selectedStoreCurrentState.value = _selectedStoreInitialState.value
-      persist()
-    }
-
-    /**
      * Clears the store state entirely.
      */
     fun clearStore() {
-      _selectedStoreInitialState.value = null
       _selectedStoreCurrentState.value = null
       persist()
     }

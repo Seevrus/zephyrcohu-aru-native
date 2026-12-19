@@ -172,6 +172,18 @@ class ReceiptsStoreTest {
     }
 
   @Test
+  fun `the stored receipts are read although no screen collects them`() =
+    runTest(testDispatcher) {
+      val receiptDao: ReceiptDao = mock()
+      whenever(receiptDao.getAllReceipts()).thenReturn(flowOf(listOf(buildReceiptEntity(1))))
+
+      val store = ReceiptsStore(receiptDao, FakeDataStore(), testScope)
+      runCurrent()
+
+      assertEquals(listOf(1), store.storedReceipts().map { it.id })
+    }
+
+  @Test
   fun `addReceipt inserts the receipt mapped to an entity`() =
     runTest(testDispatcher) {
       val receiptDao: ReceiptDao = mock()

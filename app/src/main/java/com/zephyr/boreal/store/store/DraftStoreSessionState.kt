@@ -5,6 +5,5 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class DraftStoreSessionState(
-  val selectedStoreInitialState: StoreDetails? = null,
   val selectedStoreCurrentState: StoreDetails? = null,
 )

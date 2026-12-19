@@ -1,5 +1,6 @@
 package com.zephyr.boreal.data.repository
 
+import com.zephyr.boreal.data.local.converters.CacheGroups
 import com.zephyr.boreal.data.local.dao.CacheMetadataDao
 import com.zephyr.boreal.data.local.dao.UserDao
 import com.zephyr.boreal.security.AppLock
@@ -30,8 +31,7 @@ class DeviceStanding
     suspend fun deactivate(notice: DeactivationNotice? = null) {
       keys.deleteKeys()
       userDao.clearUser()
-      InFlightFetches.forget("get_current_user")
-      cacheMetadataDao.clearCacheMetadata("get_current_user")
+      cacheMetadataDao.invalidate(CacheGroups.CURRENT_USER)
       sessionStore.deactivate(notice)
     }
   }

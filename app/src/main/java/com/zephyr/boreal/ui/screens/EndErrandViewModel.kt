@@ -102,13 +102,17 @@ class EndErrandViewModel
 
         val userRes = userRepository.getCurrentUser().firstOrNull()
         val user = userRes?.getOrNull()
-        val activeRound = user?.lastRound ?: return@launch
+        val activeRound = user?.lastRound
+        if (activeRound == null) {
+          handleError("Kör zárása sikertelen.")
+          return@launch
+        }
 
         val storeInUseId = user.storeInUseId
         val storeRes = storesRepository.getStores().firstOrNull()?.getOrNull()
         val activeStore = storeRes?.find { it.id == storeInUseId }
 
-        val receipts = receiptsStore.receipts.value
+        val receipts = receiptsStore.storedReceipts()
         val lastSerialNumber =
           calculateLastSerialNumber(
             firstAvailableSerialNumber = activeStore?.firstAvailableSerialNumber ?: 1,

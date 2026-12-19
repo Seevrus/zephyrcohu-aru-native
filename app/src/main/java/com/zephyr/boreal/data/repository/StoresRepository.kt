@@ -18,7 +18,6 @@ import com.zephyr.boreal.network.ConnectivityObserver
 import com.zephyr.boreal.store.user.UserSessionStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import org.json.JSONObject
 import retrofit2.HttpException
@@ -156,7 +155,7 @@ class StoresRepository
           degradeGroup = CacheGroups.STORE_DETAILS,
         )
 
-      return when (val result = flow.first { it !is ApiResource.Loading }) {
+      return when (val result = flow.settled()) {
         is ApiResource.Success -> {
           val data = result.data
           if (data != null) {
