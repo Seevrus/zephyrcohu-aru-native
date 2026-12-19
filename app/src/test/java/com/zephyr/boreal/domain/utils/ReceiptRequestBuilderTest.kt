@@ -124,6 +124,7 @@ class ReceiptRequestBuilderTest {
         draft = draft,
         company = company,
         store = store,
+        idempotencyKey = "3f1c2a9e-7b64-4c0e-8a41-5d9e6f0b1c22",
         serialNumber = 101,
         totals = totals,
         dates = ReceiptDates(invoiceDate = "2026-07-01", fulfillmentDate = "2026-07-09", paidDate = "2026-07-09"),
@@ -133,6 +134,7 @@ class ReceiptRequestBuilderTest {
     assertEquals(7, request.partnerId)
     assertEquals("P007", request.partnerCode)
     assertEquals("S001", request.partnerSiteCode)
+    assertEquals("3f1c2a9e-7b64-4c0e-8a41-5d9e6f0b1c22", request.idempotencyKey)
     assertEquals(101, request.serialNumber)
     assertEquals(2026, request.yearCode)
     assertEquals(8, request.paymentDays)
@@ -168,6 +170,7 @@ class ReceiptRequestBuilderTest {
         draft = draft.copy(buyer = buyer.copy(type = PartnerType.PRIVATE_PERSON, vatNumber = null)),
         company = company,
         store = store,
+        idempotencyKey = "3f1c2a9e-7b64-4c0e-8a41-5d9e6f0b1c22",
         serialNumber = 101,
         totals = totals,
         dates = ReceiptDates(invoiceDate = "2026-07-01", fulfillmentDate = "2026-07-09", paidDate = "2026-07-09"),
@@ -187,6 +190,7 @@ class ReceiptRequestBuilderTest {
         draft = draft,
         company = company,
         store = store,
+        idempotencyKey = "3f1c2a9e-7b64-4c0e-8a41-5d9e6f0b1c22",
         serialNumber = 101,
         totals = totals,
         dates = ReceiptDates(invoiceDate = "2026-07-01", fulfillmentDate = "2026-07-09", paidDate = "2026-07-09"),

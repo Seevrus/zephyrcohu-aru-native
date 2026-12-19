@@ -14,15 +14,22 @@ import com.zephyr.boreal.network.ConnectivityObserver
 import com.zephyr.boreal.store.user.UserSessionStore
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import retrofit2.HttpException
+import retrofit2.Response
+import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReceiptsRepositoryTest {
@@ -44,6 +51,7 @@ class ReceiptsRepositoryTest {
       partnerId = 1,
       partnerCode = "P00001",
       partnerSiteCode = "S001",
+      idempotencyKey = KEY,
       serialNumber = serialNumber,
       yearCode = 26,
       vendor = vendor,
@@ -98,7 +106,7 @@ class ReceiptsRepositoryTest {
 
       val result = createRepository().createReceipt(buildRequest(serialNumber = 100))
 
-      assertTrue(result is ApiResource.Success)
+      assertTrue(result is SaleResult.Created)
       verify(apiService, times(1)).createReceipt(any())
     }
 
@@ -111,7 +119,7 @@ class ReceiptsRepositoryTest {
 
       val result = createRepository().createReceipt(buildRequest(serialNumber = 100))
 
-      assertTrue(result is ApiResource.Success)
+      assertTrue(result is SaleResult.Created)
       val captor = argumentCaptor<CreateReceiptsRequestDto>()
       verify(apiService, times(2)).createReceipt(captor.capture())
       assertEquals(
@@ -135,18 +143,76 @@ class ReceiptsRepositoryTest {
 
       val result = createRepository().createReceipt(buildRequest(serialNumber = 100))
 
-      assertTrue(result is ApiResource.Error)
+      assertTrue(result is SaleResult.Rejected)
       verify(apiService, times(5)).createReceipt(any())
     }
 
   @Test
-  fun `createReceipt returns an error instead of throwing when the api call fails`() =
+  fun `createReceipt keeps the key of the sale on every attempt, also after a serial number bump`() =
+    runTest {
+      whenever(apiService.createReceipt(any()))
+        .thenReturn(ReceiptsResponseDto(emptyList()))
+        .thenReturn(ReceiptsResponseDto(listOf(buildResponseData(101))))
+
+      createRepository().createReceipt(buildRequest(serialNumber = 100))
+
+      val captor = argumentCaptor<CreateReceiptsRequestDto>()
+      verify(apiService, times(2)).createReceipt(captor.capture())
+      assertEquals(listOf(KEY, KEY), captor.allValues.map { it.data.first().idempotencyKey })
+    }
+
+  @Test
+  fun `createReceipt returns the receipt the server answers with, whatever serial number it carries`() =
+    runTest {
+      whenever(apiService.createReceipt(any())).thenReturn(ReceiptsResponseDto(listOf(buildResponseData(101))))
+
+      val result = createRepository().createReceipt(buildRequest(serialNumber = 100))
+
+      assertEquals(101, (result as SaleResult.Created).receipt.serialNumber)
+    }
+
+  @Test
+  fun `createReceipt reports an outcome that is not known when the api call fails without an answer`() =
     runTest {
       whenever(apiService.createReceipt(any())).thenThrow(RuntimeException("boom"))
 
       val result = createRepository().createReceipt(buildRequest())
 
-      assertTrue(result is ApiResource.Error)
+      assertTrue(result is SaleResult.Unknown)
       verify(apiService, times(1)).createReceipt(any())
     }
+
+  @Test
+  fun `createReceipt reports an outcome that is not known when the connection breaks`() =
+    runTest {
+      whenever(apiService.createReceipt(any())).thenAnswer { throw IOException("timeout") }
+
+      assertTrue(createRepository().createReceipt(buildRequest()) is SaleResult.Unknown)
+    }
+
+  @ParameterizedTest
+  @ValueSource(ints = [401, 403, 404, 422])
+  fun `createReceipt reports a refusal when the server did nothing`(code: Int) =
+    runTest {
+      whenever(apiService.createReceipt(any())).thenAnswer { throw httpError(code) }
+
+      assertTrue(createRepository().createReceipt(buildRequest()) is SaleResult.Rejected)
+      verify(apiService, times(1)).createReceipt(any())
+    }
+
+  @ParameterizedTest
+  @ValueSource(ints = [400, 500, 502, 503])
+  fun `createReceipt reports an outcome that is not known when the answer can hide a booked sale`(code: Int) =
+    runTest {
+      whenever(apiService.createReceipt(any())).thenAnswer { throw httpError(code) }
+
+      assertTrue(createRepository().createReceipt(buildRequest()) is SaleResult.Unknown)
+    }
+
+  private fun httpError(code: Int) =
+    HttpException(Response.error<Any>(code, "{}".toResponseBody("application/json".toMediaType())))
+
+  private companion object {
+    const val KEY = "5d6e3a0e-4a38-4d2f-9a53-1b2c3d4e5f60"
+  }
 }

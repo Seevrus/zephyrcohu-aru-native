@@ -3,6 +3,7 @@ package com.zephyr.boreal.ui.screens
 import com.zephyr.boreal.api.dto.request.CreateReceiptRequestDataDto
 import com.zephyr.boreal.data.repository.ApiResource
 import com.zephyr.boreal.data.repository.ReceiptsRepository
+import com.zephyr.boreal.data.repository.SaleResult
 import com.zephyr.boreal.data.repository.UserRepository
 import com.zephyr.boreal.domain.model.Company
 import com.zephyr.boreal.domain.model.CreatedOrder
@@ -45,6 +46,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -221,6 +223,7 @@ class ReviewItemsViewModelTest {
       whenever(receiptsStore.currentReceipt).thenReturn(currentReceiptFlow)
       whenever(receiptsStore.currentOrder).thenReturn(currentOrderFlow)
       whenever(receiptsStore.nextAvailableSerialNumber(any())).thenReturn(100)
+      whenever(receiptsStore.beginSubmission()).thenReturn(SALE_KEY)
       whenever(userRepository.getCurrentUser()).thenReturn(userFlow)
       whenever(storeSessionStore.selectedStoreCurrentState).thenReturn(storeFlow)
       whenever(connectivityObserver.isInternetReachable).thenReturn(isInternetReachableFlow)
@@ -309,7 +312,7 @@ class ReviewItemsViewModelTest {
 
   private fun TestScope.emailSentWhenFinalizing(draftEmail: String?): String? {
     runBlocking {
-      whenever(receiptsRepository.createReceipt(any())).thenReturn(ApiResource.Success(buildReceipt()))
+      whenever(receiptsRepository.createReceipt(any())).thenReturn(SaleResult.Created(buildReceipt()))
     }
     val viewModel = createFinalizableViewModel(draftEmail)
 
@@ -726,7 +729,7 @@ class ReviewItemsViewModelTest {
       currentReceiptFlow.value = buildDraft()
       userFlow.value = ApiResource.Success(buildUser(lastRound = buildRound(roundStarted = "2026-07-05")))
       storeFlow.value = buildStore()
-      whenever(receiptsRepository.createReceipt(any())).thenReturn(ApiResource.Success(buildReceipt()))
+      whenever(receiptsRepository.createReceipt(any())).thenReturn(SaleResult.Created(buildReceipt()))
       val viewModel = createViewModel()
       runCurrent()
 
@@ -746,7 +749,7 @@ class ReviewItemsViewModelTest {
       currentReceiptFlow.value = buildDraft()
       userFlow.value = ApiResource.Success(buildUser(lastRound = buildRound(roundStarted = "2026-07-05T08:00:00Z")))
       storeFlow.value = buildStore()
-      whenever(receiptsRepository.createReceipt(any())).thenReturn(ApiResource.Success(buildReceipt()))
+      whenever(receiptsRepository.createReceipt(any())).thenReturn(SaleResult.Created(buildReceipt()))
       val viewModel = createViewModel()
       runCurrent()
 
@@ -766,7 +769,7 @@ class ReviewItemsViewModelTest {
       userFlow.value = ApiResource.Success(buildUser())
       storeFlow.value = buildStore()
       val createdReceipt = buildReceipt()
-      whenever(receiptsRepository.createReceipt(any())).thenReturn(ApiResource.Success(createdReceipt))
+      whenever(receiptsRepository.createReceipt(any())).thenReturn(SaleResult.Created(createdReceipt))
       val viewModel = createViewModel()
       runCurrent()
 
@@ -793,7 +796,7 @@ class ReviewItemsViewModelTest {
       userFlow.value = ApiResource.Success(buildUser())
       storeFlow.value = buildStore()
       whenever(receiptsStore.nextAvailableSerialNumber(100)).thenReturn(150)
-      whenever(receiptsRepository.createReceipt(any())).thenReturn(ApiResource.Success(buildReceipt()))
+      whenever(receiptsRepository.createReceipt(any())).thenReturn(SaleResult.Created(buildReceipt()))
       val viewModel = createViewModel()
       runCurrent()
 
@@ -811,7 +814,7 @@ class ReviewItemsViewModelTest {
       buildDraft().copy(paymentDays = paymentDays, items = listOf(buildItem(grossAmount = 1002.0)))
     userFlow.value = ApiResource.Success(buildUser())
     storeFlow.value = buildStore()
-    whenever(receiptsRepository.createReceipt(any())).thenReturn(ApiResource.Success(buildReceipt()))
+    whenever(receiptsRepository.createReceipt(any())).thenReturn(SaleResult.Created(buildReceipt()))
     val viewModel = createViewModel()
     runCurrent()
 
@@ -847,7 +850,7 @@ class ReviewItemsViewModelTest {
       currentReceiptFlow.value = buildDraft()
       userFlow.value = ApiResource.Success(buildUser(isDev = true))
       storeFlow.value = buildStore()
-      whenever(receiptsRepository.createReceipt(any())).thenReturn(ApiResource.Error("boom"))
+      whenever(receiptsRepository.createReceipt(any())).thenReturn(SaleResult.Unknown("boom"))
       val viewModel = createViewModel()
       runCurrent()
 
@@ -864,7 +867,7 @@ class ReviewItemsViewModelTest {
       currentReceiptFlow.value = buildDraft()
       userFlow.value = ApiResource.Success(buildUser(isDev = false))
       storeFlow.value = buildStore()
-      whenever(receiptsRepository.createReceipt(any())).thenReturn(ApiResource.Error("boom"))
+      whenever(receiptsRepository.createReceipt(any())).thenReturn(SaleResult.Unknown("boom"))
       val viewModel = createViewModel()
       runCurrent()
 
@@ -882,8 +885,8 @@ class ReviewItemsViewModelTest {
       userFlow.value = ApiResource.Success(buildUser())
       storeFlow.value = buildStore()
       whenever(receiptsRepository.createReceipt(any()))
-        .thenReturn(ApiResource.Error("boom"))
-        .thenReturn(ApiResource.Success(buildReceipt()))
+        .thenReturn(SaleResult.Unknown("boom"))
+        .thenReturn(SaleResult.Created(buildReceipt()))
       val viewModel = createViewModel()
       runCurrent()
 
@@ -905,7 +908,7 @@ class ReviewItemsViewModelTest {
       currentReceiptFlow.value = buildDraft()
       userFlow.value = ApiResource.Success(buildUser())
       storeFlow.value = buildStore()
-      whenever(receiptsRepository.createReceipt(any())).thenReturn(ApiResource.Success(buildReceipt()))
+      whenever(receiptsRepository.createReceipt(any())).thenReturn(SaleResult.Created(buildReceipt()))
       val viewModel = createViewModel()
       runCurrent()
 
@@ -934,7 +937,7 @@ class ReviewItemsViewModelTest {
       userFlow.value = ApiResource.Success(buildUser())
       storeFlow.value = buildStore()
       stubOrderSuccess()
-      whenever(receiptsRepository.createReceipt(any())).thenReturn(ApiResource.Success(buildReceipt()))
+      whenever(receiptsRepository.createReceipt(any())).thenReturn(SaleResult.Created(buildReceipt()))
       val viewModel = createViewModel()
       runCurrent()
 
@@ -965,7 +968,7 @@ class ReviewItemsViewModelTest {
       currentOrderFlow.value = buildOrder(items = emptyList())
       userFlow.value = ApiResource.Success(buildUser())
       storeFlow.value = buildStore()
-      whenever(receiptsRepository.createReceipt(any())).thenReturn(ApiResource.Success(buildReceipt()))
+      whenever(receiptsRepository.createReceipt(any())).thenReturn(SaleResult.Created(buildReceipt()))
       val viewModel = createViewModel()
       runCurrent()
 
@@ -1005,8 +1008,8 @@ class ReviewItemsViewModelTest {
       storeFlow.value = buildStore()
       stubOrderSuccess()
       whenever(receiptsRepository.createReceipt(any()))
-        .thenReturn(ApiResource.Error("boom"))
-        .thenReturn(ApiResource.Success(buildReceipt()))
+        .thenReturn(SaleResult.Unknown("boom"))
+        .thenReturn(SaleResult.Created(buildReceipt()))
       val viewModel = createViewModel()
       runCurrent()
 
@@ -1019,4 +1022,157 @@ class ReviewItemsViewModelTest {
       verify(receiptsRepository, times(2)).createReceipt(any())
       assertTrue(viewModel.uiState.value.isSentSuccessfully)
     }
+
+  private fun TestScope.finalizableViewModel(draft: DraftReceipt = buildDraft()): ReviewItemsViewModel {
+    currentReceiptFlow.value = draft
+    userFlow.value = ApiResource.Success(buildUser())
+    storeFlow.value = buildStore()
+    return createViewModel().also { runCurrent() }
+  }
+
+  private fun stubConfirmClearsTheMark() {
+    runBlocking {
+      whenever(receiptsStore.confirmSubmission()).thenAnswer {
+        currentReceiptFlow.value = currentReceiptFlow.value?.copy(isCreateOutcomeUnknown = false)
+      }
+    }
+  }
+
+  @Test
+  fun `the request carries the key the store hands out for the sale`() =
+    runTest {
+      whenever(receiptsRepository.createReceipt(any())).thenReturn(SaleResult.Created(buildReceipt()))
+      val viewModel = finalizableViewModel()
+
+      viewModel.confirmFinalize()
+      runCurrent()
+
+      val captor = argumentCaptor<CreateReceiptRequestDataDto>()
+      verify(receiptsRepository).createReceipt(captor.capture())
+      assertEquals(SALE_KEY, captor.firstValue.idempotencyKey)
+    }
+
+  @Test
+  fun `a retry sends the same key again`() =
+    runTest {
+      whenever(receiptsRepository.createReceipt(any()))
+        .thenReturn(SaleResult.Unknown("timeout"))
+        .thenReturn(SaleResult.Created(buildReceipt()))
+      val viewModel = finalizableViewModel()
+
+      viewModel.confirmFinalize()
+      runCurrent()
+      viewModel.retryReceipt()
+      runCurrent()
+
+      val captor = argumentCaptor<CreateReceiptRequestDataDto>()
+      verify(receiptsRepository, times(2)).createReceipt(captor.capture())
+      assertEquals(listOf(SALE_KEY, SALE_KEY), captor.allValues.map { it.idempotencyKey })
+    }
+
+  @Test
+  fun `the sale is settled when the server has it`() =
+    runTest {
+      whenever(receiptsRepository.createReceipt(any())).thenReturn(SaleResult.Created(buildReceipt()))
+      val viewModel = finalizableViewModel()
+
+      viewModel.confirmFinalize()
+      runCurrent()
+
+      verify(receiptsStore).confirmSubmission()
+      verify(receiptsStore, never()).rejectSubmission()
+    }
+
+  @Test
+  fun `a sale without an answer stays sent and is not settled either way`() =
+    runTest {
+      whenever(receiptsRepository.createReceipt(any())).thenReturn(SaleResult.Unknown("timeout"))
+      val viewModel = finalizableViewModel()
+
+      viewModel.confirmFinalize()
+      runCurrent()
+
+      verify(receiptsStore, never()).confirmSubmission()
+      verify(receiptsStore, never()).rejectSubmission()
+      verify(receiptsStore, never()).addReceipt(any())
+      assertTrue(viewModel.uiState.value.isSentWithErrors)
+    }
+
+  @Test
+  fun `a refused sale is handed back to the user`() =
+    runTest {
+      whenever(receiptsRepository.createReceipt(any())).thenReturn(SaleResult.Rejected("nope"))
+      val viewModel = finalizableViewModel()
+
+      viewModel.confirmFinalize()
+      runCurrent()
+
+      verify(receiptsStore).rejectSubmission()
+      verify(receiptsStore, never()).addReceipt(any())
+      assertTrue(viewModel.uiState.value.isSentWithErrors)
+      assertFalse(viewModel.uiState.value.isFrozen)
+    }
+
+  @Test
+  fun `a sale whose outcome is unknown is frozen, also after a restart`() =
+    runTest {
+      val viewModel =
+        finalizableViewModel(buildDraft().copy(idempotencyKey = SALE_KEY, isCreateOutcomeUnknown = true))
+
+      val state = viewModel.uiState.value
+      assertTrue(state.isFrozen)
+      assertTrue(state.isSent)
+      assertTrue(state.isSentWithErrors)
+    }
+
+  @Test
+  fun `a sale that is not frozen can still be edited`() =
+    runTest {
+      val viewModel = finalizableViewModel()
+
+      assertFalse(viewModel.uiState.value.isFrozen)
+      assertFalse(viewModel.uiState.value.isSent)
+    }
+
+  @Test
+  fun `a frozen sale cannot lose items or be cancelled`() =
+    runTest {
+      val viewModel =
+        finalizableViewModel(buildDraft().copy(idempotencyKey = SALE_KEY, isCreateOutcomeUnknown = true))
+      var wentHome = false
+
+      viewModel.removeItem(id = 1, expirationId = 1) { wentHome = true }
+      viewModel.removeOtherItem(10)
+      viewModel.showCancelDialog()
+      viewModel.cancelReceipt { wentHome = true }
+      runCurrent()
+
+      verify(receiptsStore, never()).upsertSelectedItem(any(), any(), anyOrNull())
+      verify(receiptsStore, never()).updateCurrentReceipt(any())
+      verify(receiptsStore, never()).resetSellFlowDraft()
+      assertFalse(viewModel.uiState.value.showCancelConfirmation)
+      assertFalse(wentHome)
+    }
+
+  @Test
+  fun `a frozen sale can be sent again, and is not frozen once the server has it`() =
+    runTest {
+      stubConfirmClearsTheMark()
+      whenever(receiptsRepository.createReceipt(any())).thenReturn(SaleResult.Created(buildReceipt()))
+      val viewModel =
+        finalizableViewModel(buildDraft().copy(idempotencyKey = SALE_KEY, isCreateOutcomeUnknown = true))
+
+      viewModel.retryReceipt()
+      runCurrent()
+
+      verify(receiptsRepository).createReceipt(any())
+      verify(receiptsStore).addReceipt(any())
+      assertTrue(viewModel.uiState.value.isSentSuccessfully)
+      assertFalse(viewModel.uiState.value.isFrozen)
+      assertFalse(viewModel.uiState.value.isSentWithErrors)
+    }
+
+  private companion object {
+    const val SALE_KEY = "5d6e3a0e-4a38-4d2f-9a53-1b2c3d4e5f60"
+  }
 }

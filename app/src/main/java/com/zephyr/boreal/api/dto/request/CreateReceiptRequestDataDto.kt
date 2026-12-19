@@ -12,6 +12,7 @@ data class CreateReceiptRequestDataDto(
   val partnerId: Int,
   val partnerCode: String,
   val partnerSiteCode: String,
+  val idempotencyKey: String,
   val serialNumber: Int,
   val yearCode: Int,
   val vendor: ReceiptVendorDto,

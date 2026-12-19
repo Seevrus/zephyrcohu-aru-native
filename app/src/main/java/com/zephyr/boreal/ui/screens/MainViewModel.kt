@@ -44,6 +44,8 @@ sealed interface MainScreenEvent {
 
   data object NavigateToSelectPartner : MainScreenEvent
 
+  data object NavigateToReviewItems : MainScreenEvent
+
   data object NavigateToReceiptsList : MainScreenEvent
 
   data object NavigateToSelectStore : MainScreenEvent
@@ -443,7 +445,11 @@ class MainViewModel
             eventChannel.send(event)
           }
           MainTileId.SELL -> {
-            eventChannel.send(MainScreenEvent.NavigateToSelectPartner)
+            // A sale that was sent without an answer is frozen, so only its review is open
+            val isSaleUnsettled = receiptsStore.currentReceipt.value?.isCreateOutcomeUnknown == true
+            eventChannel.send(
+              if (isSaleUnsettled) MainScreenEvent.NavigateToReviewItems else MainScreenEvent.NavigateToSelectPartner,
+            )
           }
           MainTileId.ERRANDS -> {
             eventChannel.send(MainScreenEvent.NavigateToErrands)

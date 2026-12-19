@@ -377,6 +377,9 @@ private fun MainRoute(navController: androidx.navigation.NavHostController) {
     onNavigateToSelectPartner = {
       navController.navigate("select_partner")
     },
+    onNavigateToReviewItems = {
+      navController.navigate("review_items")
+    },
     onNavigateToReceiptsList = {
       navController.navigate("receipts")
     },

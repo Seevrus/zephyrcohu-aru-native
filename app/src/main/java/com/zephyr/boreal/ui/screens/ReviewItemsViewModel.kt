@@ -5,9 +5,11 @@ import androidx.lifecycle.viewModelScope
 import com.zephyr.boreal.data.mapper.toDto
 import com.zephyr.boreal.data.repository.ApiResource
 import com.zephyr.boreal.data.repository.ReceiptsRepository
+import com.zephyr.boreal.data.repository.SaleResult
 import com.zephyr.boreal.data.repository.UserRepository
 import com.zephyr.boreal.domain.model.DraftReceipt
 import com.zephyr.boreal.domain.model.DraftReceiptItem
+import com.zephyr.boreal.domain.model.Receipt
 import com.zephyr.boreal.domain.model.ReceiptOtherItem
 import com.zephyr.boreal.domain.model.User
 import com.zephyr.boreal.domain.utils.AmountRounding
@@ -55,6 +57,7 @@ data class ReviewItemsUiState(
   val isSent: Boolean = false,
   val isSentSuccessfully: Boolean = false,
   val isSentWithErrors: Boolean = false,
+  val isFrozen: Boolean = false,
   val errorMessage: String? = null,
   val successMessage: String? = null,
   val createdReceiptSerialNumber: Int? = null,
@@ -80,8 +83,13 @@ class ReviewItemsViewModel
         receiptsStore.currentReceipt.collect { draft ->
           val items = draft?.items ?: emptyList()
           val otherItems = draft?.otherItems ?: emptyList()
+          val isFrozen = draft?.isCreateOutcomeUnknown == true
           _uiState.update {
             it.copy(
+              isFrozen = isFrozen,
+              // A sale sent before the app was closed comes back as it was left: sent, without an answer
+              isSent = it.isSent || (isFrozen && !it.isLoading),
+              isSentWithErrors = it.isSentWithErrors || (isFrozen && !it.isLoading && !it.isSentSuccessfully),
               items = items,
               otherItems = otherItems,
               email = draft?.email.orEmpty(),
@@ -122,6 +130,9 @@ class ReviewItemsViewModel
       expirationId: Int,
       onNavigateHome: () -> Unit,
     ) {
+      if (_uiState.value.isFrozen) {
+        return
+      }
       receiptsStore.upsertSelectedItem(id, expirationId, null)
       receiptsStore.updateCurrentReceipt { draft ->
         draft.copy(
@@ -140,6 +151,9 @@ class ReviewItemsViewModel
     }
 
     fun removeOtherItem(id: Int) {
+      if (_uiState.value.isFrozen) {
+        return
+      }
       receiptsStore.updateCurrentReceipt { draft ->
         draft.copy(otherItems = draft.otherItems.filter { it.id != id })
       }
@@ -150,6 +164,9 @@ class ReviewItemsViewModel
     }
 
     fun showCancelDialog() {
+      if (_uiState.value.isFrozen) {
+        return
+      }
       _uiState.update { it.copy(showCancelConfirmation = true) }
     }
 
@@ -158,6 +175,9 @@ class ReviewItemsViewModel
     }
 
     fun cancelReceipt(onNavigateHome: () -> Unit) {
+      if (_uiState.value.isFrozen) {
+        return
+      }
       viewModelScope.launch {
         receiptsStore.resetSellFlowDraft()
         onNavigateHome()
@@ -252,12 +272,15 @@ class ReviewItemsViewModel
       val roundAmount = roundedAmount - totals.grossAmount
 
       val serialNumber = receiptsStore.nextAvailableSerialNumber(store.firstAvailableSerialNumber ?: 0)
+      // From here the sale cannot change until the server has answered, and a send again carries this key
+      val idempotencyKey = receiptsStore.beginSubmission()
 
       val request =
         buildCreateReceiptRequest(
           draft = draft,
           company = user.company,
           store = store,
+          idempotencyKey = idempotencyKey,
           serialNumber = serialNumber,
           totals = totals,
           dates =
@@ -270,26 +293,37 @@ class ReviewItemsViewModel
         )
 
       when (val result = receiptsRepository.createReceipt(request)) {
-        is ApiResource.Success -> {
-          receiptsStore.addReceipt(result.data)
-          storeSessionStore.sellItems(
-            draft.items
-              .groupBy { it.id }
-              .mapValues { (_, items) -> items.associate { it.expirationId to it.quantity } },
-          )
-          _uiState.update {
-            it.copy(
-              errorMessage = null,
-              isSentWithErrors = false,
-              successMessage = "Számla sikeresen beküldve.",
-              isSentSuccessfully = true,
-              isSent = true,
-              createdReceiptSerialNumber = result.data.serialNumber,
-            )
-          }
+        is SaleResult.Created -> bookCreatedSale(draft, result.receipt)
+        is SaleResult.Rejected -> {
+          receiptsStore.rejectSubmission()
+          handleSubmitError(user, result.message)
         }
-        is ApiResource.Error -> handleSubmitError(user, result.message)
-        is ApiResource.Loading -> {}
+        // The key stays, which keeps the sale frozen until a send again is answered
+        is SaleResult.Unknown -> handleSubmitError(user, result.message)
+      }
+    }
+
+    private suspend fun bookCreatedSale(
+      draft: DraftReceipt,
+      receipt: Receipt,
+    ) {
+      receiptsStore.addReceipt(receipt)
+      storeSessionStore.sellItems(
+        draft.items
+          .groupBy { it.id }
+          .mapValues { (_, items) -> items.associate { it.expirationId to it.quantity } },
+      )
+      // Last: the sale has to be booked here before it counts as settled, or a restart would lose it
+      receiptsStore.confirmSubmission()
+      _uiState.update {
+        it.copy(
+          errorMessage = null,
+          isSentWithErrors = false,
+          successMessage = "Számla sikeresen beküldve.",
+          isSentSuccessfully = true,
+          isSent = true,
+          createdReceiptSerialNumber = receipt.serialNumber,
+        )
       }
     }
 

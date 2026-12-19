@@ -31,6 +31,8 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -403,5 +405,113 @@ class ReceiptsStoreTest {
       runCurrent()
 
       assertNull(secondStore.currentReceipt.value)
+    }
+
+  private fun TestScope.createStore(dataStore: DataStore<Preferences> = FakeDataStore()): ReceiptsStore {
+    val receiptDao: ReceiptDao = mock()
+    whenever(receiptDao.getAllReceipts()).thenReturn(flowOf(emptyList()))
+    return ReceiptsStore(receiptDao, dataStore, testScope).also { runCurrent() }
+  }
+
+  @Test
+  fun `beginSubmission gives the sale a key and marks the outcome unknown`() =
+    runTest(testDispatcher) {
+      val store = createStore()
+      store.setCurrentReceipt(DraftReceipt(partnerId = 9))
+
+      val key = store.beginSubmission()
+
+      assertTrue(key.isNotBlank())
+      assertEquals(key, store.currentReceipt.value?.idempotencyKey)
+      assertTrue(store.currentReceipt.value?.isCreateOutcomeUnknown == true)
+    }
+
+  @Test
+  fun `beginSubmission keeps the key of a sale that was sent before`() =
+    runTest(testDispatcher) {
+      val store = createStore()
+      store.setCurrentReceipt(DraftReceipt(partnerId = 9))
+
+      val first = store.beginSubmission()
+      val second = store.beginSubmission()
+
+      assertEquals(first, second)
+    }
+
+  @Test
+  fun `the key and the unknown outcome are on disk when beginSubmission returns`() =
+    runTest(testDispatcher) {
+      val sharedDataStore = FakeDataStore()
+      val firstStore = createStore(sharedDataStore)
+      firstStore.setCurrentReceipt(DraftReceipt(partnerId = 9))
+
+      val key = firstStore.beginSubmission()
+      // No time passes: the debounced write has not run, so this is what the submission itself wrote.
+      val secondStore = createStore(sharedDataStore)
+
+      assertEquals(key, secondStore.currentReceipt.value?.idempotencyKey)
+      assertTrue(secondStore.currentReceipt.value?.isCreateOutcomeUnknown == true)
+    }
+
+  @Test
+  fun `a sale with an unknown outcome cannot be edited`() =
+    runTest(testDispatcher) {
+      val store = createStore()
+      store.setCurrentReceipt(DraftReceipt(partnerId = 9, email = "shop@example.hu"))
+      store.upsertSelectedItem(itemId = 1, expirationId = 1, quantity = 2.0)
+      store.beginSubmission()
+
+      store.updateCurrentReceipt { it.copy(email = "other@example.hu") }
+      store.upsertSelectedItem(itemId = 1, expirationId = 1, quantity = null)
+
+      assertEquals("shop@example.hu", store.currentReceipt.value?.email)
+      assertEquals(mapOf(1 to mapOf(1 to 2.0)), store.selectedItems.value)
+    }
+
+  @Test
+  fun `confirmSubmission ends the unknown outcome and keeps it ended after a restart`() =
+    runTest(testDispatcher) {
+      val sharedDataStore = FakeDataStore()
+      val store = createStore(sharedDataStore)
+      store.setCurrentReceipt(DraftReceipt(partnerId = 9))
+      store.beginSubmission()
+
+      store.confirmSubmission()
+      val restarted = createStore(sharedDataStore)
+
+      assertFalse(store.currentReceipt.value?.isCreateOutcomeUnknown == true)
+      assertFalse(restarted.currentReceipt.value?.isCreateOutcomeUnknown == true)
+    }
+
+  @Test
+  fun `rejectSubmission frees the sale for edits and gives its next send a new key`() =
+    runTest(testDispatcher) {
+      val sharedDataStore = FakeDataStore()
+      val store = createStore(sharedDataStore)
+      store.setCurrentReceipt(DraftReceipt(partnerId = 9, email = "shop@example.hu"))
+      val rejectedKey = store.beginSubmission()
+
+      store.rejectSubmission()
+      store.updateCurrentReceipt { it.copy(email = "other@example.hu") }
+      val restarted = createStore(sharedDataStore)
+      val nextKey = store.beginSubmission()
+
+      assertEquals("other@example.hu", store.currentReceipt.value?.email)
+      assertNotEquals(rejectedKey, nextKey)
+      assertNull(restarted.currentReceipt.value?.idempotencyKey)
+    }
+
+  @Test
+  fun `a new sale does not carry the key of the previous one`() =
+    runTest(testDispatcher) {
+      val store = createStore()
+      store.setCurrentReceipt(DraftReceipt(partnerId = 9))
+      val firstKey = store.beginSubmission()
+      store.confirmSubmission()
+      store.resetSellFlowDraft()
+
+      store.setCurrentReceipt(DraftReceipt(partnerId = 9))
+
+      assertNotEquals(firstKey, store.beginSubmission())
     }
 }

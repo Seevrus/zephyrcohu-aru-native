@@ -37,6 +37,7 @@ fun MainScreen(
   onNavigateToSettings: () -> Unit = {},
   onNavigateToErrands: () -> Unit = {},
   onNavigateToSelectPartner: () -> Unit = {},
+  onNavigateToReviewItems: () -> Unit = {},
   onNavigateToReceiptsList: () -> Unit = {},
   onNavigateToSelectStore: () -> Unit = {},
   onNavigateToSelectItemsFromStore: () -> Unit = {},
@@ -52,6 +53,7 @@ fun MainScreen(
       when (event) {
         MainScreenEvent.NavigateToErrands -> onNavigateToErrands()
         MainScreenEvent.NavigateToSelectPartner -> onNavigateToSelectPartner()
+        MainScreenEvent.NavigateToReviewItems -> onNavigateToReviewItems()
         MainScreenEvent.NavigateToReceiptsList -> onNavigateToReceiptsList()
         MainScreenEvent.NavigateToSelectStore -> onNavigateToSelectStore()
         MainScreenEvent.NavigateToSelectItemsFromStore -> onNavigateToSelectItemsFromStore()

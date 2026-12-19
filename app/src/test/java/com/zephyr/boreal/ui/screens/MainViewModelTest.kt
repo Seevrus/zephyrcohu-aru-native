@@ -6,6 +6,7 @@ import com.zephyr.boreal.data.repository.ItemsRepository
 import com.zephyr.boreal.data.repository.PartnersRepository
 import com.zephyr.boreal.data.repository.StoresRepository
 import com.zephyr.boreal.data.repository.UserRepository
+import com.zephyr.boreal.domain.model.DraftReceipt
 import com.zephyr.boreal.domain.model.Item
 import com.zephyr.boreal.domain.model.OtherItem
 import com.zephyr.boreal.domain.model.Partner
@@ -77,6 +78,7 @@ class MainViewModelTest {
   private val userStoreStateFlow = MutableStateFlow(StoreUserState())
   private val printSettingsFlow = MutableStateFlow(PrintSettingsState())
   private val currentUserFlow = MutableStateFlow<ApiResource<User>>(ApiResource.Loading())
+  private val currentReceiptFlow = MutableStateFlow<DraftReceipt?>(null)
   private val receiptsFlow = MutableStateFlow<List<Receipt>>(emptyList())
   private val isStorageSavedToApiFlow = MutableStateFlow(false)
   private val storageIdempotencyKeyFlow = MutableStateFlow<String?>(null)
@@ -116,6 +118,7 @@ class MainViewModelTest {
     whenever(userSessionStore.userState).thenReturn(userStoreStateFlow)
     whenever(printSettingsStore.printSettingsState).thenReturn(printSettingsFlow)
     whenever(receiptsStore.receipts).thenReturn(receiptsFlow)
+    whenever(receiptsStore.currentReceipt).thenReturn(currentReceiptFlow)
     whenever(storageSessionStore.isStorageSavedToApi).thenReturn(isStorageSavedToApiFlow)
     whenever(storageSessionStore.storageListItems).thenReturn(storageListItemsFlow)
     whenever(storageSessionStore.idempotencyKey).thenReturn(storageIdempotencyKeyFlow)
@@ -617,6 +620,32 @@ class MainViewModelTest {
       runCurrent()
 
       assertEquals(listOf<MainScreenEvent>(MainScreenEvent.NavigateToReviewStorageChanges), events)
+      job.cancel()
+      uiStateJob.cancel()
+    }
+
+  @Test
+  fun `Clicking Sell tile resumes at review while a sent sale is unsettled`() =
+    runTest {
+      userStoreStateFlow.value = StoreUserState(storedToken = StoredToken("token", "2099"))
+      currentUserFlow.value = ApiResource.Success(mockUser.copy(state = DomainUserState.ON_ROUND))
+      printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = "00:11:22:33:44:55")
+      currentReceiptFlow.value = DraftReceipt(idempotencyKey = "key", isCreateOutcomeUnknown = true)
+
+      val viewModel = createViewModel()
+      val uiStateJob = backgroundScope.launch { viewModel.uiState.collect() }
+      val events = mutableListOf<MainScreenEvent>()
+      val job = launch { viewModel.events.collect { events.add(it) } }
+      advanceTimeBy(MainViewModel.FONT_WARMUP_DELAY_MS + 100)
+      runCurrent()
+
+      val sellTile =
+        viewModel.uiState.value.tiles
+          .find { it.id == MainTileId.SELL }!!
+      viewModel.onTileClick(sellTile)
+      runCurrent()
+
+      assertEquals(listOf<MainScreenEvent>(MainScreenEvent.NavigateToReviewItems), events)
       job.cancel()
       uiStateJob.cancel()
     }

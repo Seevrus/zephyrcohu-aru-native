@@ -262,6 +262,39 @@ class ReviewItemsScreenContentTest {
   }
 
   @Test
+  fun aFrozenSaleExplainsItselfAndOnlyOffersToSendItAgain() {
+    setContent(uiState = ReviewItemsUiState(isSent = true, isSentWithErrors = true, isFrozen = true))
+
+    composeTestRule.onNodeWithText(FROZEN_NOTICE, substring = true).assertIsDisplayed()
+    composeTestRule.onNodeWithText("Újraküldés").assertIsDisplayed()
+    composeTestRule.onNodeWithText("Elvetés").assertDoesNotExist()
+  }
+
+  @Test
+  fun aSaleThatIsNotFrozenHasNoFrozenNotice() {
+    setContent(uiState = ReviewItemsUiState(isSent = true, isSentWithErrors = true))
+
+    composeTestRule.onNodeWithText(FROZEN_NOTICE, substring = true).assertDoesNotExist()
+  }
+
+  @Test
+  fun aFrozenSaleCannotLoseItsItems() {
+    setContent(
+      uiState =
+        ReviewItemsUiState(
+          items = listOf(buildItem()),
+          expandedItemKeys = setOf("1_1"),
+          isSent = true,
+          isSentWithErrors = true,
+          isFrozen = true,
+        ),
+    )
+
+    composeTestRule.onNodeWithText("Cikkszám:").assertIsDisplayed()
+    composeTestRule.onNodeWithText("Törlés").assertDoesNotExist()
+  }
+
+  @Test
   fun showsContinueButtonWhenSentSuccessfully() {
     setContent(uiState = ReviewItemsUiState(isSent = true, isSentSuccessfully = true))
 
@@ -319,5 +352,9 @@ class ReviewItemsScreenContentTest {
     composeTestRule.onNodeWithText("Mégsem").performClick()
 
     verify(onCancelClick).invoke()
+  }
+
+  private companion object {
+    const val FROZEN_NOTICE = "A számla beküldésére nem érkezett válasz"
   }
 }

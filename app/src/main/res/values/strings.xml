@@ -27,6 +27,7 @@
     <string name="end_errand_button_label">Kör zárása</string>
     <string name="end_errand_error_no_store">A felhasználónak nincs aktív boltja.</string>
     <string name="end_errand_error_store_not_found">Az aktív bolt adatai nem találhatók.</string>
+    <string name="end_errand_error_unsettled_sale">Egy számla beküldésére nem érkezett válasz. A kör zárása előtt küldje be újra (Árulevétel).</string>
     <string name="screen_print_end_errand_title">Nyomtatás</string>
     <string name="print_end_errand_success_header">Kör mentése sikeres!</string>
     <string name="print_end_errand_missing_data">Az alkalmazás nem találja a nyomtatáshoz szükséges valamelyik adatobjektumot (partnerlista, raktár vagy felhasználó). Ezt az üzenetet egyértelműen nem szabadna látnia, kérem azonnal lépjen kapcsolatba az alkalmazás fejlesztőjével!</string>
@@ -283,6 +284,7 @@
     <string name="review_items_finalize_confirm">Folytatás</string>
     <string name="review_items_finalize_dismiss">Mégsem</string>
     <string name="review_items_retry">Újraküldés</string>
+    <string name="review_items_frozen_notice">A számla beküldésére nem érkezett válasz, ezért nem módosítható és nem vethető el. Küldje be újra: ha a szerver már rögzítette, nem készül belőle másik.</string>
     <string name="review_items_continue">Továbblépés</string>
     <string name="review_items_no_internet">A számla véglegesítéséhez internetkapcsolat szükséges.</string>
 

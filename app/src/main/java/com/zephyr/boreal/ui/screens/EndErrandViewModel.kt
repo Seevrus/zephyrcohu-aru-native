@@ -66,7 +66,8 @@ class EndErrandViewModel
         combine(
           userRepository.getCurrentUser(),
           storesRepository.getStores(),
-        ) { userResource, storesResource ->
+          receiptsStore.currentReceipt,
+        ) { userResource, storesResource, draft ->
           val user = userResource.getOrNull()
           val stores = storesResource.getOrNull()
 
@@ -79,6 +80,8 @@ class EndErrandViewModel
               !hasActiveRound -> null
               storeInUseId == null -> com.zephyr.boreal.R.string.end_errand_error_no_store
               activeStore == null -> com.zephyr.boreal.R.string.end_errand_error_store_not_found
+              // The server may have booked it, so it is not in the receipts the round is closed with
+              draft?.isCreateOutcomeUnknown == true -> com.zephyr.boreal.R.string.end_errand_error_unsettled_sale
               else -> null
             }
 

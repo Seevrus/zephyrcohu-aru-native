@@ -55,6 +55,7 @@ import com.zephyr.boreal.ui.components.ButtonVariant
 import com.zephyr.boreal.ui.components.ErrorCard
 import com.zephyr.boreal.ui.components.LoadingIndicator
 import com.zephyr.boreal.ui.components.SuccessCard
+import com.zephyr.boreal.ui.components.WarningCard
 import com.zephyr.boreal.ui.theme.BorealColors
 import com.zephyr.boreal.ui.theme.BorealFontSizes
 import com.zephyr.boreal.ui.theme.NunitoSansFamily
@@ -230,6 +231,12 @@ private fun ReviewItemsStatusCards(uiState: ReviewItemsUiState) {
   uiState.errorMessage?.let {
     ErrorCard(message = it, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
   }
+  if (uiState.isFrozen) {
+    WarningCard(
+      message = stringResource(R.string.review_items_frozen_notice),
+      modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+    )
+  }
   uiState.successMessage?.let {
     SuccessCard(message = it, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
   }
@@ -286,6 +293,7 @@ private fun ReviewItemsList(
 
       ReviewItemAccordion(
         item = item,
+        canEdit = !uiState.isFrozen,
         isExpanded = isExpanded,
         currencyFormat = currencyFormat,
         onHeaderClick = { onToggleExpanded(key) },
@@ -302,6 +310,7 @@ private fun ReviewItemsList(
 
       ReviewOtherItemAccordion(
         item = item,
+        canEdit = !uiState.isFrozen,
         isExpanded = isExpanded,
         currencyFormat = currencyFormat,
         onHeaderClick = { onToggleOtherItemExpanded(item.id) },
@@ -349,6 +358,7 @@ private fun ReviewItemsEmailField(
 @Composable
 private fun ReviewItemAccordion(
   item: DraftReceiptItem,
+  canEdit: Boolean,
   isExpanded: Boolean,
   currencyFormat: NumberFormat,
   onHeaderClick: () -> Unit,
@@ -397,6 +407,7 @@ private fun ReviewItemAccordion(
       exit = shrinkVertically(animationSpec = tween(ANIMATION_DURATION_MS)),
     ) {
       ReviewItemAccordionExpandedContent(
+        canEdit = canEdit,
         articleNumber = item.articleNumber,
         availableDiscounts = item.availableDiscounts,
         selectedDiscounts = item.selectedDiscounts,
@@ -413,6 +424,7 @@ private fun ReviewItemAccordion(
 @Composable
 private fun ReviewOtherItemAccordion(
   item: ReceiptOtherItem,
+  canEdit: Boolean,
   isExpanded: Boolean,
   currencyFormat: NumberFormat,
   onHeaderClick: () -> Unit,
@@ -472,6 +484,7 @@ private fun ReviewOtherItemAccordion(
       exit = shrinkVertically(animationSpec = tween(ANIMATION_DURATION_MS)),
     ) {
       ReviewOtherItemAccordionExpandedContent(
+        canEdit = canEdit,
         articleNumber = item.articleNumber,
         comment = item.comment,
         onRemoveClick = onRemoveClick,
@@ -482,6 +495,7 @@ private fun ReviewOtherItemAccordion(
 
 @Composable
 private fun ReviewOtherItemAccordionExpandedContent(
+  canEdit: Boolean,
   articleNumber: String,
   comment: String?,
   onRemoveClick: () -> Unit,
@@ -502,12 +516,14 @@ private fun ReviewOtherItemAccordionExpandedContent(
         value = comment,
       )
     }
-    BorealButton(
-      text = stringResource(R.string.review_items_delete),
-      variant = ButtonVariant.WARNING,
-      onClick = onRemoveClick,
-      modifier = Modifier.padding(top = 12.dp),
-    )
+    if (canEdit) {
+      BorealButton(
+        text = stringResource(R.string.review_items_delete),
+        variant = ButtonVariant.WARNING,
+        onClick = onRemoveClick,
+        modifier = Modifier.padding(top = 12.dp),
+      )
+    }
   }
 }
 
@@ -547,6 +563,7 @@ private fun ReviewItemAccordionHeader(
 
 @Composable
 private fun ReviewItemAccordionExpandedContent(
+  canEdit: Boolean,
   articleNumber: String,
   availableDiscounts: List<Discount>,
   selectedDiscounts: List<SelectedDiscount>,
@@ -562,21 +579,23 @@ private fun ReviewItemAccordionExpandedContent(
     if (selectedDiscounts.isNotEmpty()) {
       SelectedDiscountsSummary(selectedDiscounts = selectedDiscounts, unitName = unitName)
     }
-    Row(
-      modifier = Modifier.padding(top = 12.dp),
-      horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-      BorealButton(
-        text = stringResource(R.string.review_items_delete),
-        variant = ButtonVariant.WARNING,
-        onClick = onRemoveClick,
-      )
-      if (availableDiscounts.isNotEmpty()) {
+    if (canEdit) {
+      Row(
+        modifier = Modifier.padding(top = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+      ) {
         BorealButton(
-          text = stringResource(R.string.review_items_discounts_button),
-          variant = ButtonVariant.OK,
-          onClick = onOpenDiscounts,
+          text = stringResource(R.string.review_items_delete),
+          variant = ButtonVariant.WARNING,
+          onClick = onRemoveClick,
         )
+        if (availableDiscounts.isNotEmpty()) {
+          BorealButton(
+            text = stringResource(R.string.review_items_discounts_button),
+            variant = ButtonVariant.OK,
+            onClick = onOpenDiscounts,
+          )
+        }
       }
     }
   }

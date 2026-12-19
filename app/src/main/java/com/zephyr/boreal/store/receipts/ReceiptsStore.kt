@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.encodeToString
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -133,14 +134,7 @@ class ReceiptsStore
     }
 
     private fun scheduleDraftPersist() {
-      draftSnapshot.value =
-        DraftSellFlowState(
-          currentReceipt = _currentReceipt.value,
-          currentOrder = _currentOrder.value,
-          selectedItems = _selectedItems.value,
-          selectedOrderItems = _selectedOrderItems.value,
-          otherItemSelections = _otherItemSelections.value,
-        )
+      draftSnapshot.value = currentDraftState()
     }
 
     /** [receipts] does not reflect this receipt until Room re-queries — see its KDoc. */
@@ -185,11 +179,15 @@ class ReceiptsStore
       scheduleDraftPersist()
     }
 
+    /** Ignored while a sent sale has no answer, like [updateCurrentReceipt]. */
     fun upsertSelectedItem(
       itemId: Int,
       expirationId: Int,
       quantity: Double?,
     ) {
+      if (isCreateOutcomeUnknown) {
+        return
+      }
       _selectedItems.update { current ->
         val itemMap = current[itemId]?.toMutableMap() ?: mutableMapOf()
         if (quantity == null || quantity <= 0) {
@@ -221,12 +219,61 @@ class ReceiptsStore
       scheduleDraftPersist()
     }
 
+    /** Ignored while a sent sale has no answer: the server may already have booked what it was. */
     fun updateCurrentReceipt(updateFn: (DraftReceipt) -> DraftReceipt) {
+      if (isCreateOutcomeUnknown) {
+        return
+      }
       _currentReceipt.update { current ->
         val active = current ?: DraftReceipt()
         updateFn(active)
       }
       scheduleDraftPersist()
+    }
+
+    /**
+     * The key to send the current sale with: the one it already has, otherwise a new one. From here
+     * until the server's answer settles the sale ([confirmSubmission], [rejectSubmission]) its outcome
+     * is unknown and it cannot be edited. Both are on disk when this returns, so a process killed
+     * mid-send comes back with the same key and the sale frozen.
+     */
+    suspend fun beginSubmission(): String {
+      val draft = requireNotNull(_currentReceipt.value) { "There is no sale to send" }
+      val key = draft.idempotencyKey ?: UUID.randomUUID().toString()
+      _currentReceipt.value = draft.copy(idempotencyKey = key, isCreateOutcomeUnknown = true)
+      persistDraftNow()
+      return key
+    }
+
+    /** The server has the sale: it is settled. */
+    suspend fun confirmSubmission() {
+      _currentReceipt.update { it?.copy(isCreateOutcomeUnknown = false) }
+      persistDraftNow()
+    }
+
+    /** The server did not book the sale: it can be edited again, and its next send is a new one. */
+    suspend fun rejectSubmission() {
+      _currentReceipt.update { it?.copy(idempotencyKey = null, isCreateOutcomeUnknown = false) }
+      persistDraftNow()
+    }
+
+    private val isCreateOutcomeUnknown: Boolean
+      get() = _currentReceipt.value?.isCreateOutcomeUnknown == true
+
+    private fun currentDraftState() =
+      DraftSellFlowState(
+        currentReceipt = _currentReceipt.value,
+        currentOrder = _currentOrder.value,
+        selectedItems = _selectedItems.value,
+        selectedOrderItems = _selectedOrderItems.value,
+        otherItemSelections = _otherItemSelections.value,
+      )
+
+    /** Also replaces a pending debounced write, which could otherwise land with an older draft. */
+    private suspend fun persistDraftNow() {
+      val snapshot = currentDraftState()
+      draftSnapshot.value = snapshot
+      dataStore.edit { it[DRAFT_SELL_FLOW_STATE] = json.encodeToString(snapshot) }
     }
 
     fun setOtherItemSelections(selections: Map<Int, TempSelection>) {

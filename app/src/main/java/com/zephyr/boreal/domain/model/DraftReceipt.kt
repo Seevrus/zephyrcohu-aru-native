@@ -16,6 +16,10 @@ data class DraftReceipt(
   val items: List<DraftReceiptItem> = emptyList(),
   val otherItems: List<ReceiptOtherItem> = emptyList(),
   val email: String? = null,
+  /** The key of the sale for the server; the same one on every send of it. `null` until it is first sent. */
+  val idempotencyKey: String? = null,
+  /** The sale has been sent and no answer has settled it: the server may have booked it. */
+  val isCreateOutcomeUnknown: Boolean = false,
 )
 
 /**

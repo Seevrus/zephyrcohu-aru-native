@@ -7,6 +7,7 @@ import com.zephyr.boreal.data.repository.RoundsRepository
 import com.zephyr.boreal.data.repository.StockDayRepository
 import com.zephyr.boreal.data.repository.StoresRepository
 import com.zephyr.boreal.data.repository.UserRepository
+import com.zephyr.boreal.domain.model.DraftReceipt
 import com.zephyr.boreal.domain.model.Receipt
 import com.zephyr.boreal.domain.model.Round
 import com.zephyr.boreal.domain.model.Store
@@ -50,6 +51,7 @@ class EndErrandViewModelTest {
   private val currentUserFlow = MutableStateFlow<ApiResource<User?>>(ApiResource.Loading())
   private val storesFlow = MutableStateFlow<ApiResource<List<Store>>>(ApiResource.Loading())
   private val receiptsFlow = MutableStateFlow<List<Receipt>>(emptyList())
+  private val currentReceiptFlow = MutableStateFlow<DraftReceipt?>(null)
 
   @BeforeEach
   fun setUp() {
@@ -59,6 +61,7 @@ class EndErrandViewModelTest {
     whenever(storesRepository.getStores(any())).thenReturn(storesFlow)
     whenever(storesRepository.getStores()).thenReturn(storesFlow)
     whenever(receiptsStore.receipts).thenReturn(receiptsFlow)
+    whenever(receiptsStore.currentReceipt).thenReturn(currentReceiptFlow)
   }
 
   @AfterEach
@@ -120,6 +123,35 @@ class EndErrandViewModelTest {
       val state = viewModel.uiState.value
       assertFalse(state.canFinishRound)
       assertEquals(R.string.end_errand_error_no_store, state.disableReasonResId)
+
+      uiStateJob.cancel()
+    }
+
+  @Test
+  fun `checkActiveRound disables finish while a sent sale has no answer`() =
+    runTest {
+      val mockRound = mock<Round>()
+      val mockUser = mock<User>()
+      whenever(mockUser.lastRound).thenReturn(mockRound)
+      whenever(mockUser.storeInUseId).thenReturn(101)
+      currentUserFlow.value = ApiResource.Success(mockUser)
+      val mockStore = mock<Store>()
+      whenever(mockStore.id).thenReturn(101)
+      storesFlow.value = ApiResource.Success(listOf(mockStore))
+      currentReceiptFlow.value = DraftReceipt(idempotencyKey = "key", isCreateOutcomeUnknown = true)
+
+      val viewModel = createViewModel()
+      val uiStateJob = backgroundScope.launch { viewModel.uiState.collect { } }
+      advanceUntilIdle()
+
+      assertFalse(viewModel.uiState.value.canFinishRound)
+      assertEquals(R.string.end_errand_error_unsettled_sale, viewModel.uiState.value.disableReasonResId)
+
+      currentReceiptFlow.value = null
+      advanceUntilIdle()
+
+      assertTrue(viewModel.uiState.value.canFinishRound)
+      assertNull(viewModel.uiState.value.disableReasonResId)
 
       uiStateJob.cancel()
     }
