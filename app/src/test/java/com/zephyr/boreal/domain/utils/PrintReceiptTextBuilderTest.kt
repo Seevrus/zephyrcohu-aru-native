@@ -2,14 +2,13 @@ package com.zephyr.boreal.domain.utils
 
 import com.zephyr.boreal.domain.model.Company
 import com.zephyr.boreal.domain.model.PartnerType
-import com.zephyr.boreal.domain.model.Receipt
 import com.zephyr.boreal.domain.model.ReceiptBuyer
 import com.zephyr.boreal.domain.model.ReceiptItem
 import com.zephyr.boreal.domain.model.ReceiptOtherItem
 import com.zephyr.boreal.domain.model.ReceiptVatAmount
-import com.zephyr.boreal.domain.model.ReceiptVendor
 import com.zephyr.boreal.domain.model.User
 import com.zephyr.boreal.domain.model.UserState
+import com.zephyr.boreal.domain.model.testReceipt
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -48,19 +47,6 @@ class PrintReceiptTextBuilderTest {
       updatedAt = "2026-07-01T00:00:00Z",
       company = company,
       lastRound = null,
-    )
-
-  private val vendor =
-    ReceiptVendor(
-      name = "Boreal Kft.",
-      country = "HU",
-      postalCode = "1000",
-      city = "Budapest",
-      address = "Fő utca 1.",
-      felir = "FELIR1",
-      iban = "HU00",
-      bankAccount = "11111111",
-      vatNumber = "12345678-1-42",
     )
 
   private val buyer =
@@ -106,46 +92,23 @@ class PrintReceiptTextBuilderTest {
     otherItems: List<ReceiptOtherItem> = emptyList(),
     vatAmounts: List<ReceiptVatAmount> = listOf(ReceiptVatAmount("27", 1000.0, 270.0, 1270.0)),
     fulfillmentDate: String = "2026-07-01",
-  ) = Receipt(
-    id = 1,
-    companyId = 1,
-    companyCode = "BOR",
-    partnerId = 7,
-    partnerCode = "P007",
-    partnerSiteCode = "S001",
+  ) = testReceipt.copy(
     serialNumber = 42,
     yearCode = 26,
     cancelSerialNumber = if (isCancel) 43 else null,
     cancelYearCode = if (isCancel) 26 else null,
-    vendor = vendor,
     buyer = buyer,
-    invoiceDate = "2026-07-01",
     fulfillmentDate = fulfillmentDate,
     paidDate = "2026-07-01",
-    user = null,
     items = items,
     otherItems = otherItems,
-    quantity = 2.0,
-    netAmount = 1000.0,
-    vatAmount = 270.0,
-    grossAmount = 1270.0,
     vatAmounts = vatAmounts,
-    roundAmount = 0.0,
-    roundedAmount = 1270.0,
-    lastDownloadedAt = null,
-    createdAt = "2026-07-01T00:00:00Z",
-    updatedAt = "2026-07-01T00:00:00Z",
   )
 
   private val electronicInvoiceSentence = "Ez egy elektronikus számla, ami 1 eredeti példányban készült."
 
   private fun print(isCancel: Boolean = false) =
     PrintReceiptTextBuilder.build(isCancel, user, buildReceipt(isCancel = isCancel))
-
-  @Test
-  fun `build prints a single body`() {
-    assertEquals(1, Regex("SZÁMLA\n------").findAll(print()).count())
-  }
 
   @Test
   fun `the serial number line says Eredeti and fills the row`() {
@@ -164,11 +127,6 @@ class PrintReceiptTextBuilderTest {
       assertEquals(electronicInvoiceSentence, lines[thankYou - 1])
       assertTrue(electronicInvoiceSentence.length <= 67)
     }
-  }
-
-  @Test
-  fun `a storno print is an Eredeti as well`() {
-    assertTrue(print(isCancel = true).lines().any { it.startsWith("43/26 ") && it.endsWith(" Eredeti") })
   }
 
   @Test

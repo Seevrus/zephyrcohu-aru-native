@@ -37,19 +37,7 @@ class PrintEndErrandViewModel
               return@collect
             }
 
-            _uiState.update {
-              it.copy(
-                isLoading = false,
-                isPrintEnabled = print.text != null,
-                scope = selectedScope.value,
-                textToPrint = print.text,
-                settlement = print.settlement,
-                suggestedFileName = print.suggestedFileName,
-                roundCount = print.roundCount,
-                receiptCount = print.receiptCount,
-                isEarlierRoundsMissing = print.isEarlierRoundsMissing,
-              )
-            }
+            _uiState.value = print.toUiState(selectedScope.value)
           }
       }
     }

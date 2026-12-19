@@ -1,23 +1,14 @@
 package com.zephyr.boreal.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.annotation.StringRes
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -29,9 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,9 +29,11 @@ import com.zephyr.boreal.domain.model.PartnerType
 import com.zephyr.boreal.ui.components.BorealAlert
 import com.zephyr.boreal.ui.components.BorealButton
 import com.zephyr.boreal.ui.components.BorealTextInput
+import com.zephyr.boreal.ui.components.BorealToggle
 import com.zephyr.boreal.ui.components.BorealTopAppBar
 import com.zephyr.boreal.ui.components.ButtonVariant
 import com.zephyr.boreal.ui.components.InfoCard
+import com.zephyr.boreal.ui.components.ToggleOption
 import com.zephyr.boreal.ui.theme.BorealColors
 
 @Composable
@@ -122,7 +113,15 @@ fun AddPartnerScreenContent(
 
       // The tax-number search only finds companies.
       if (!uiState.isPreFilled) {
-        PartnerTypeToggle(selected = uiState.type, onSelected = onTypeChanged)
+        BorealToggle(
+          options =
+            listOf(
+              ToggleOption(PartnerType.COMPANY, stringResource(R.string.add_partner_type_company), true),
+              ToggleOption(PartnerType.PRIVATE_PERSON, stringResource(R.string.add_partner_type_private), true),
+            ),
+          selected = uiState.type,
+          onSelect = onTypeChanged,
+        )
         Spacer(modifier = Modifier.height(16.dp))
       }
 
@@ -204,47 +203,6 @@ fun AddPartnerScreenContent(
 
       Spacer(modifier = Modifier.height(16.dp))
     }
-  }
-}
-
-@Composable
-private fun PartnerTypeToggle(
-  selected: PartnerType,
-  onSelected: (PartnerType) -> Unit,
-  modifier: Modifier = Modifier,
-) {
-  Row(
-    modifier = modifier.fillMaxWidth().selectableGroup(),
-    horizontalArrangement = Arrangement.spacedBy(12.dp),
-  ) {
-    PartnerTypeOption(PartnerType.COMPANY, R.string.add_partner_type_company, selected, onSelected)
-    PartnerTypeOption(PartnerType.PRIVATE_PERSON, R.string.add_partner_type_private, selected, onSelected)
-  }
-}
-
-@Composable
-private fun RowScope.PartnerTypeOption(
-  type: PartnerType,
-  @StringRes label: Int,
-  selected: PartnerType,
-  onSelected: (PartnerType) -> Unit,
-) {
-  val isSelected = type == selected
-  Box(
-    contentAlignment = Alignment.Center,
-    modifier =
-      Modifier
-        .weight(1f)
-        .heightIn(min = 48.dp)
-        .clip(RoundedCornerShape(8.dp))
-        .background(if (isSelected) BorealColors.Ok else BorealColors.Neutral)
-        .selectable(selected = isSelected, role = Role.RadioButton) { onSelected(type) },
-  ) {
-    Text(
-      text = stringResource(label),
-      style = MaterialTheme.typography.titleMedium,
-      color = BorealColors.White,
-    )
   }
 }
 

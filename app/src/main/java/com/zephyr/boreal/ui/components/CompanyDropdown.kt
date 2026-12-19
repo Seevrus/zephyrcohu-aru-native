@@ -5,7 +5,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.zephyr.boreal.R
 
-/** The companies a user can belong to, by company code. Shared by the login and activation forms. */
+/** The companies a user can belong to, by company code. */
 @Composable
 fun CompanyDropdown(
   selectedKey: String?,
@@ -13,7 +13,7 @@ fun CompanyDropdown(
   modifier: Modifier = Modifier,
 ) {
   BorealDropdown(
-    label = stringResource(R.string.login_company_label),
+    label = stringResource(R.string.activation_company_label),
     data =
       listOf(
         DropdownItem("002", stringResource(R.string.company_akro_bekes)),

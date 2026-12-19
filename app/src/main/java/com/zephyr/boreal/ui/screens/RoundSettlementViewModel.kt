@@ -3,13 +3,13 @@ package com.zephyr.boreal.ui.screens
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zephyr.boreal.data.repository.SettlementListSource
+import com.zephyr.boreal.data.repository.SettlementPrint
 import com.zephyr.boreal.domain.model.Settlement
 import com.zephyr.boreal.domain.model.SettlementScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -26,6 +26,20 @@ data class SettlementUiState(
   val isEarlierRoundsMissing: Boolean = false,
   val isOnRound: Boolean = false,
 )
+
+internal fun SettlementPrint.toUiState(scope: SettlementScope) =
+  SettlementUiState(
+    isLoading = false,
+    isPrintEnabled = text != null,
+    scope = scope,
+    textToPrint = text,
+    settlement = settlement,
+    suggestedFileName = suggestedFileName,
+    roundCount = roundCount,
+    receiptCount = receiptCount,
+    isEarlierRoundsMissing = isEarlierRoundsMissing,
+    isOnRound = isOnRound,
+  )
 
 /** The settlement list of the running round, or of the day so far, printable at any time. */
 @HiltViewModel
@@ -44,20 +58,7 @@ class RoundSettlementViewModel
         settlementSource
           .observe(selectedScope, isClosing = false, fetchMissingDay = true)
           .collect { print ->
-            _uiState.update {
-              it.copy(
-                isLoading = false,
-                isPrintEnabled = print.text != null,
-                scope = selectedScope.value,
-                textToPrint = print.text,
-                settlement = print.settlement,
-                suggestedFileName = print.suggestedFileName,
-                roundCount = print.roundCount,
-                receiptCount = print.receiptCount,
-                isEarlierRoundsMissing = print.isEarlierRoundsMissing,
-                isOnRound = print.isOnRound,
-              )
-            }
+            _uiState.value = print.toUiState(selectedScope.value)
           }
       }
     }

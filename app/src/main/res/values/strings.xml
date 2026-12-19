@@ -31,7 +31,6 @@
     <string name="screen_print_end_errand_title">Nyomtatás</string>
     <string name="print_end_errand_success_header">Kör mentése sikeres!</string>
     <string name="print_end_errand_missing_data">Az alkalmazás nem találja a nyomtatáshoz szükséges valamelyik adatobjektumot (partnerlista, raktár vagy felhasználó). Ezt az üzenetet egyértelműen nem szabadna látnia, kérem azonnal lépjen kapcsolatba az alkalmazás fejlesztőjével!</string>
-    <string name="print_end_errand_print_intro">A a kör során készült számlák adatainak összegzése - a nyomtatóhoz történő kapcsolódás után - a „Nyomtatás indítása” gombra koppintva nyomtatható ki.</string>
     <string name="print_end_errand_printing_is_optional">A nyomtatás nem kötelező. Az alábbi gombra kattintva befejeződik a körzárás.</string>
     <string name="screen_round_settlement_title">Körelszámoló lista</string>
     <string name="settlement_scope_round_so_far">Kör eddigi</string>
@@ -61,9 +60,9 @@
     <string name="tile_print_settings">Nyomtatási beállítások</string>
     <string name="settings_icon_description">Beállítások</string>
 
-    <!-- Login -->
-    <string name="login_company_label">Cég</string>
-    <string name="login_username_label">Felhasználónév</string>
+    <!-- Who the phone is activated for -->
+    <string name="activation_company_label">Cég</string>
+    <string name="activation_user_name_label">Felhasználónév</string>
 
     <string name="company_akro_bekes">Akro-Békés</string>
     <string name="company_hunland_walnut">Hunland Walnut</string>
@@ -169,7 +168,6 @@
 
     <!-- Select Items From Store (Storage) -->
     <string name="screen_select_items_from_store_title">Tételek kiválasztása</string>
-    <string name="select_items_from_store_home_button">Vissza a főoldalra</string>
     <string name="select_items_from_store_loading_message">Betöltés…</string>
     <string name="select_items_from_store_own_stock_label">Saját raktár készlete: </string>
     <string name="select_items_from_store_primary_stock_label">Főraktárkészlet: </string>
@@ -217,8 +215,6 @@
     <string name="search_partner_nav_title">Új partner keresése</string>
     <string name="search_partner_nav_info">Amennyiben nem találja a keresett partnert a listában, ezen az oldalon lehetősége van keresésre a NAV adatbázisában.</string>
     <string name="search_partner_nav_label">Keresés adószámra:</string>
-    <string name="search_partner_nav_hint">Adószám (8 számjegy)</string>
-    <string name="search_partner_nav_searching">Keresés…</string>
     <string name="search_partner_nav_no_results">Nincs találat</string>
     <string name="search_partner_nav_error">Hiba a keresés során</string>
     <string name="search_partner_nav_manual_entry">Kézi megadás</string>
@@ -341,7 +337,6 @@
     <string name="printer_connector_print">Nyomtatás indítása</string>
     <string name="printer_connector_generic_connect_error">Váratlan hiba a kapcsolódás során</string>
     <string name="printer_connector_probably_off">A nyomtató valószínűleg nincs bekapcsolva.</string>
-    <string name="printer_connector_generic_print_error">Váratlan hiba a nyomtatás során</string>
 
     <!-- Common Dialog -->
     <string name="dialog_yes">Igen</string>

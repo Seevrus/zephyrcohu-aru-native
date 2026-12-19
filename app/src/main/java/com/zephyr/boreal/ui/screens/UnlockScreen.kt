@@ -43,7 +43,6 @@ import com.zephyr.boreal.ui.theme.NunitoSansFamily
 private const val BUTTON_WIDTH_FRACTION = 0.6f
 private const val PATTERN_WIDTH_FRACTION = 0.8f
 private const val DISABLED_ALPHA = 0.4f
-private const val SECONDS_PER_MINUTE = 60
 private val MESSAGE_PADDING = 4.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -192,12 +191,7 @@ private fun EntryMessages(uiState: UnlockUiState) {
   }
   if (uiState.waitSeconds > 0) {
     ErrorCard(
-      message =
-        stringResource(
-          R.string.unlock_wait,
-          uiState.waitSeconds / SECONDS_PER_MINUTE,
-          uiState.waitSeconds % SECONDS_PER_MINUTE,
-        ),
+      message = secretWaitText(uiState.waitSeconds),
       modifier = Modifier.fillMaxWidth().testTag("unlock_wait"),
       verticalPadding = MESSAGE_PADDING,
     )

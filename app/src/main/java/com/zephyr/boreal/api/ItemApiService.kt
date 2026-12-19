@@ -1,7 +1,6 @@
 package com.zephyr.boreal.api
 
 import com.zephyr.boreal.api.dto.request.SaveSelectedItemsRequestDto
-import com.zephyr.boreal.api.dto.request.SellSelectedItemsRequestDto
 import com.zephyr.boreal.api.dto.response.ItemsResponseDto
 import com.zephyr.boreal.api.dto.response.OtherItemsResponseDto
 import com.zephyr.boreal.api.dto.response.PriceListResponseDto
@@ -24,9 +23,4 @@ interface ItemApiService {
   suspend fun saveSelectedItems(
     @Body request: SaveSelectedItemsRequestDto,
   ): StoreDetailsResponseDto
-
-  @POST("storage/sell")
-  suspend fun sellSelectedItems(
-    @Body request: SellSelectedItemsRequestDto,
-  )
 }

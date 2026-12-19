@@ -2,7 +2,6 @@ package com.zephyr.boreal.data.repository
 
 import com.zephyr.boreal.api.ItemApiService
 import com.zephyr.boreal.api.dto.request.SaveSelectedItemsRequestDto
-import com.zephyr.boreal.api.dto.request.SellSelectedItemsRequestDto
 import com.zephyr.boreal.api.dto.response.LoadConflictResponseDto
 import com.zephyr.boreal.api.dto.response.StoreDetailsDataDto
 import com.zephyr.boreal.data.local.CacheMetadataEntity
@@ -157,12 +156,4 @@ class ItemsRepository
         ),
       )
     }
-
-    suspend fun sellSelectedItems(request: SellSelectedItemsRequestDto): ApiResource<Unit> =
-      try {
-        apiService.sellSelectedItems(request)
-        ApiResource.Success(Unit)
-      } catch (e: Exception) {
-        ApiResource.Error(e.localizedMessage ?: "Failed to sell selected items")
-      }
   }

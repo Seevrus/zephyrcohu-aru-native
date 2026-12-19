@@ -14,12 +14,11 @@ import com.zephyr.boreal.domain.model.LocationType
 import com.zephyr.boreal.domain.model.Partner
 import com.zephyr.boreal.domain.model.PartnerList
 import com.zephyr.boreal.domain.model.TaxPayer
+import com.zephyr.boreal.domain.utils.sortedInHungarian
 import com.zephyr.boreal.network.ConnectivityObserver
 import com.zephyr.boreal.store.user.UserSessionStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import java.text.Collator
-import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -39,20 +38,13 @@ class PartnersRepository
       networkBoundResource(
         query = {
           partnerDao.getAllPartners().map { entities ->
-            val collator =
-              Collator.getInstance(
-                Locale
-                  .Builder()
-                  .setLanguage("hu")
-                  .setRegion("HU")
-                  .build(),
-              )
             entities
               .map { it.toDomain() }
-              .sortedWith { a, b ->
-                val nameA = a.locations.find { it.locationType == LocationType.DELIVERY }?.name ?: ""
-                val nameB = b.locations.find { it.locationType == LocationType.DELIVERY }?.name ?: ""
-                collator.compare(nameA, nameB)
+              .sortedInHungarian { partner ->
+                partner.locations
+                  .find { it.locationType == LocationType.DELIVERY }
+                  ?.name
+                  .orEmpty()
               }
           }
         },

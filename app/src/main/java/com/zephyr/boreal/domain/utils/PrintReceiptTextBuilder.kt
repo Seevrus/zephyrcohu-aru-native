@@ -5,8 +5,6 @@ import com.zephyr.boreal.domain.model.ReceiptItem
 import com.zephyr.boreal.domain.model.ReceiptOtherItem
 import com.zephyr.boreal.domain.model.ReceiptVatAmount
 import com.zephyr.boreal.domain.model.User
-import java.text.Collator
-import java.util.Locale
 
 /**
  * Ports RN's `createPrintReceipt.ts`, including its row-width contract (67 characters) and literal
@@ -37,16 +35,6 @@ object PrintReceiptTextBuilder {
   private const val METADATA_DATE_WIDTH = 35
   private const val SALES_AGENT_NAME_WIDTH = 40
   private const val PHONE_NUMBER_WIDTH = 15
-
-  private val newHuCollator: () -> Collator = {
-    Collator.getInstance(
-      Locale
-        .Builder()
-        .setLanguage("hu")
-        .setRegion("HU")
-        .build(),
-    )
-  }
 
   private const val PACKING_INFO =
     "A számlán  szereplő  csomagolóanyagok  mentesek  a termékdíjfizetés\n" +
@@ -231,11 +219,10 @@ object PrintReceiptTextBuilder {
     otherItems: List<ReceiptOtherItem>,
   ): String {
     val amountMultiplier = if (isCancel) -1 else 1
-    val collator = newHuCollator()
 
-    val sortedItems = items.map { it.toPrintLineItem() }.sortedWith { a, b -> collator.compare(a.name, b.name) }
+    val sortedItems = items.map { it.toPrintLineItem() }.sortedInHungarian { it.name }
     val sortedOtherItems =
-      otherItems.map { it.toPrintLineItem() }.sortedWith { a, b -> collator.compare(a.name, b.name) }
+      otherItems.map { it.toPrintLineItem() }.sortedInHungarian { it.name }
     val allItems = sortedItems + sortedOtherItems
 
     val itemRows =

@@ -3,8 +3,6 @@ package com.zephyr.boreal.api
 import com.zephyr.boreal.api.dto.request.ExpirationChangeDto
 import com.zephyr.boreal.api.dto.request.SaveSelectedItemsRequestDataDto
 import com.zephyr.boreal.api.dto.request.SaveSelectedItemsRequestDto
-import com.zephyr.boreal.api.dto.request.SellSelectedItemsRequestDataDto
-import com.zephyr.boreal.api.dto.request.SellSelectedItemsRequestDto
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -157,23 +155,5 @@ class ItemApiServiceTest : BaseApiTest() {
           .single()
           .quantity,
       )
-    }
-
-  @Test
-  fun `sellSelectedItems should send POST request`() =
-    runTest {
-      enqueueResponse(code = 204)
-
-      val request =
-        SellSelectedItemsRequestDto(
-          SellSelectedItemsRequestDataDto(
-            listOf(ExpirationChangeDto(1, 15.0, -5.0, 10.0)),
-          ),
-        )
-      service.sellSelectedItems(request)
-
-      val recordedRequest = mockWebServer.takeRequest()
-      assertEquals("POST", recordedRequest.method)
-      assertEquals("/storage/sell", recordedRequest.path)
     }
 }

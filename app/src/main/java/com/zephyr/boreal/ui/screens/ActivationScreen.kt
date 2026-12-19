@@ -155,7 +155,7 @@ private fun UserCodeStep(
 
   Spacer(modifier = Modifier.height(16.dp))
   BorealTextInput(
-    label = stringResource(R.string.login_username_label),
+    label = stringResource(R.string.activation_user_name_label),
     value = uiState.userName,
     onValueChange = onUserNameChange,
     maxLength = USER_NAME_LENGTH,

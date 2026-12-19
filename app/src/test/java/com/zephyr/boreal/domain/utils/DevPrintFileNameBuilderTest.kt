@@ -1,26 +1,12 @@
 package com.zephyr.boreal.domain.utils
 
-import com.zephyr.boreal.domain.model.Receipt
 import com.zephyr.boreal.domain.model.ReceiptBuyer
 import com.zephyr.boreal.domain.model.ReceiptUser
-import com.zephyr.boreal.domain.model.ReceiptVendor
+import com.zephyr.boreal.domain.model.testReceipt
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 class DevPrintFileNameBuilderTest {
-  private val vendor =
-    ReceiptVendor(
-      name = "Boreal Kft.",
-      country = "HU",
-      postalCode = "1000",
-      city = "Budapest",
-      address = "Fő utca 1.",
-      felir = "FELIR1",
-      iban = "HU00",
-      bankAccount = "11111111",
-      vatNumber = "12345678-1-42",
-    )
-
   private fun buildBuyer(name: String) =
     ReceiptBuyer(
       id = 7,
@@ -43,18 +29,10 @@ class DevPrintFileNameBuilderTest {
     serialNumber: Int,
     buyerName: String,
     invoiceDate: String,
-  ) = Receipt(
+  ) = testReceipt.copy(
     id = serialNumber,
-    companyId = 1,
-    companyCode = "BOR",
-    partnerId = 7,
-    partnerCode = "P007",
     partnerSiteCode = "S1",
     serialNumber = serialNumber,
-    yearCode = 2026,
-    cancelSerialNumber = null,
-    cancelYearCode = null,
-    vendor = vendor,
     buyer = buildBuyer(buyerName),
     invoiceDate = invoiceDate,
     fulfillmentDate = invoiceDate,
@@ -64,9 +42,7 @@ class DevPrintFileNameBuilderTest {
     netAmount = 100.0,
     vatAmount = 27.0,
     grossAmount = 127.0,
-    roundAmount = 0.0,
     roundedAmount = 127.0,
-    lastDownloadedAt = null,
     createdAt = "2026-01-01T00:00:00Z",
     updatedAt = "2026-01-01T00:00:00Z",
   )

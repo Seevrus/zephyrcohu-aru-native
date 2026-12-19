@@ -97,16 +97,6 @@ data class SaveSelectedItemsRequestDataDto(
 )
 
 @Serializable
-data class SellSelectedItemsRequestDto(
-  val data: SellSelectedItemsRequestDataDto,
-)
-
-@Serializable
-data class SellSelectedItemsRequestDataDto(
-  val changes: List<ExpirationChangeDto>,
-)
-
-@Serializable
 data class ActivationRequestDto(
   val userCode: String,
   val publicKey: String,

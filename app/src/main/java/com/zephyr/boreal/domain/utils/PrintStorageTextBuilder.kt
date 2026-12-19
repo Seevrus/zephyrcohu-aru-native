@@ -3,10 +3,8 @@ package com.zephyr.boreal.domain.utils
 import com.zephyr.boreal.domain.model.StorageListItem
 import com.zephyr.boreal.domain.model.StoreDetails
 import com.zephyr.boreal.domain.model.User
-import java.text.Collator
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /**
  * Ports RN's `createPrintStorageChanges.ts` verbatim, including its column widths, `{b}...{/b}`
@@ -41,15 +39,6 @@ object PrintStorageTextBuilder {
   private const val FOOTER_RIGHT_LABEL_WIDTH = 25
 
   private val dateFormatter = DateTimeFormatter.ofPattern("yyyy.MM.dd.")
-
-  private fun huCollator(): Collator =
-    Collator.getInstance(
-      Locale
-        .Builder()
-        .setLanguage("hu")
-        .setRegion("HU")
-        .build(),
-    )
 
   private fun mapToNr(index: Int): String {
     val stringIndex = index.toString()
@@ -113,11 +102,10 @@ object PrintStorageTextBuilder {
     printAll: Boolean,
     storageItems: List<StorageListItem>,
   ): String {
-    val collator = huCollator()
     val filteredSorted =
       storageItems
         .filter { printAll || (it.quantityChange ?: 0) != 0 }
-        .sortedWith { a, b -> collator.compare(a.name, b.name) }
+        .sortedInHungarian { it.name }
 
     val itemRows =
       filteredSorted.mapIndexed { index, item ->

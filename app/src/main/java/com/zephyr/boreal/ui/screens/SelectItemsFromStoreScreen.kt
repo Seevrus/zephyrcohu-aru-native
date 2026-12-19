@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -31,7 +30,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -43,7 +41,7 @@ import com.zephyr.boreal.R
 import com.zephyr.boreal.domain.model.LoadConflictNotice
 import com.zephyr.boreal.domain.model.LoadStoreRole
 import com.zephyr.boreal.domain.model.StorageListItem
-import com.zephyr.boreal.ui.components.BarcodeScanner
+import com.zephyr.boreal.ui.components.BarcodeScanScreen
 import com.zephyr.boreal.ui.components.BorealAlert
 import com.zephyr.boreal.ui.components.BorealButton
 import com.zephyr.boreal.ui.components.BorealSearchField
@@ -64,7 +62,6 @@ fun SelectItemsFromStoreScreen(
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   var isScanning by remember { mutableStateOf(false) }
-  var scannedBarcode by remember { mutableStateOf<String?>(null) }
 
   BackHandler {
     if (isScanning) {
@@ -87,76 +84,20 @@ fun SelectItemsFromStoreScreen(
   }
 
   if (isScanning) {
-    Scaffold(
-      topBar = { BorealTopAppBar(title = stringResource(R.string.scanner_title)) },
-      containerColor = BorealColors.Background,
-    ) { paddingValues ->
-      Column(
-        modifier = Modifier.fillMaxSize().padding(paddingValues),
-        horizontalAlignment = Alignment.CenterHorizontally,
-      ) {
-        Box(
-          modifier =
-            Modifier
-              .fillMaxWidth()
-              .height(350.dp)
-              .padding(horizontal = 24.dp, vertical = 30.dp)
-              .clip(RoundedCornerShape(8.dp)),
-        ) {
-          BarcodeScanner(
-            onBarcodeScanned = { barcode -> scannedBarcode = barcode },
-            modifier = Modifier.fillMaxSize(),
-          )
-        }
-
-        if (scannedBarcode != null) {
-          Column(
-            modifier =
-              Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 32.dp, vertical = 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-          ) {
-            Text(
-              text = stringResource(R.string.scanner_scanned_code),
-              color = Color.White,
-              style = MaterialTheme.typography.titleMedium,
-              fontWeight = FontWeight.Bold,
-            )
-            Text(
-              text = scannedBarcode!!,
-              color = Color.White,
-              style = MaterialTheme.typography.bodyMedium,
-            )
-            Spacer(modifier = Modifier.height(20.dp))
-            BorealButton(
-              text = stringResource(R.string.scanner_accept_and_back),
-              variant = ButtonVariant.WARNING,
-              onClick = {
-                viewModel.onBarcodeScanned(scannedBarcode!!)
-                isScanning = false
-              },
-            )
-          }
-        }
-        BorealButton(
-          text = stringResource(R.string.dialog_cancel),
-          variant = ButtonVariant.NEUTRAL,
-          modifier = Modifier.padding(horizontal = 32.dp),
-          onClick = { isScanning = false },
-        )
-      }
-    }
+    BarcodeScanScreen(
+      onAccept = { barcode ->
+        viewModel.onBarcodeScanned(barcode)
+        isScanning = false
+      },
+      onCancel = { isScanning = false },
+    )
     return
   }
 
   SelectItemsFromStoreScreenContent(
     uiState = uiState,
     onSearchQueryChanged = viewModel::onSearchQueryChanged,
-    onBarcodeIconClick = {
-      scannedBarcode = null
-      isScanning = true
-    },
+    onBarcodeIconClick = { isScanning = true },
     onToggleExpanded = viewModel::onToggleExpanded,
     onQuantityChanged = viewModel::onQuantityChanged,
     onForward = onNavigateNext,

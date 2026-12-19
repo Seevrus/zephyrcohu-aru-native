@@ -43,7 +43,7 @@ object NetworkModule {
   // Laravel's default max_execution_time is 30s. The client timeout must be
   // at least that long, otherwise OkHttp's 10s default fires before the
   // backend does: the app reports a timeout while the backend keeps running
-  // the request to completion (e.g. finishing a login the user never sees
+  // the request to completion (e.g. finishing an unlock the user never sees
   // confirmed).
   private val NETWORK_TIMEOUT = 30L to TimeUnit.SECONDS
 

@@ -9,6 +9,3 @@ fun displayExpiry(expiresAt: String): String =
   expiresAt.take(EXPIRY_LENGTH).let {
     if (it.length == EXPIRY_LENGTH) "${it.take(YEAR_LENGTH)}-${it.takeLast(MONTH_LENGTH)}" else it
   }
-
-/** A stock change with its sign: `+3`, `0`, `-2`. */
-fun signedQuantity(value: Int): String = if (value > 0) "+$value" else "$value"

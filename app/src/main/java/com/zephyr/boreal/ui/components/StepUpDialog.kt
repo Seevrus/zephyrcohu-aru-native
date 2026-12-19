@@ -23,13 +23,13 @@ import com.zephyr.boreal.R
 import com.zephyr.boreal.domain.model.SecretKind
 import com.zephyr.boreal.ui.screens.StepUpUiState
 import com.zephyr.boreal.ui.screens.asString
+import com.zephyr.boreal.ui.screens.secretWaitText
 import com.zephyr.boreal.ui.theme.BorealColors
 import com.zephyr.boreal.ui.theme.BorealFontSizes
 import com.zephyr.boreal.ui.theme.NunitoSansFamily
 import com.zephyr.boreal.ui.theme.RobotoFamily
 
 private const val PATTERN_WIDTH_FRACTION = 0.9f
-private const val SECONDS_PER_MINUTE = 60
 
 data class StepUpActions(
   val onDigit: (Char) -> Unit = {},
@@ -106,11 +106,7 @@ private fun StepUpMessages(state: StepUpUiState) {
   state.message?.let { StepUpText(it.asString(), Modifier.testTag("step_up_message")) }
   if (state.waitSeconds > 0) {
     StepUpText(
-      stringResource(
-        R.string.unlock_wait,
-        state.waitSeconds / SECONDS_PER_MINUTE,
-        state.waitSeconds % SECONDS_PER_MINUTE,
-      ),
+      secretWaitText(state.waitSeconds),
       Modifier.testTag("step_up_wait"),
     )
   }

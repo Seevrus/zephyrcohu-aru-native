@@ -39,7 +39,7 @@ data class ActivationUiState(
   val isBusy: Boolean = false,
   val message: ActivationMessage? = null,
 ) {
-  /** What the approver looks for: `user@company`, as the old login put it together. */
+  /** What the approver looks for: `user@company`. */
   val userCode: String
     get() = if (userName.isBlank()) "" else "${userName.trim()}@$companyCode"
 }

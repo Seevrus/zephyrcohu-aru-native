@@ -7,7 +7,6 @@ import com.zephyr.boreal.data.repository.UnlockResult
 import com.zephyr.boreal.domain.model.SecretKind
 import com.zephyr.boreal.domain.model.StepUpPurpose
 import com.zephyr.boreal.store.user.UserSessionStore
-import com.zephyr.boreal.ui.components.PatternLockLogic
 import com.zephyr.boreal.ui.components.PinEntryLogic
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -33,12 +32,7 @@ data class StepUpUiState(
   val canSubmit: Boolean
     get() = canEnter && completeEntry() != null
 
-  fun completeEntry(): String? =
-    when {
-      kind == SecretKind.PIN && PinEntryLogic.isLongEnough(pin) -> pin
-      kind == SecretKind.PATTERN && PatternLockLogic.isLongEnough(pattern) -> PatternLockLogic.serialize(pattern)
-      else -> null
-    }
+  fun completeEntry(): String? = completeSecret(kind, pin, pattern)
 }
 
 /**
@@ -122,7 +116,7 @@ class StepUpPrompt
     ) {
       when (reason) {
         is UnlockResult.WrongSecret ->
-          showAgain(kind, wrongEntry(kind, reason.attemptsLeft), reason.retryAfterSeconds ?: 0)
+          showAgain(kind, wrongSecretMessage(kind, reason.attemptsLeft), reason.retryAfterSeconds ?: 0)
         is UnlockResult.Wait -> showAgain(kind, message = null, waitSeconds = reason.seconds)
         UnlockResult.Offline -> showAgain(kind, ActivationMessage(R.string.activation_error_offline))
         UnlockResult.Failed, UnlockResult.Success -> showAgain(kind, ActivationMessage(R.string.step_up_failed))
@@ -145,18 +139,6 @@ class StepUpPrompt
         // Cancelling closes the dialog, and the countdown with it.
         _state.update { it?.copy(waitSeconds = remaining) }
         if (_state.value == null) return
-      }
-    }
-
-    private fun wrongEntry(
-      kind: SecretKind,
-      attemptsLeft: Int?,
-    ): ActivationMessage {
-      val isPin = kind == SecretKind.PIN
-      return if (attemptsLeft == null) {
-        ActivationMessage(if (isPin) R.string.unlock_wrong_pin_online else R.string.unlock_wrong_pattern_online)
-      } else {
-        ActivationMessage(if (isPin) R.string.unlock_wrong_pin else R.string.unlock_wrong_pattern, attemptsLeft)
       }
     }
 

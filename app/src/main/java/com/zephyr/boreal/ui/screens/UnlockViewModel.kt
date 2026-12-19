@@ -121,7 +121,7 @@ class UnlockViewModel
 
     fun onSubmit() {
       val state = _uiState.value
-      val secret = state.completeEntry()
+      val secret = completeSecret(state.kind, state.pin, state.pattern)
       if (!state.canEnter || secret == null) return
 
       _uiState.update { it.copy(isBusy = true, message = null) }
@@ -158,13 +158,6 @@ class UnlockViewModel
       viewModelScope.launch { activation.startOver() }
     }
 
-    private fun UnlockUiState.completeEntry(): String? =
-      when {
-        kind == SecretKind.PIN && PinEntryLogic.isLongEnough(pin) -> pin
-        kind == SecretKind.PATTERN && PatternLockLogic.isLongEnough(pattern) -> PatternLockLogic.serialize(pattern)
-        else -> null
-      }
-
     /** Whether the app is opening. */
     private suspend fun checkOnPhone(
       record: DeviceRecord,
@@ -199,7 +192,17 @@ class UnlockViewModel
       recordWait(failures, UnlockPolicy.waitAfter(failures).seconds)
       val attemptsLeft = UnlockPolicy.LOCAL_ATTEMPT_LIMIT - failures
       if (attemptsLeft <= 0) sessionStore.requireOnlineUnlock()
-      _uiState.update { it.copy(message = wrongEntry(record.secretKind, attemptsLeft.takeIf { left -> left > 0 })) }
+      _uiState.update {
+        it.copy(
+          message =
+            wrongSecretMessage(
+              record.secretKind,
+              attemptsLeft.takeIf { left ->
+                left > 0
+              },
+            ),
+        )
+      }
     }
 
     /** Whether the app is opening. */
@@ -222,7 +225,7 @@ class UnlockViewModel
           // The phone's own check may be out of date, so the server has to accept the next entry.
           sessionStore.requireOnlineUnlock()
           recordWait(record.failedLocalAttempts, result.retryAfterSeconds?.toLong() ?: 0)
-          _uiState.update { it.copy(message = wrongEntry(record.secretKind, result.attemptsLeft)) }
+          _uiState.update { it.copy(message = wrongSecretMessage(record.secretKind, result.attemptsLeft)) }
         }
         is UnlockResult.Wait -> recordWait(record.failedLocalAttempts, result.seconds.toLong())
         UnlockResult.Offline -> show(R.string.unlock_needs_internet)
@@ -239,18 +242,6 @@ class UnlockViewModel
     ) {
       val until = if (seconds > 0) time.now().plusSeconds(seconds).toString() else null
       sessionStore.recordFailedAttempt(failures, until)
-    }
-
-    private fun wrongEntry(
-      kind: SecretKind?,
-      attemptsLeft: Int?,
-    ): ActivationMessage {
-      val isPin = kind == SecretKind.PIN
-      return if (attemptsLeft == null) {
-        ActivationMessage(if (isPin) R.string.unlock_wrong_pin_online else R.string.unlock_wrong_pattern_online)
-      } else {
-        ActivationMessage(if (isPin) R.string.unlock_wrong_pin else R.string.unlock_wrong_pattern, attemptsLeft)
-      }
     }
 
     private fun show(messageResId: Int) {

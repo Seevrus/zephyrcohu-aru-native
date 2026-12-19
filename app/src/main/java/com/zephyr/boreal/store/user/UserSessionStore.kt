@@ -48,8 +48,8 @@ class UserSessionStore
       /**
        * A **record** per the persistence-durability convention (see
        * `rn-migration-tasks/00-overview.md`): nothing server-side recreates "we printed the
-       * end-errand summary but the app died before the exit/logout sequence finished", so this
-       * flag must survive process death for [MainViewModel][com.zephyr.boreal.ui.screens.MainViewModel]'s
+       * end-errand summary but the app died before the reset finished", so this
+       * flag must survive process death for [RoundReset][com.zephyr.boreal.store.RoundReset]'s
        * startup crash-recovery consumer to find it.
        */
       val IS_PENDING_RESET_AFTER_PRINT = booleanPreferencesKey("is_pending_reset_after_print")

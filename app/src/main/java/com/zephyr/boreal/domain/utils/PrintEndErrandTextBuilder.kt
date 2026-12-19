@@ -1,15 +1,12 @@
 package com.zephyr.boreal.domain.utils
 
-import com.zephyr.boreal.domain.model.Receipt
 import com.zephyr.boreal.domain.model.Round
 import com.zephyr.boreal.domain.model.Settlement
 import com.zephyr.boreal.domain.model.SettlementReceipt
 import com.zephyr.boreal.domain.model.SettlementRound
 import com.zephyr.boreal.domain.model.SettlementTotals
-import com.zephyr.boreal.domain.model.User
 import com.zephyr.boreal.domain.model.dayTotals
 import com.zephyr.boreal.domain.model.sortedRounds
-import com.zephyr.boreal.domain.model.toSettlementReceipt
 import com.zephyr.boreal.domain.model.totals
 import java.time.Instant
 import java.time.LocalDate
@@ -19,14 +16,9 @@ import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 
 /**
- * Ports RN's `createPrintEndErrand.ts` verbatim, including its column widths and literal
- * "átvettem"/"átadtam" handover footer, for both of its input branches: the live round (via
- * [build] with the live `ReceiptsStore`'s [Receipt]s) and a historical round (via the
- * single-argument [build] reading a fetched [Round]'s own `receipts`/`user`). One deliberate
- * deviation: RN sorts invoice rows lexicographically on the stringified serial number (an
- * artifact of building `{[serial]: line}` objects and sorting on `keys(...)[0]`), so serial 10
- * prints before serial 9; this port sorts numerically instead, since the column exists to be a
- * numerically ordered invoice list.
+ * The printed settlement list. It keeps the column widths and the "átvettem"/"átadtam" handover
+ * footer of RN's `createPrintEndErrand.ts`, but sorts the invoice rows by number: RN sorted them as
+ * text, so serial 10 came before serial 9.
  */
 object PrintEndErrandTextBuilder {
   private const val HEADER_ID_WIDTH = 7
@@ -59,52 +51,6 @@ object PrintEndErrandTextBuilder {
   private val headerDateFormatter = DateTimeFormatter.ofPattern("yyyy.MM.dd.")
   private val rowDateFormatter = DateTimeFormatter.ofPattern("yyyy.MM.dd")
   private val printedAtFormatter = DateTimeFormatter.ofPattern("yyyy.MM.dd. HH:mm")
-
-  fun build(
-    receipts: List<Receipt>,
-    round: Round,
-    user: User,
-    printedAt: LocalDateTime = LocalDateTime.now(),
-  ): String =
-    build(
-      Settlement(
-        userName = user.userName,
-        name = user.name,
-        rounds =
-          listOf(
-            SettlementRound(
-              round,
-              receipts.map { it.toSettlementReceipt() },
-              isInProgress = round.roundFinished == null,
-            ),
-          ),
-      ),
-      printedAt,
-    )
-
-  /**
-   * The historical-round branch: reads a fetched [Round]'s own `receipts`/`user` instead of the
-   * live `ReceiptsStore`/logged-in `User`, so an errand-history round can be reprinted verbatim.
-   */
-  fun build(
-    round: Round,
-    printedAt: LocalDateTime = LocalDateTime.now(),
-  ): String =
-    build(
-      Settlement(
-        userName = round.user.userName,
-        name = round.user.name,
-        rounds =
-          listOf(
-            SettlementRound(
-              round,
-              round.receipts.map { it.toSettlementReceipt() },
-              isInProgress = round.roundFinished == null,
-            ),
-          ),
-      ),
-      printedAt,
-    )
 
   /**
    * The settlement list of one or more rounds of a day. A single round prints as one list; several
