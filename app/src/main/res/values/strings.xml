@@ -417,7 +417,8 @@
     <string name="device_locked_retry">Újrapróbálás</string>
     <string name="activation_notice_revoked">Az eszközt egy adminisztrátor letiltotta. A használathoz újra kell aktiválni.</string>
     <string name="activation_notice_key_mismatch">Az eszközt újra kell aktiválni.</string>
-    <string name="change_secret_title">PIN-kód / minta módosítása</string>
+    <string name="change_secret_title">PIN-kód / minta</string>
+    <string name="navigation_back_description">Vissza</string>
     <string name="change_secret_old_pin">Adja meg a jelenlegi PIN-kódot.</string>
     <string name="change_secret_old_pattern">Rajzolja meg a jelenlegi mintát.</string>
     <string name="change_secret_wrong_old">A jelenlegi PIN-kód vagy minta hibás. Még %1$d próbálkozása van.</string>

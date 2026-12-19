@@ -51,6 +51,7 @@ fun SelectStoreScreen(
     uiState = uiState,
     onStoreSelected = viewModel::onStoreSelected,
     onSubmit = viewModel::requestLock,
+    onNavigateBack = onNavigateBack,
   )
 
   stepUp?.let {
@@ -74,11 +75,13 @@ fun SelectStoreScreenContent(
   uiState: SelectStoreUiState,
   onStoreSelected: (Int) -> Unit,
   onSubmit: () -> Unit,
+  onNavigateBack: (() -> Unit)? = null,
 ) {
   Scaffold(
     topBar = {
       BorealTopAppBar(
         title = stringResource(R.string.screen_select_store_title),
+        onNavigateBack = onNavigateBack,
         actions = {
           if (uiState.canSubmit) {
             IconButton(onClick = onSubmit) {

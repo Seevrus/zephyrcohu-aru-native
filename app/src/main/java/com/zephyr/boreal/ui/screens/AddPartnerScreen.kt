@@ -56,6 +56,13 @@ fun AddPartnerScreen(
   var showExitWarning by remember { mutableStateOf(false) }
 
   BackHandler(enabled = uiState.isModified) { showExitWarning = true }
+  val onBackArrowClick: () -> Unit = {
+    if (uiState.isModified) {
+      showExitWarning = true
+    } else {
+      onNavigateBack()
+    }
+  }
 
   if (showExitWarning) {
     BorealAlert(
@@ -78,6 +85,7 @@ fun AddPartnerScreen(
     onSubmit = { viewModel.onSubmit(onNavigateToSelectItems) },
     onTypeChanged = viewModel::onTypeChanged,
     modifier = modifier,
+    onNavigateBack = onBackArrowClick,
   )
 }
 
@@ -89,9 +97,10 @@ fun AddPartnerScreenContent(
   onSubmit: () -> Unit,
   modifier: Modifier = Modifier,
   onTypeChanged: (PartnerType) -> Unit = {},
+  onNavigateBack: (() -> Unit)? = null,
 ) {
   Scaffold(
-    topBar = { BorealTopAppBar(title = stringResource(R.string.add_partner_title)) },
+    topBar = { BorealTopAppBar(title = stringResource(R.string.add_partner_title), onNavigateBack = onNavigateBack) },
     containerColor = BorealColors.Background,
     modifier = modifier,
   ) { paddingValues ->

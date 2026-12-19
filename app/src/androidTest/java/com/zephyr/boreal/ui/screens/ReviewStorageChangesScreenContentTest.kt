@@ -3,10 +3,12 @@ package com.zephyr.boreal.ui.screens
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.zephyr.boreal.domain.model.StorageListItem
 import com.zephyr.boreal.ui.theme.BorealTheme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
@@ -33,7 +35,10 @@ class ReviewStorageChangesScreenContentTest {
     quantityChange = 4,
   )
 
-  private fun setContent(uiState: ReviewStorageChangesUiState) {
+  private fun setContent(
+    uiState: ReviewStorageChangesUiState,
+    onNavigateBack: (() -> Unit)? = null,
+  ) {
     composeTestRule.setContent {
       BorealTheme {
         ReviewStorageChangesScreenContent(
@@ -41,9 +46,27 @@ class ReviewStorageChangesScreenContentTest {
           onForward = {},
           onConfirm = {},
           onCancelConfirm = {},
+          onNavigateBack = onNavigateBack,
         )
       }
     }
+  }
+
+  @Test
+  fun theBackArrowCallsTheBackAction() {
+    var backCount = 0
+    setContent(ReviewStorageChangesUiState(changedItems = listOf(buildItem())), onNavigateBack = { backCount++ })
+
+    composeTestRule.onNodeWithContentDescription("Vissza").performClick()
+
+    assertEquals(1, backCount)
+  }
+
+  @Test
+  fun noBackArrowIsShownWithoutABackAction() {
+    setContent(ReviewStorageChangesUiState(changedItems = listOf(buildItem())))
+
+    composeTestRule.onNodeWithContentDescription("Vissza").assertDoesNotExist()
   }
 
   @Test

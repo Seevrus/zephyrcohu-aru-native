@@ -49,12 +49,19 @@ fun SecretSetupScreen(
   onDone: () -> Unit,
   onRestartActivation: () -> Unit,
   modifier: Modifier = Modifier,
+  onNavigateBack: (() -> Unit)? = null,
   viewModel: SecretSetupViewModel = hiltViewModel(),
 ) {
   val uiState by viewModel.uiState.collectAsState()
 
   val canGoBack = uiState.step == SecretSetupStep.ENTER || uiState.step == SecretSetupStep.CONFIRM
   BackHandler(enabled = canGoBack && !uiState.isBusy) { viewModel.backToChoice() }
+  val onBackArrowClick: (() -> Unit)? =
+    if (uiState.isChange) {
+      { if (canGoBack && !uiState.isBusy) viewModel.backToChoice() else onNavigateBack?.invoke() }
+    } else {
+      null
+    }
 
   LaunchedEffect(Unit) {
     viewModel.events.collect { event ->
@@ -69,7 +76,7 @@ fun SecretSetupScreen(
     modifier = modifier,
     topBar = {
       val title = if (uiState.isChange) R.string.change_secret_title else R.string.secret_setup_title
-      BorealTopAppBar(title = stringResource(title))
+      BorealTopAppBar(title = stringResource(title), onNavigateBack = onBackArrowClick)
     },
     containerColor = BorealColors.Background,
   ) { padding ->

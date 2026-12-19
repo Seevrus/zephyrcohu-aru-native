@@ -93,6 +93,7 @@ fun PrintSettingsScreen(
       viewModel.saveSettings()
       onNavigateBack()
     },
+    onNavigateBack = onNavigateBack,
     modifier = modifier,
   )
 }
@@ -117,10 +118,13 @@ fun PrintSettingsScreenContent(
   onPrintFullStorageListChanged: (Boolean) -> Unit,
   onSave: () -> Unit,
   modifier: Modifier = Modifier,
+  onNavigateBack: (() -> Unit)? = null,
 ) {
   Scaffold(
     modifier = modifier,
-    topBar = { BorealTopAppBar(title = stringResource(R.string.screen_print_title)) },
+    topBar = {
+      BorealTopAppBar(title = stringResource(R.string.screen_print_title), onNavigateBack = onNavigateBack)
+    },
     containerColor = BorealColors.Background,
   ) { padding ->
     Column(

@@ -25,6 +25,7 @@ fun SettingsScreen(
   modifier: Modifier = Modifier,
   onNavigateToChangeSecret: () -> Unit = {},
   onNavigateToPrintSettings: () -> Unit = {},
+  onNavigateBack: (() -> Unit)? = null,
   viewModel: SettingsViewModel = hiltViewModel(),
 ) {
   val state by viewModel.state.collectAsState()
@@ -33,6 +34,7 @@ fun SettingsScreen(
     isInternetReachable = state.isInternetReachable,
     onNavigateToChangeSecret = onNavigateToChangeSecret,
     onNavigateToPrintSettings = onNavigateToPrintSettings,
+    onNavigateBack = onNavigateBack,
     modifier = modifier,
   )
 }
@@ -44,12 +46,14 @@ fun SettingsScreenContent(
   modifier: Modifier = Modifier,
   onNavigateToChangeSecret: () -> Unit = {},
   onNavigateToPrintSettings: () -> Unit = {},
+  onNavigateBack: (() -> Unit)? = null,
 ) {
   Scaffold(
     modifier = modifier,
     topBar = {
       BorealTopAppBar(
         title = stringResource(R.string.screen_settings_title),
+        onNavigateBack = onNavigateBack,
       )
     },
     containerColor = BorealColors.Background,

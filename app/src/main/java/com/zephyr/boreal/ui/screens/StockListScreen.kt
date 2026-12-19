@@ -49,6 +49,7 @@ private const val CURRENT_WEIGHT = 1f
 @Composable
 fun StockListScreen(
   modifier: Modifier = Modifier,
+  onNavigateBack: (() -> Unit)? = null,
   viewModel: StockListViewModel = hiltViewModel(),
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -58,6 +59,7 @@ fun StockListScreen(
     onViewChange = viewModel::onViewChange,
     onFilterChange = viewModel::onFilterChange,
     modifier = modifier,
+    onNavigateBack = onNavigateBack,
     printSection = { text ->
       PrinterConnector(
         textToPrint = text,
@@ -74,11 +76,14 @@ internal fun StockListScreenContent(
   onViewChange: (StockListView) -> Unit,
   onFilterChange: (StockListFilter) -> Unit,
   modifier: Modifier = Modifier,
+  onNavigateBack: (() -> Unit)? = null,
   printSection: @Composable (String) -> Unit = {},
 ) {
   Scaffold(
     modifier = modifier,
-    topBar = { BorealTopAppBar(title = stringResource(R.string.screen_stock_list_title)) },
+    topBar = {
+      BorealTopAppBar(title = stringResource(R.string.screen_stock_list_title), onNavigateBack = onNavigateBack)
+    },
     containerColor = BorealColors.Background,
   ) { innerPadding ->
     LazyColumn(

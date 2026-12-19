@@ -76,6 +76,7 @@ fun SelectOtherItemsScreen(
     onNetPriceChanged = viewModel::onNetPriceChanged,
     onCommentChanged = viewModel::onCommentChanged,
     onConfirm = { viewModel.confirmHandler(onNavigateBack) },
+    onNavigateBack = onNavigateBack,
   )
 }
 
@@ -88,6 +89,7 @@ internal fun SelectOtherItemsScreenContent(
   onNetPriceChanged: (Int, Double?) -> Unit,
   onCommentChanged: (Int, String?) -> Unit,
   onConfirm: () -> Unit,
+  onNavigateBack: (() -> Unit)? = null,
 ) {
   val currencyFormat = remember { NumberFormat.getCurrencyInstance(Locale.forLanguageTag("hu-HU")) }
 
@@ -95,6 +97,7 @@ internal fun SelectOtherItemsScreenContent(
     topBar = {
       BorealTopAppBar(
         title = stringResource(R.string.select_other_items_title),
+        onNavigateBack = onNavigateBack,
         actions = {
           IconButton(onClick = onConfirm, enabled = uiState.canAccept) {
             Icon(

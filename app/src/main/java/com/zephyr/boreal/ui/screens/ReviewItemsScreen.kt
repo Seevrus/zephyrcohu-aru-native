@@ -57,14 +57,18 @@ fun ReviewItemsScreen(
   onNavigateToOtherItems: () -> Unit,
   onNavigateToDiscounts: (Int, Int) -> Unit,
   onNavigateToSummary: (Int) -> Unit,
+  onNavigateBack: () -> Unit,
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-  BackHandler(enabled = uiState.isSentWithErrors || uiState.isSentSuccessfully) {
-    if (uiState.isSentWithErrors) {
-      viewModel.showCancelDialog()
+  val backAction = reviewItemsBack(uiState.isSentWithErrors, uiState.isSentSuccessfully)
+  val onBack: (() -> Unit)? =
+    when (backAction) {
+      BackAction.NAVIGATE_BACK -> onNavigateBack
+      BackAction.SHOW_CANCEL_DIALOG -> viewModel::showCancelDialog
+      else -> null
     }
-  }
+  BackHandler(enabled = backAction != BackAction.NAVIGATE_BACK) { onBack?.invoke() }
 
   if (uiState.showCancelConfirmation) {
     BorealAlert(
@@ -107,6 +111,7 @@ fun ReviewItemsScreen(
     onNavigateToOtherItems = onNavigateToOtherItems,
     onNavigateToDiscounts = onNavigateToDiscounts,
     onEmailChange = viewModel::onEmailChange,
+    onNavigateBack = onBack,
   )
 }
 
@@ -124,13 +129,14 @@ internal fun ReviewItemsScreenContent(
   onNavigateToOtherItems: () -> Unit,
   onNavigateToDiscounts: (Int, Int) -> Unit,
   onEmailChange: (String) -> Unit,
+  onNavigateBack: (() -> Unit)? = null,
 ) {
   val currencyFormat = remember { NumberFormat.getCurrencyInstance(Locale.forLanguageTag("hu-HU")) }
   val isNotSent = !uiState.isSent
 
   Scaffold(
     topBar = {
-      BorealTopAppBar(title = stringResource(R.string.review_items_title))
+      BorealTopAppBar(title = stringResource(R.string.review_items_title), onNavigateBack = onNavigateBack)
     },
     bottomBar = {
       if (!uiState.isLoading) {

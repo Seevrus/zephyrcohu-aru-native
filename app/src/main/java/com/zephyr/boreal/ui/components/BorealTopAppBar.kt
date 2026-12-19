@@ -1,6 +1,7 @@
 package com.zephyr.boreal.ui.components
 
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -12,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import com.zephyr.boreal.R
 import com.zephyr.boreal.ui.theme.BorealColors
 import com.zephyr.boreal.ui.theme.BorealFontSizes
@@ -21,6 +23,7 @@ import com.zephyr.boreal.ui.theme.BorealFontSizes
 fun BorealTopAppBar(
   title: String,
   modifier: Modifier = Modifier,
+  onNavigateBack: (() -> Unit)? = null,
   navigationIcon: @Composable () -> Unit = {},
   actions: @Composable RowScope.() -> Unit = {},
 ) {
@@ -38,7 +41,20 @@ fun BorealTopAppBar(
         fontWeight = FontWeight.Bold,
       )
     },
-    navigationIcon = navigationIcon,
+    navigationIcon = {
+      if (onNavigateBack != null) {
+        IconButton(onClick = onNavigateBack) {
+          Icon(
+            painter = painterResource(id = R.drawable.arrow_back),
+            contentDescription = stringResource(R.string.navigation_back_description),
+            tint = BorealColors.White,
+            modifier = Modifier.size(32.dp),
+          )
+        }
+      } else {
+        navigationIcon()
+      }
+    },
     actions = actions,
   )
 }

@@ -24,12 +24,16 @@ import com.zephyr.boreal.ui.theme.BorealColors
 
 /** The settlement list ("Körelszámoló lista") of the running round or of the day so far. */
 @Composable
-fun RoundSettlementScreen(viewModel: RoundSettlementViewModel = hiltViewModel()) {
+fun RoundSettlementScreen(
+  onNavigateBack: (() -> Unit)? = null,
+  viewModel: RoundSettlementViewModel = hiltViewModel(),
+) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
   RoundSettlementScreenContent(
     uiState = uiState,
     onScopeSelected = viewModel::onScopeSelected,
+    onNavigateBack = onNavigateBack,
     printSection = { text, fileName ->
       PrinterConnector(textToPrint = text, suggestedFileName = fileName, onPrintSuccess = {})
     },
@@ -40,10 +44,13 @@ fun RoundSettlementScreen(viewModel: RoundSettlementViewModel = hiltViewModel())
 internal fun RoundSettlementScreenContent(
   uiState: SettlementUiState,
   onScopeSelected: (SettlementScope) -> Unit,
+  onNavigateBack: (() -> Unit)? = null,
   printSection: @Composable (String, String) -> Unit = { _, _ -> },
 ) {
   Scaffold(
-    topBar = { BorealTopAppBar(title = stringResource(R.string.screen_round_settlement_title)) },
+    topBar = {
+      BorealTopAppBar(title = stringResource(R.string.screen_round_settlement_title), onNavigateBack = onNavigateBack)
+    },
     containerColor = BorealColors.Background,
   ) { paddingValues ->
     if (uiState.isLoading) {

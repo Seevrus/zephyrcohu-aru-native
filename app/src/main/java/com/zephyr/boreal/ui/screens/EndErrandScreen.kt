@@ -47,6 +47,7 @@ fun EndErrandScreen(
     topBar = {
       BorealTopAppBar(
         title = stringResource(R.string.screen_end_errand_title),
+        onNavigateBack = onNavigateBack,
       )
     },
     containerColor = BorealColors.Background,

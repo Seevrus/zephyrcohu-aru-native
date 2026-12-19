@@ -52,6 +52,7 @@ fun DiscountsScreen(
     onFreeFormPriceChanged = viewModel::onFreeFormPriceChanged,
     onApply = { viewModel.applyDiscounts(onNavigateBack) },
     modifier = modifier,
+    onNavigateBack = onNavigateBack,
   )
 }
 
@@ -64,9 +65,10 @@ internal fun DiscountsScreenContent(
   onFreeFormPriceChanged: (String) -> Unit,
   onApply: () -> Unit,
   modifier: Modifier = Modifier,
+  onNavigateBack: (() -> Unit)? = null,
 ) {
   Scaffold(
-    topBar = { BorealTopAppBar(title = stringResource(R.string.discounts_title)) },
+    topBar = { BorealTopAppBar(title = stringResource(R.string.discounts_title), onNavigateBack = onNavigateBack) },
     containerColor = BorealColors.Background,
     modifier = modifier,
   ) { paddingValues ->

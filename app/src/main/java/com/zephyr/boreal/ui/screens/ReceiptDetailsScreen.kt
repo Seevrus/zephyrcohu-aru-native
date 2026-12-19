@@ -38,12 +38,16 @@ import com.zephyr.boreal.ui.theme.BorealFontSizes
 import com.zephyr.boreal.ui.theme.NunitoSansFamily
 
 @Composable
-fun ReceiptDetailsScreen(viewModel: ReceiptDetailsViewModel) {
+fun ReceiptDetailsScreen(
+  viewModel: ReceiptDetailsViewModel,
+  onNavigateBack: (() -> Unit)? = null,
+) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
   ReceiptDetailsScreenContent(
     uiState = uiState,
     onCancelRequested = viewModel::requestCancel,
+    onNavigateBack = onNavigateBack,
   )
 }
 
@@ -51,13 +55,17 @@ fun ReceiptDetailsScreen(viewModel: ReceiptDetailsViewModel) {
 internal fun ReceiptDetailsScreenContent(
   uiState: ReceiptDetailsUiState,
   onCancelRequested: () -> Unit,
+  onNavigateBack: (() -> Unit)? = null,
 ) {
   var isConfirmDialogVisible by remember { mutableStateOf(false) }
   val receipt = uiState.receipt
 
   Scaffold(
     topBar = {
-      BorealTopAppBar(title = receipt?.let { "${it.serialNumber}/${it.yearCode}" } ?: "")
+      BorealTopAppBar(
+        title = receipt?.let { "${it.serialNumber}/${it.yearCode}" } ?: "",
+        onNavigateBack = onNavigateBack,
+      )
     },
     containerColor = BorealColors.Background,
   ) { paddingValues ->

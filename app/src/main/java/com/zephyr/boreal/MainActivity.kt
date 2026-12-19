@@ -228,13 +228,14 @@ fun BorealNavHost(
         onReceiptClick = { serialNumber ->
           navController.navigate("receipt_details/$serialNumber")
         },
+        onNavigateBack = { navController.popBackStack() },
       )
     }
     composable(
       "receipt_details/{serialNumber}",
       arguments = listOf(navArgument("serialNumber") { type = NavType.IntType }),
     ) {
-      ReceiptDetailsRoute()
+      ReceiptDetailsRoute(onNavigateBack = { navController.popBackStack() })
     }
     composable("start_errand") {
       StartErrandRoute(navController)
@@ -243,13 +244,13 @@ fun BorealNavHost(
       EndErrandRoute(navController)
     }
     composable("round_settlement") {
-      RoundSettlementScreen()
+      RoundSettlementScreen(onNavigateBack = { navController.popBackStack() })
     }
     composable("print_end_errand") {
       PrintEndErrandRoute(navController)
     }
     composable("stock_list") {
-      StockListScreen()
+      StockListScreen(onNavigateBack = { navController.popBackStack() })
     }
     composable("select_partner") {
       SelectPartnerRoute(navController)
@@ -299,6 +300,7 @@ fun BorealNavHost(
         onNavigateHome = {
           navController.popBackStack("main", inclusive = false)
         },
+        onNavigateBack = { navController.popBackStack() },
       )
     }
     composable("storage_summary") {
@@ -432,6 +434,7 @@ private fun SecretSetupRoute(
         popUpTo(0) { inclusive = true }
       }
     },
+    onNavigateBack = { navController.popBackStack() },
   )
 }
 
@@ -466,6 +469,7 @@ private fun SettingsRoute(navController: androidx.navigation.NavHostController) 
     onNavigateToChangeSecret = {
       navController.navigate("secret_setup?change=true")
     },
+    onNavigateBack = { navController.popBackStack() },
   )
 }
 
@@ -506,6 +510,7 @@ private fun StartErrandRoute(navController: androidx.navigation.NavHostControlle
         popUpTo(0) { inclusive = true }
       }
     },
+    onNavigateBack = { navController.popBackStack() },
   )
 }
 
@@ -555,6 +560,7 @@ private fun SelectPartnerRoute(navController: androidx.navigation.NavHostControl
         navController.navigate("add_partner")
       }
     },
+    onNavigateBack = { navController.popBackStack() },
   )
 }
 
@@ -571,6 +577,7 @@ private fun SearchPartnerNavRoute(navController: androidx.navigation.NavHostCont
     onNavigateToManualEntry = {
       navController.navigate("add_partner")
     },
+    onNavigateBack = { navController.popBackStack() },
   )
 }
 
@@ -609,6 +616,7 @@ private fun ReviewItemsRoute(navController: androidx.navigation.NavHostControlle
         popUpTo(0) { inclusive = true }
       }
     },
+    onNavigateBack = { navController.popBackStack() },
   )
 }
 

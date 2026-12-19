@@ -62,6 +62,7 @@ fun SelectPartnerScreen(
   viewModel: SelectPartnerViewModel,
   onNavigateNext: () -> Unit = {},
   onNavigateToAddPartner: (isInternetReachable: Boolean) -> Unit = {},
+  onNavigateBack: (() -> Unit)? = null,
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -74,6 +75,7 @@ fun SelectPartnerScreen(
     onSelectClick = {
       viewModel.selectPartner { onNavigateNext() }
     },
+    onNavigateBack = onNavigateBack,
   )
 }
 
@@ -85,6 +87,7 @@ fun SelectPartnerScreenContent(
   onTogglePartnerExpanded: (Int) -> Unit,
   onAddPartnerClick: () -> Unit,
   onSelectClick: (Int) -> Unit,
+  onNavigateBack: (() -> Unit)? = null,
 ) {
   val tabs = getPartnerTabs()
 
@@ -93,6 +96,7 @@ fun SelectPartnerScreenContent(
       SelectPartnerTopBar(
         canAddPartner = uiState.canAddPartner,
         onAddPartnerClick = onAddPartnerClick,
+        onNavigateBack = onNavigateBack,
       )
     },
     bottomBar = {
@@ -157,9 +161,11 @@ private fun getPartnerTabs(): List<BorealTabItem> =
 private fun SelectPartnerTopBar(
   canAddPartner: Boolean,
   onAddPartnerClick: () -> Unit,
+  onNavigateBack: (() -> Unit)?,
 ) {
   BorealTopAppBar(
     title = stringResource(R.string.select_partner_title),
+    onNavigateBack = onNavigateBack,
     actions = {
       if (canAddPartner) {
         IconButton(onClick = onAddPartnerClick) {

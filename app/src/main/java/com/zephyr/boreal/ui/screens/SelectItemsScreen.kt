@@ -71,13 +71,14 @@ fun SelectItemsScreen(
   var isScanning by remember { mutableStateOf(false) }
   var scannedBarcode by remember { mutableStateOf<String?>(null) }
 
-  BackHandler {
+  val onBack = {
     if (isScanning) {
       isScanning = false
     } else {
       showExitWarning = true
     }
   }
+  BackHandler(onBack = onBack)
 
   if (showExitWarning) {
     BorealAlert(
@@ -178,6 +179,7 @@ fun SelectItemsScreen(
     onConfirmItems = {
       viewModel.confirmItemsHandler(onSuccess = onNavigateNext)
     },
+    onNavigateBack = onBack,
   )
 }
 
@@ -193,11 +195,13 @@ fun SelectItemsScreenContent(
   onUpsertSelectedItem: (Int, Int, Double?) -> Unit,
   onUpsertOrderItem: (Int, Double?) -> Unit,
   onConfirmItems: () -> Unit,
+  onNavigateBack: (() -> Unit)? = null,
 ) {
   Scaffold(
     topBar = {
       BorealTopAppBar(
         title = stringResource(R.string.select_items_title),
+        onNavigateBack = onNavigateBack,
         actions = {
           if (uiState.canConfirmItems) {
             IconButton(onClick = onConfirmItems) {

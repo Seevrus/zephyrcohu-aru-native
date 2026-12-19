@@ -36,6 +36,7 @@ import java.util.Locale
 fun ReceiptsListScreen(
   modifier: Modifier = Modifier,
   onReceiptClick: (Int) -> Unit = {},
+  onNavigateBack: (() -> Unit)? = null,
   viewModel: ReceiptsListViewModel = hiltViewModel(),
 ) {
   val uiState by viewModel.uiState.collectAsState()
@@ -44,6 +45,7 @@ fun ReceiptsListScreen(
     uiState = uiState,
     onReceiptClick = onReceiptClick,
     modifier = modifier,
+    onNavigateBack = onNavigateBack,
   )
 }
 
@@ -53,13 +55,14 @@ fun ReceiptsListScreenContent(
   uiState: ReceiptsListUiState,
   onReceiptClick: (Int) -> Unit,
   modifier: Modifier = Modifier,
+  onNavigateBack: (() -> Unit)? = null,
 ) {
   val currencyFormat = remember { NumberFormat.getCurrencyInstance(Locale.forLanguageTag("hu-HU")) }
 
   Scaffold(
     modifier = modifier,
     topBar = {
-      BorealTopAppBar(title = stringResource(R.string.screen_receipts_list_title))
+      BorealTopAppBar(title = stringResource(R.string.screen_receipts_list_title), onNavigateBack = onNavigateBack)
     },
     containerColor = BorealColors.Background,
   ) { innerPadding ->

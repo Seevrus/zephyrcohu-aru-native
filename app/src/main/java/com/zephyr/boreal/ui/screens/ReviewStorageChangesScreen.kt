@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
@@ -45,21 +46,26 @@ fun ReviewStorageChangesScreen(
   onSaved: () -> Unit,
   onConflict: () -> Unit,
   onNavigateHome: () -> Unit,
+  onNavigateBack: () -> Unit,
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
   // Item selection must not be reachable while the counts are sent or their outcome is unknown
-  BackHandler(enabled = uiState.isSaving || uiState.isOutcomeUnknown) {
-    if (!uiState.isSaving) {
-      onNavigateHome()
+  val backAction = reviewStorageChangesBack(uiState.isSaving, uiState.isOutcomeUnknown)
+  val onBack: (() -> Unit)? =
+    when (backAction) {
+      BackAction.NAVIGATE_BACK -> onNavigateBack
+      BackAction.NAVIGATE_HOME -> onNavigateHome
+      else -> null
     }
-  }
+  BackHandler(enabled = backAction != BackAction.NAVIGATE_BACK) { onBack?.invoke() }
 
   ReviewStorageChangesScreenContent(
     uiState = uiState,
     onForward = viewModel::requestConfirm,
     onConfirm = { viewModel.confirmSend(onSaved, onConflict) },
     onCancelConfirm = viewModel::dismissConfirm,
+    onNavigateBack = onBack,
   )
 }
 
@@ -69,6 +75,7 @@ internal fun ReviewStorageChangesScreenContent(
   onForward: () -> Unit,
   onConfirm: () -> Unit,
   onCancelConfirm: () -> Unit,
+  onNavigateBack: (() -> Unit)? = null,
 ) {
   if (uiState.showConfirmAlert) {
     BorealAlert(
@@ -84,7 +91,13 @@ internal fun ReviewStorageChangesScreenContent(
   }
 
   Scaffold(
-    topBar = { ReviewStorageChangesTopBar(canConfirm = uiState.canConfirm, onForward = onForward) },
+    topBar = {
+      ReviewStorageChangesTopBar(
+        canConfirm = uiState.canConfirm,
+        onForward = onForward,
+        onNavigateBack = onNavigateBack,
+      )
+    },
     bottomBar = { ReviewStorageChangesFooter(uiState) },
     containerColor = BorealColors.Background,
   ) { paddingValues ->
@@ -115,9 +128,11 @@ internal fun ReviewStorageChangesScreenContent(
 private fun ReviewStorageChangesTopBar(
   canConfirm: Boolean,
   onForward: () -> Unit,
+  onNavigateBack: (() -> Unit)?,
 ) {
   BorealTopAppBar(
     title = stringResource(R.string.screen_review_storage_changes_title),
+    onNavigateBack = onNavigateBack,
     actions = {
       if (canConfirm) {
         IconButton(onClick = onForward) {
@@ -125,6 +140,7 @@ private fun ReviewStorageChangesTopBar(
             painter = painterResource(id = R.drawable.arrow_forward),
             contentDescription = stringResource(R.string.review_storage_changes_confirm_button),
             tint = BorealColors.White,
+            modifier = Modifier.size(32.dp),
           )
         }
       }

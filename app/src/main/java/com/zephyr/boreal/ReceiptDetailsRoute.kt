@@ -6,7 +6,7 @@ import com.zephyr.boreal.ui.screens.ReceiptDetailsScreen
 import com.zephyr.boreal.ui.screens.ReceiptDetailsViewModel
 
 @Composable
-internal fun ReceiptDetailsRoute() {
+internal fun ReceiptDetailsRoute(onNavigateBack: () -> Unit) {
   val viewModel: ReceiptDetailsViewModel = hiltViewModel()
-  ReceiptDetailsScreen(viewModel = viewModel)
+  ReceiptDetailsScreen(viewModel = viewModel, onNavigateBack = onNavigateBack)
 }

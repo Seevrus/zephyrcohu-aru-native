@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -11,6 +12,7 @@ import com.zephyr.boreal.domain.model.DraftReceiptItem
 import com.zephyr.boreal.ui.components.BorealAlert
 import com.zephyr.boreal.ui.components.ButtonVariant
 import com.zephyr.boreal.ui.theme.BorealTheme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.mock
@@ -55,6 +57,7 @@ class ReviewItemsScreenContentTest {
     onNavigateToOtherItems: () -> Unit = {},
     onNavigateToDiscounts: (Int, Int) -> Unit = { _, _ -> },
     onEmailChange: (String) -> Unit = {},
+    onNavigateBack: (() -> Unit)? = null,
   ) {
     composeTestRule.setContent {
       BorealTheme {
@@ -71,9 +74,20 @@ class ReviewItemsScreenContentTest {
           onNavigateToOtherItems = onNavigateToOtherItems,
           onNavigateToDiscounts = onNavigateToDiscounts,
           onEmailChange = onEmailChange,
+          onNavigateBack = onNavigateBack,
         )
       }
     }
+  }
+
+  @Test
+  fun theBackArrowCallsTheBackAction() {
+    var backCount = 0
+    setContent(uiState = ReviewItemsUiState(), onNavigateBack = { backCount++ })
+
+    composeTestRule.onNodeWithContentDescription("Vissza").performClick()
+
+    assertEquals(1, backCount)
   }
 
   @Test

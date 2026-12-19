@@ -44,6 +44,7 @@ import java.util.Calendar
 fun StartErrandScreen(
   viewModel: StartErrandViewModel,
   onSuccess: () -> Unit,
+  onNavigateBack: (() -> Unit)? = null,
 ) {
   val uiState by viewModel.uiState.collectAsState()
   val stepUp by viewModel.stepUp.state.collectAsState()
@@ -59,6 +60,7 @@ fun StartErrandScreen(
     topBar = {
       BorealTopAppBar(
         title = stringResource(R.string.screen_start_errand_title),
+        onNavigateBack = onNavigateBack,
       )
     },
     containerColor = BorealColors.Background,

@@ -54,6 +54,7 @@ fun ErrandsScreen(
     onTileClick = viewModel::onTileClick,
     onDismissAlert = viewModel::dismissAlert,
     modifier = modifier,
+    onNavigateBack = onNavigateBack,
   )
 }
 
@@ -64,12 +65,14 @@ fun ErrandsScreenContent(
   onTileClick: (TileUiModel<ErrandTileId>) -> Unit,
   onDismissAlert: () -> Unit,
   modifier: Modifier = Modifier,
+  onNavigateBack: (() -> Unit)? = null,
 ) {
   Scaffold(
     modifier = modifier,
     topBar = {
       BorealTopAppBar(
         title = stringResource(R.string.screen_errands_title),
+        onNavigateBack = onNavigateBack,
       )
     },
     containerColor = BorealColors.Background,

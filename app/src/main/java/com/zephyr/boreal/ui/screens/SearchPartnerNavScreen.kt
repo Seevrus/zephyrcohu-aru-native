@@ -55,6 +55,7 @@ fun SearchPartnerNavScreen(
   onNavigateToAddPartner: (taxNumber: String, selectedIndex: Int) -> Unit,
   onNavigateToManualEntry: () -> Unit,
   modifier: Modifier = Modifier,
+  onNavigateBack: (() -> Unit)? = null,
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -66,6 +67,7 @@ fun SearchPartnerNavScreen(
     onConfirmSelection = { viewModel.onConfirmSelection(onNavigateToAddPartner) },
     onManualEntry = onNavigateToManualEntry,
     modifier = modifier,
+    onNavigateBack = onNavigateBack,
   )
 }
 
@@ -79,10 +81,11 @@ fun SearchPartnerNavScreenContent(
   onConfirmSelection: () -> Unit,
   onManualEntry: () -> Unit,
   modifier: Modifier = Modifier,
+  onNavigateBack: (() -> Unit)? = null,
 ) {
   Scaffold(
     topBar = {
-      BorealTopAppBar(title = stringResource(R.string.search_partner_nav_title))
+      BorealTopAppBar(title = stringResource(R.string.search_partner_nav_title), onNavigateBack = onNavigateBack)
     },
     containerColor = BorealColors.Background,
     modifier = modifier,
