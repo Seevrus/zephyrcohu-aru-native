@@ -2,38 +2,25 @@ package com.zephyr.boreal.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -42,7 +29,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zephyr.boreal.R
-import com.zephyr.boreal.domain.model.Discount
 import com.zephyr.boreal.domain.model.DiscountType
 import com.zephyr.boreal.domain.model.DraftReceiptItem
 import com.zephyr.boreal.domain.model.ReceiptOtherItem
@@ -54,16 +40,15 @@ import com.zephyr.boreal.ui.components.BorealTopAppBar
 import com.zephyr.boreal.ui.components.ButtonVariant
 import com.zephyr.boreal.ui.components.ErrorCard
 import com.zephyr.boreal.ui.components.LoadingIndicator
+import com.zephyr.boreal.ui.components.ReviewAccordionCard
+import com.zephyr.boreal.ui.components.ReviewRow
 import com.zephyr.boreal.ui.components.SuccessCard
 import com.zephyr.boreal.ui.components.WarningCard
 import com.zephyr.boreal.ui.theme.BorealColors
 import com.zephyr.boreal.ui.theme.BorealFontSizes
 import com.zephyr.boreal.ui.theme.NunitoSansFamily
-import kotlinx.coroutines.delay
 import java.text.NumberFormat
 import java.util.Locale
-
-private const val ANIMATION_DURATION_MS = 300
 
 @Composable
 fun ReviewItemsScreen(
@@ -353,8 +338,6 @@ private fun ReviewItemsEmailField(
   }
 }
 
-@Suppress("MagicNumber")
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun ReviewItemAccordion(
   item: DraftReceiptItem,
@@ -364,63 +347,33 @@ private fun ReviewItemAccordion(
   onHeaderClick: () -> Unit,
   onRemoveClick: () -> Unit,
   onOpenDiscounts: () -> Unit,
-  modifier: Modifier = Modifier,
 ) {
-  val headerColor = if (isExpanded) BorealColors.Ok else BorealColors.Neutral
-  val bringIntoViewRequester = remember { BringIntoViewRequester() }
-  val quantityStr =
-    if (item.quantity % 1 == 0.0) item.quantity.toInt().toString() else item.quantity.toString()
-
-  LaunchedEffect(isExpanded) {
-    if (isExpanded) {
-      delay(ANIMATION_DURATION_MS.toLong() / 2)
-      bringIntoViewRequester.bringIntoView()
-    }
-  }
-
-  Column(
-    modifier =
-      modifier
-        .bringIntoViewRequester(bringIntoViewRequester)
-        .fillMaxWidth()
-        .padding(horizontal = 16.dp, vertical = 8.dp)
-        .clip(RoundedCornerShape(8.dp))
-        .background(BorealColors.Neutral),
-  ) {
-    ReviewItemAccordionHeader(
-      name = item.name,
-      expiresAt = item.expiresAt,
-      headerColor = headerColor,
-      onHeaderClick = onHeaderClick,
-    )
-
-    HorizontalDivider(color = Color.White, thickness = 1.dp)
-
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-      ReviewItemRow(stringResource(R.string.review_items_quantity_label), "$quantityStr ${item.unitName}")
-      ReviewItemRow(stringResource(R.string.review_items_gross_label), currencyFormat.format(item.grossAmount))
-    }
-
-    AnimatedVisibility(
-      visible = isExpanded,
-      enter = expandVertically(animationSpec = tween(ANIMATION_DURATION_MS)),
-      exit = shrinkVertically(animationSpec = tween(ANIMATION_DURATION_MS)),
-    ) {
-      ReviewItemAccordionExpandedContent(
-        canEdit = canEdit,
-        articleNumber = item.articleNumber,
-        availableDiscounts = item.availableDiscounts,
-        selectedDiscounts = item.selectedDiscounts,
-        unitName = item.unitName,
-        onRemoveClick = onRemoveClick,
-        onOpenDiscounts = onOpenDiscounts,
-      )
-    }
-  }
+  ReviewAccordionCard(
+    title = item.name,
+    trailingTitle = item.expiresAt,
+    isExpanded = isExpanded,
+    onHeaderClick = onHeaderClick,
+    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+    summary = {
+      ReviewRow(stringResource(R.string.review_items_quantity_label), "${quantityText(item.quantity)} ${item.unitName}")
+      ReviewRow(stringResource(R.string.review_items_gross_label), currencyFormat.format(item.grossAmount))
+    },
+    expandedContent = {
+      ReviewRow(label = stringResource(R.string.review_items_article_number_label), value = item.articleNumber)
+      if (item.selectedDiscounts.isNotEmpty()) {
+        SelectedDiscountsSummary(selectedDiscounts = item.selectedDiscounts, unitName = item.unitName)
+      }
+      if (canEdit) {
+        ReviewItemActions(
+          hasDiscounts = item.availableDiscounts.isNotEmpty(),
+          onRemoveClick = onRemoveClick,
+          onOpenDiscounts = onOpenDiscounts,
+        )
+      }
+    },
+  )
 }
 
-@Suppress("MagicNumber")
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun ReviewOtherItemAccordion(
   item: ReceiptOtherItem,
@@ -429,174 +382,57 @@ private fun ReviewOtherItemAccordion(
   currencyFormat: NumberFormat,
   onHeaderClick: () -> Unit,
   onRemoveClick: () -> Unit,
-  modifier: Modifier = Modifier,
 ) {
-  val headerColor = if (isExpanded) BorealColors.Ok else BorealColors.Neutral
-  val bringIntoViewRequester = remember { BringIntoViewRequester() }
-  val quantityStr =
-    if (item.quantity % 1 == 0.0) item.quantity.toInt().toString() else item.quantity.toString()
-
-  LaunchedEffect(isExpanded) {
-    if (isExpanded) {
-      delay(ANIMATION_DURATION_MS.toLong() / 2)
-      bringIntoViewRequester.bringIntoView()
-    }
-  }
-
-  Column(
-    modifier =
-      modifier
-        .bringIntoViewRequester(bringIntoViewRequester)
-        .fillMaxWidth()
-        .padding(horizontal = 16.dp, vertical = 8.dp)
-        .clip(RoundedCornerShape(8.dp))
-        .background(BorealColors.Neutral),
-  ) {
-    Row(
-      modifier =
-        Modifier
-          .fillMaxWidth()
-          .background(headerColor)
-          .clickable(onClick = onHeaderClick)
-          .padding(16.dp),
-      horizontalArrangement = Arrangement.SpaceBetween,
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      Text(
-        text = item.name,
-        style = MaterialTheme.typography.titleLarge,
-        color = BorealColors.White,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.weight(1f),
-      )
-    }
-
-    HorizontalDivider(color = Color.White, thickness = 1.dp)
-
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-      ReviewItemRow(stringResource(R.string.review_items_quantity_label), "$quantityStr ${item.unitName}")
-      ReviewItemRow(stringResource(R.string.review_items_gross_label), currencyFormat.format(item.grossAmount))
-    }
-
-    AnimatedVisibility(
-      visible = isExpanded,
-      enter = expandVertically(animationSpec = tween(ANIMATION_DURATION_MS)),
-      exit = shrinkVertically(animationSpec = tween(ANIMATION_DURATION_MS)),
-    ) {
-      ReviewOtherItemAccordionExpandedContent(
-        canEdit = canEdit,
-        articleNumber = item.articleNumber,
-        comment = item.comment,
-        onRemoveClick = onRemoveClick,
-      )
-    }
-  }
-}
-
-@Composable
-private fun ReviewOtherItemAccordionExpandedContent(
-  canEdit: Boolean,
-  articleNumber: String,
-  comment: String?,
-  onRemoveClick: () -> Unit,
-) {
-  Column(
-    modifier =
-      Modifier
-        .fillMaxWidth()
-        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-  ) {
-    ReviewItemRow(
-      label = stringResource(R.string.review_items_article_number_label),
-      value = articleNumber,
-    )
-    if (!comment.isNullOrBlank()) {
-      ReviewItemRow(
-        label = stringResource(R.string.review_items_other_comment_label),
-        value = comment,
-      )
-    }
-    if (canEdit) {
-      BorealButton(
-        text = stringResource(R.string.review_items_delete),
-        variant = ButtonVariant.WARNING,
-        onClick = onRemoveClick,
-        modifier = Modifier.padding(top = 12.dp),
-      )
-    }
-  }
-}
-
-@Composable
-private fun ReviewItemAccordionHeader(
-  name: String,
-  expiresAt: String,
-  headerColor: androidx.compose.ui.graphics.Color,
-  onHeaderClick: () -> Unit,
-) {
-  Row(
-    modifier =
-      Modifier
-        .fillMaxWidth()
-        .background(headerColor)
-        .clickable(onClick = onHeaderClick)
-        .padding(16.dp),
-    horizontalArrangement = Arrangement.SpaceBetween,
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Text(
-      text = name,
-      style = MaterialTheme.typography.titleLarge,
-      color = BorealColors.White,
-      fontWeight = FontWeight.Bold,
-      modifier = Modifier.weight(1f),
-    )
-    Spacer(modifier = Modifier.width(8.dp))
-    Text(
-      text = expiresAt,
-      style = MaterialTheme.typography.titleLarge,
-      color = BorealColors.White,
-      fontWeight = FontWeight.Bold,
-    )
-  }
-}
-
-@Composable
-private fun ReviewItemAccordionExpandedContent(
-  canEdit: Boolean,
-  articleNumber: String,
-  availableDiscounts: List<Discount>,
-  selectedDiscounts: List<SelectedDiscount>,
-  unitName: String,
-  onRemoveClick: () -> Unit,
-  onOpenDiscounts: () -> Unit,
-) {
-  Column(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
-    ReviewItemRow(
-      label = stringResource(R.string.review_items_article_number_label),
-      value = articleNumber,
-    )
-    if (selectedDiscounts.isNotEmpty()) {
-      SelectedDiscountsSummary(selectedDiscounts = selectedDiscounts, unitName = unitName)
-    }
-    if (canEdit) {
-      Row(
-        modifier = Modifier.padding(top = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-      ) {
+  ReviewAccordionCard(
+    title = item.name,
+    isExpanded = isExpanded,
+    onHeaderClick = onHeaderClick,
+    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+    summary = {
+      ReviewRow(stringResource(R.string.review_items_quantity_label), "${quantityText(item.quantity)} ${item.unitName}")
+      ReviewRow(stringResource(R.string.review_items_gross_label), currencyFormat.format(item.grossAmount))
+    },
+    expandedContent = {
+      ReviewRow(label = stringResource(R.string.review_items_article_number_label), value = item.articleNumber)
+      if (!item.comment.isNullOrBlank()) {
+        ReviewRow(label = stringResource(R.string.review_items_other_comment_label), value = item.comment)
+      }
+      if (canEdit) {
         BorealButton(
           text = stringResource(R.string.review_items_delete),
           variant = ButtonVariant.WARNING,
           onClick = onRemoveClick,
+          modifier = Modifier.padding(top = 12.dp),
         )
-        if (availableDiscounts.isNotEmpty()) {
-          BorealButton(
-            text = stringResource(R.string.review_items_discounts_button),
-            variant = ButtonVariant.OK,
-            onClick = onOpenDiscounts,
-          )
-        }
       }
+    },
+  )
+}
+
+private fun quantityText(quantity: Double): String =
+  if (quantity % 1 == 0.0) quantity.toInt().toString() else quantity.toString()
+
+@Composable
+private fun ReviewItemActions(
+  hasDiscounts: Boolean,
+  onRemoveClick: () -> Unit,
+  onOpenDiscounts: () -> Unit,
+) {
+  Row(
+    modifier = Modifier.padding(top = 12.dp),
+    horizontalArrangement = Arrangement.spacedBy(16.dp),
+  ) {
+    BorealButton(
+      text = stringResource(R.string.review_items_delete),
+      variant = ButtonVariant.WARNING,
+      onClick = onRemoveClick,
+    )
+    if (hasDiscounts) {
+      BorealButton(
+        text = stringResource(R.string.review_items_discounts_button),
+        variant = ButtonVariant.OK,
+        onClick = onOpenDiscounts,
+      )
     }
   }
 }
@@ -634,39 +470,11 @@ private fun SelectedDiscountsSummary(
       modifier = Modifier.padding(bottom = 4.dp),
     )
     selectedDiscounts.forEach { discount ->
-      ReviewItemRow(stringResource(R.string.discounts_type_label), stringResource(discountTypeLabel(discount.type)))
-      ReviewItemRow(stringResource(R.string.discounts_name_label), discount.name)
-      ReviewItemRow(stringResource(R.string.review_items_quantity_label), discount.quantity.toInt().toString())
-      ReviewItemRow(stringResource(R.string.discounts_rate_label), discountRateText(discount, unitName))
+      ReviewRow(stringResource(R.string.discounts_type_label), stringResource(discountTypeLabel(discount.type)))
+      ReviewRow(stringResource(R.string.discounts_name_label), discount.name)
+      ReviewRow(stringResource(R.string.review_items_quantity_label), discount.quantity.toInt().toString())
+      ReviewRow(stringResource(R.string.discounts_rate_label), discountRateText(discount, unitName))
     }
-  }
-}
-
-@Composable
-private fun ReviewItemRow(
-  label: String,
-  value: String,
-) {
-  Row(
-    modifier =
-      Modifier
-        .fillMaxWidth()
-        .padding(vertical = 2.dp),
-    horizontalArrangement = Arrangement.SpaceBetween,
-  ) {
-    Text(
-      text = label,
-      color = BorealColors.White,
-      fontFamily = NunitoSansFamily,
-      fontSize = BorealFontSizes.Input,
-      fontWeight = FontWeight.Bold,
-    )
-    Text(
-      text = value,
-      color = BorealColors.White,
-      fontFamily = NunitoSansFamily,
-      fontSize = BorealFontSizes.Input,
-    )
   }
 }
 

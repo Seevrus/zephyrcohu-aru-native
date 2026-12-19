@@ -192,7 +192,8 @@
     <string name="review_storage_changes_confirm_title">Rakodás véglegesítése</string>
     <string name="review_storage_changes_confirm_message">A készülék szinkronizálja az adatokat a szerverrel és zárja a rakodási folyamatot.</string>
     <string name="review_storage_changes_confirm_button">Folytatás</string>
-    <string name="review_storage_changes_barcode_label">Vonalkód:</string>
+    <string name="review_storage_changes_item_barcode_label">Termék vonalkódja:</string>
+    <string name="review_storage_changes_expiration_barcode_label">Lejárat vonalkódja:</string>
     <string name="review_storage_changes_quantity_change_label">Rakodott mennyiség:</string>
     <string name="review_storage_changes_final_quantity_label">Rakodás utáni készlet:</string>
 
