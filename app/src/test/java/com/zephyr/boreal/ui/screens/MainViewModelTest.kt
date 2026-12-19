@@ -17,6 +17,7 @@ import com.zephyr.boreal.domain.model.Store
 import com.zephyr.boreal.domain.model.StoreDetails
 import com.zephyr.boreal.domain.model.User
 import com.zephyr.boreal.domain.model.UserRole
+import com.zephyr.boreal.domain.model.testReceipt
 import com.zephyr.boreal.network.ConnectivityObserver
 import com.zephyr.boreal.store.RoundReset
 import com.zephyr.boreal.store.print.PrintSettingsState
@@ -150,35 +151,9 @@ class MainViewModelTest {
     )
 
   private fun buildReceipt(id: Int) =
-    Receipt(
+    testReceipt.copy(
       id = id,
-      companyId = 1,
-      companyCode = "BOR",
-      partnerId = 7,
-      partnerCode = "P007",
-      partnerSiteCode = "S001",
       serialNumber = id,
-      yearCode = 2026,
-      cancelSerialNumber = null,
-      cancelYearCode = null,
-      vendor = mock(),
-      buyer = mock(),
-      invoiceDate = "2026-07-01",
-      fulfillmentDate = "2026-07-09",
-      paidDate = "2026-07-09",
-      user = null,
-      items = emptyList(),
-      otherItems = emptyList(),
-      quantity = 2.0,
-      netAmount = 1000.0,
-      vatAmount = 270.0,
-      grossAmount = 1270.0,
-      vatAmounts = emptyList(),
-      roundAmount = 0.0,
-      roundedAmount = 1270.0,
-      lastDownloadedAt = null,
-      createdAt = "2026-07-01T00:00:00Z",
-      updatedAt = "2026-07-01T00:00:00Z",
     )
 
   @Test

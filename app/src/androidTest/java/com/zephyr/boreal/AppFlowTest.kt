@@ -246,7 +246,7 @@ private const val AD_HOC_RECEIPT =
  */
 @HiltAndroidTest
 @UninstallModules(StoreModule::class, NetworkModule::class)
-class StepUpFlowTest {
+class AppFlowTest {
   @Module
   @InstallIn(SingletonComponent::class)
   object TestStoreModule {
@@ -262,7 +262,7 @@ class StepUpFlowTest {
       @ApplicationScope scope: CoroutineScope,
     ): DataStore<Preferences> =
       PreferenceDataStoreFactory.create(scope = scope) {
-        File(context.cacheDir, "step_up_test_${System.nanoTime()}.preferences_pb")
+        File(context.cacheDir, "app_flow_test_${System.nanoTime()}.preferences_pb")
       }
   }
 
@@ -355,6 +355,9 @@ class StepUpFlowTest {
 
   @Inject
   lateinit var keys: DeviceKeyManager
+
+  @Inject
+  lateinit var receipts: ReceiptDao
 
   @Inject
   lateinit var printSettings: PrintSettingsStore
@@ -439,169 +442,6 @@ class StepUpFlowTest {
     assertNull(stepUp.stepUpGrant)
     assertEquals("grant-1", start.stepUpGrant)
     assertTrue(sent.none { it !== start && it.stepUpGrant != null })
-  }
-
-  private companion object {
-    const val PIN = "246810"
-    const val WAIT_MS = 10_000L
-  }
-}
-
-/**
- * A sale to a private person added by hand, who has no tax number: from the form to the receipt the
- * server gets.
- */
-@HiltAndroidTest
-@UninstallModules(StoreModule::class, NetworkModule::class)
-class AdhocSaleFlowTest {
-  @Module
-  @InstallIn(SingletonComponent::class)
-  object TestStoreModule {
-    @Provides
-    @Singleton
-    @ApplicationScope
-    fun provideApplicationScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-
-    @Provides
-    @Singleton
-    fun provideDataStore(
-      @ApplicationContext context: Context,
-      @ApplicationScope scope: CoroutineScope,
-    ): DataStore<Preferences> =
-      PreferenceDataStoreFactory.create(scope = scope) {
-        File(context.cacheDir, "adhoc_sale_test_${System.nanoTime()}.preferences_pb")
-      }
-  }
-
-  /** The app's own network setup, with [FakeServer] in place of the wire. */
-  @Module
-  @InstallIn(SingletonComponent::class)
-  object FakeNetworkModule {
-    @Provides
-    @Singleton
-    fun provideConnectivityObserver(): ConnectivityObserver =
-      object : ConnectivityObserver {
-        override val isInternetReachable: StateFlow<Boolean> = MutableStateFlow(true)
-      }
-
-    @Provides
-    @Singleton
-    fun provideAppUpdateChecker(): AppUpdateChecker =
-      object : AppUpdateChecker {
-        override suspend fun isUpdateAvailable() = false
-      }
-
-    @Provides
-    @Singleton
-    fun provideJson(): Json = NetworkModule.provideJson()
-
-    @Provides
-    @Singleton
-    fun provideRetrofit(
-      authInterceptor: AuthInterceptor,
-      json: Json,
-    ): Retrofit =
-      Retrofit
-        .Builder()
-        .baseUrl(BuildConfig.BASE_URL)
-        .client(
-          OkHttpClient
-            .Builder()
-            .addInterceptor(authInterceptor)
-            .addInterceptor(FakeServer)
-            .build(),
-        ).addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
-        .build()
-
-    @Provides
-    @Singleton
-    @SessionApi
-    fun provideSessionApiService(retrofit: Retrofit): DeviceAuthApiService =
-      NetworkModule.provideDeviceAuthApiService(retrofit)
-
-    @Provides
-    @Singleton
-    fun provideDeviceAuthApiService(retrofit: Retrofit): DeviceAuthApiService =
-      NetworkModule.provideDeviceAuthApiService(retrofit)
-
-    @Provides
-    @Singleton
-    fun provideAuthApiService(retrofit: Retrofit): AuthApiService = NetworkModule.provideAuthApiService(retrofit)
-
-    @Provides
-    @Singleton
-    fun provideStoreApiService(retrofit: Retrofit): StoreApiService = NetworkModule.provideStoreApiService(retrofit)
-
-    @Provides
-    @Singleton
-    fun providePartnerApiService(retrofit: Retrofit): PartnerApiService =
-      NetworkModule.providePartnerApiService(retrofit)
-
-    @Provides
-    @Singleton
-    fun provideItemApiService(retrofit: Retrofit): ItemApiService = NetworkModule.provideItemApiService(retrofit)
-
-    @Provides
-    @Singleton
-    fun provideRoundApiService(retrofit: Retrofit): RoundApiService = NetworkModule.provideRoundApiService(retrofit)
-
-    @Provides
-    @Singleton
-    fun provideReceiptApiService(retrofit: Retrofit): ReceiptApiService =
-      NetworkModule.provideReceiptApiService(retrofit)
-  }
-
-  private val hiltRule = HiltAndroidRule(this)
-  private val composeTestRule = createEmptyComposeRule()
-
-  @get:Rule
-  val ruleChain: RuleChain = RuleChain.outerRule(hiltRule).around(composeTestRule)
-
-  @Inject
-  lateinit var receipts: ReceiptDao
-
-  @Inject
-  lateinit var sessionStore: UserSessionStore
-
-  @Inject
-  lateinit var keys: DeviceKeyManager
-
-  @Inject
-  lateinit var printSettings: PrintSettingsStore
-
-  private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
-
-  private fun string(id: Int) = context.getString(id)
-
-  private fun waitForText(text: String) =
-    composeTestRule.waitUntil(WAIT_MS) { composeTestRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
-
-  private fun waitForTag(tag: String) =
-    composeTestRule.waitUntil(WAIT_MS) { composeTestRule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
-
-  private fun tapText(text: String) {
-    waitForText(text)
-    composeTestRule.onAllNodesWithText(text).onFirst().performClick()
-  }
-
-  private fun enter(
-    pin: String,
-    confirmTag: String,
-  ) {
-    pin.forEach { composeTestRule.onNodeWithTag("pin_key_$it").performScrollTo().performClick() }
-    composeTestRule.onNodeWithTag(confirmTag).performScrollTo().performClick()
-  }
-
-  private fun activatePhone() {
-    keys.generateKeyPair()
-    val verifier = LocalVerifier(keys).create(PIN)
-    runBlocking {
-      sessionStore.recordActivationRequest(7, keys.fingerprint(), "abc@002")
-      sessionStore.recordActivated(StoredToken("token", "2099-01-01T00:00:00Z"), Instant.now().toString())
-      sessionStore.recordSecret(SecretKind.PIN, verifier.value, verifier.salt)
-      // The rounds are only open to a phone with a printer chosen.
-      printSettings.updateSettings(selectedPrinterMacAddress = "00:11:22:33:44:55", printFullStorageList = false)
-    }
   }
 
   @Test

@@ -11,12 +11,10 @@ import com.zephyr.boreal.domain.model.DraftOrder
 import com.zephyr.boreal.domain.model.DraftReceipt
 import com.zephyr.boreal.domain.model.DraftReceiptItem
 import com.zephyr.boreal.domain.model.OrderItem
-import com.zephyr.boreal.domain.model.Receipt
 import com.zephyr.boreal.domain.model.ReceiptBuyer
 import com.zephyr.boreal.domain.model.ReceiptItem
 import com.zephyr.boreal.domain.model.ReceiptOtherItem
 import com.zephyr.boreal.domain.model.ReceiptUser
-import com.zephyr.boreal.domain.model.ReceiptVendor
 import com.zephyr.boreal.domain.model.Round
 import com.zephyr.boreal.domain.model.RoundPartnerList
 import com.zephyr.boreal.domain.model.RoundStore
@@ -24,6 +22,7 @@ import com.zephyr.boreal.domain.model.RoundUser
 import com.zephyr.boreal.domain.model.StoreDetails
 import com.zephyr.boreal.domain.model.User
 import com.zephyr.boreal.domain.model.UserState
+import com.zephyr.boreal.domain.model.testReceipt
 import com.zephyr.boreal.network.ConnectivityObserver
 import com.zephyr.boreal.store.receipts.ReceiptsStore
 import com.zephyr.boreal.store.store.StoreSessionStore
@@ -165,46 +164,15 @@ class ReviewItemsViewModelTest {
     )
 
   private fun buildReceipt(id: Int = 501) =
-    Receipt(
+    testReceipt.copy(
       id = id,
-      companyId = 1,
-      companyCode = "BOR",
-      partnerId = 7,
-      partnerCode = "P007",
-      partnerSiteCode = "S001",
       serialNumber = 100,
-      yearCode = 2026,
-      cancelSerialNumber = null,
-      cancelYearCode = null,
-      vendor =
-        ReceiptVendor(
-          name = "Boreal Kft.",
-          country = "HU",
-          postalCode = "1000",
-          city = "Budapest",
-          address = "Fő utca 1.",
-          felir = "FELIR1",
-          iban = "HU00",
-          bankAccount = "11111111",
-          vatNumber = "12345678-1-42",
-        ),
-      buyer = buyer,
-      invoiceDate = "2026-07-01",
-      fulfillmentDate = "2026-07-09",
-      paidDate = "2026-07-09",
       user = ReceiptUser(id = 1, userName = "user", name = "User", phoneNumber = ""),
       items = listOf(buildReceiptItem()),
-      otherItems = emptyList(),
-      quantity = 2.0,
       netAmount = 200.0,
       vatAmount = 54.0,
       grossAmount = 254.0,
-      vatAmounts = emptyList(),
-      roundAmount = 0.0,
       roundedAmount = 254.0,
-      lastDownloadedAt = null,
-      createdAt = "2026-07-01T00:00:00Z",
-      updatedAt = "2026-07-01T00:00:00Z",
     )
 
   private fun createViewModel(): ReviewItemsViewModel =

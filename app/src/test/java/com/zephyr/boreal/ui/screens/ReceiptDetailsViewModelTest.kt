@@ -8,11 +8,11 @@ import com.zephyr.boreal.data.repository.UserRepository
 import com.zephyr.boreal.domain.model.Receipt
 import com.zephyr.boreal.domain.model.ReceiptBuyer
 import com.zephyr.boreal.domain.model.ReceiptItem
-import com.zephyr.boreal.domain.model.ReceiptVendor
 import com.zephyr.boreal.domain.model.StoreDetails
 import com.zephyr.boreal.domain.model.StoreDetailsExpiration
 import com.zephyr.boreal.domain.model.User
 import com.zephyr.boreal.domain.model.UserState
+import com.zephyr.boreal.domain.model.testReceipt
 import com.zephyr.boreal.network.ConnectivityObserver
 import com.zephyr.boreal.store.receipts.ReceiptsStore
 import com.zephyr.boreal.store.store.StoreSessionStore
@@ -74,19 +74,6 @@ class ReceiptDetailsViewModelTest {
       vatNumber = "87654321-1-13",
     )
 
-  private val vendor =
-    ReceiptVendor(
-      name = "Boreal Kft.",
-      country = "HU",
-      postalCode = "1000",
-      city = "Budapest",
-      address = "Fő utca 1.",
-      felir = "FELIR1",
-      iban = "HU00",
-      bankAccount = "11111111",
-      vatNumber = "12345678-1-42",
-    )
-
   private fun buildReceiptItem(
     articleNumber: String,
     expiresAt: String,
@@ -113,35 +100,13 @@ class ReceiptDetailsViewModelTest {
     cancelSerialNumber: Int? = null,
     cancelYearCode: Int? = null,
     items: List<ReceiptItem> = emptyList(),
-  ) = Receipt(
+  ) = testReceipt.copy(
     id = id,
-    companyId = 1,
-    companyCode = "BOR",
-    partnerId = 7,
-    partnerCode = "P007",
-    partnerSiteCode = "S001",
     serialNumber = serialNumber,
-    yearCode = 2026,
     cancelSerialNumber = cancelSerialNumber,
     cancelYearCode = cancelYearCode,
-    vendor = vendor,
     buyer = buyer,
-    invoiceDate = "2026-07-01",
-    fulfillmentDate = "2026-07-09",
-    paidDate = "2026-07-09",
-    user = null,
     items = items,
-    otherItems = emptyList(),
-    quantity = 2.0,
-    netAmount = 1000.0,
-    vatAmount = 270.0,
-    grossAmount = 1270.0,
-    vatAmounts = emptyList(),
-    roundAmount = 0.0,
-    roundedAmount = 1270.0,
-    lastDownloadedAt = null,
-    createdAt = "2026-07-01T00:00:00Z",
-    updatedAt = "2026-07-01T00:00:00Z",
   )
 
   private fun buildStore(

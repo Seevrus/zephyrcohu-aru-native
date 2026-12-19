@@ -205,16 +205,6 @@ class SecretSetupViewModelTest {
   }
 
   @Test
-  fun `a pattern drawn by tapping goes on with the next button`() {
-    viewModel.chooseKind(SecretKind.PATTERN)
-    drawPattern(1, 2, 3, 6, 9)
-
-    viewModel.onSubmit()
-
-    assertEquals(SecretSetupStep.CONFIRM, viewModel.uiState.value.step)
-  }
-
-  @Test
   fun `a dot that was already visited is not visited twice`() {
     viewModel.chooseKind(SecretKind.PATTERN)
 

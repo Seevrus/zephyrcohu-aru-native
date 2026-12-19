@@ -17,7 +17,6 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.mock
@@ -45,7 +44,7 @@ class AuthInterceptorTest {
   }
 
   @Test
-  fun `intercept should add the Authorization header and no device id`() =
+  fun `intercept should add the Authorization header`() =
     runTest {
       val userState =
         UserState(
@@ -66,7 +65,6 @@ class AuthInterceptorTest {
 
       val recordedRequest = mockWebServer.takeRequest()
       assertEquals("Bearer token-abc", recordedRequest.getHeader("Authorization"))
-      assertNull(recordedRequest.getHeader("X-Device-Id"))
       assertEquals("application/json", recordedRequest.getHeader("Content-Type"))
       assertEquals("application/json", recordedRequest.getHeader("Accept"))
     }

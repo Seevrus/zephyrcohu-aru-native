@@ -305,7 +305,7 @@ class ErrandsViewModelTest {
     }
 
   @Test
-  fun `the hub offers the start, end and settlement tiles and nothing else`() =
+  fun `the hub offers the start, end and settlement tiles`() =
     runTest {
       printSettingsFlow.value = PrintSettingsState(selectedPrinterMacAddress = "00:11:22:33:44:55")
 

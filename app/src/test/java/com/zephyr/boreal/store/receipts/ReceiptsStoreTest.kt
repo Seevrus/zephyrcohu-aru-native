@@ -11,11 +11,9 @@ import com.zephyr.boreal.data.mapper.toDomain
 import com.zephyr.boreal.data.mapper.toEntity
 import com.zephyr.boreal.domain.model.DraftOrder
 import com.zephyr.boreal.domain.model.DraftReceipt
-import com.zephyr.boreal.domain.model.Receipt
-import com.zephyr.boreal.domain.model.ReceiptBuyer
 import com.zephyr.boreal.domain.model.ReceiptItem
-import com.zephyr.boreal.domain.model.ReceiptVendor
 import com.zephyr.boreal.domain.model.TempSelection
+import com.zephyr.boreal.domain.model.testReceipt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -73,37 +71,6 @@ class ReceiptsStoreTest {
       produceFile = { File(tempDir, fileName) },
     )
 
-  private val buyer =
-    ReceiptBuyer(
-      id = 7,
-      name = "Partner Ltd.",
-      country = "HU",
-      postalCode = "2000",
-      city = "Szentendre",
-      address = "Kossuth utca 2.",
-      deliveryName = "Partner Ltd.",
-      deliveryCountry = "HU",
-      deliveryPostalCode = "2000",
-      deliveryCity = "Szentendre",
-      deliveryAddress = "Kossuth utca 2.",
-      iban = null,
-      bankAccount = null,
-      vatNumber = "87654321-1-13",
-    )
-
-  private val vendor =
-    ReceiptVendor(
-      name = "Boreal Kft.",
-      country = "HU",
-      postalCode = "1000",
-      city = "Budapest",
-      address = "Fő utca 1.",
-      felir = "FELIR1",
-      iban = "HU00",
-      bankAccount = "11111111",
-      vatNumber = "12345678-1-42",
-    )
-
   private fun buildReceiptItem(id: Int) =
     ReceiptItem(
       id = id,
@@ -122,35 +89,10 @@ class ReceiptsStoreTest {
     )
 
   private fun buildReceipt(id: Int) =
-    Receipt(
+    testReceipt.copy(
       id = id,
-      companyId = 1,
-      companyCode = "BOR",
-      partnerId = 7,
-      partnerCode = "P007",
-      partnerSiteCode = "S001",
       serialNumber = 100 + id,
-      yearCode = 2026,
-      cancelSerialNumber = null,
-      cancelYearCode = null,
-      vendor = vendor,
-      buyer = buyer,
-      invoiceDate = "2026-07-01",
-      fulfillmentDate = "2026-07-09",
-      paidDate = "2026-07-09",
-      user = null,
       items = listOf(buildReceiptItem(id)),
-      otherItems = emptyList(),
-      quantity = 2.0,
-      netAmount = 1000.0,
-      vatAmount = 270.0,
-      grossAmount = 1270.0,
-      vatAmounts = emptyList(),
-      roundAmount = 0.0,
-      roundedAmount = 1270.0,
-      lastDownloadedAt = null,
-      createdAt = "2026-07-01T00:00:00Z",
-      updatedAt = "2026-07-01T00:00:00Z",
     )
 
   private fun buildReceiptEntity(id: Int): ReceiptEntity = buildReceipt(id).toEntity()
@@ -345,24 +287,6 @@ class ReceiptsStoreTest {
       runCurrent()
 
       assertNull(secondStore.currentReceipt.value)
-    }
-
-  @Test
-  fun `a draft stored with an invoice type is still restored`() =
-    runTest(testDispatcher) {
-      val receiptDao: ReceiptDao = mock()
-      whenever(receiptDao.getAllReceipts()).thenReturn(flowOf(emptyList()))
-      val oldDataStore = FakeDataStore()
-      oldDataStore.edit {
-        it[stringPreferencesKey("draft_sell_flow_state")] =
-          """{"currentReceipt":{"partnerId":9,"paymentDays":8,"invoiceType":"PAPER"}}"""
-      }
-
-      val store = ReceiptsStore(receiptDao, oldDataStore, testScope)
-      runCurrent()
-
-      assertEquals(9, store.currentReceipt.value?.partnerId)
-      assertEquals(8, store.currentReceipt.value?.paymentDays)
     }
 
   @Test

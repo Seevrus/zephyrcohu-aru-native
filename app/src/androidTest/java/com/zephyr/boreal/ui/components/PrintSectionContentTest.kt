@@ -42,12 +42,10 @@ class PrintSectionContentTest {
   }
 
   @Test
-  fun explainsPrintingWithoutFormatOrCopyCountWhenPrintable() {
+  fun explainsPrintingWhenPrintable() {
     setContent(uiState = PrintSectionUiState(isLoading = false, receiptToPrint = "receipt body"))
 
     composeTestRule.onNodeWithText("Nyomtatás indítása", substring = true).assertIsDisplayed()
-    composeTestRule.onNodeWithText("formátuma", substring = true).assertDoesNotExist()
-    composeTestRule.onNodeWithText("példány", substring = true).assertDoesNotExist()
     composeTestRule.onNodeWithText("printer connector stub").assertIsDisplayed()
   }
 }

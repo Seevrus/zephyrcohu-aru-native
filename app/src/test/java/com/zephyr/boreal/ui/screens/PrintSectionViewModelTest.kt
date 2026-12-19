@@ -5,9 +5,9 @@ import com.zephyr.boreal.data.repository.UserRepository
 import com.zephyr.boreal.domain.model.Company
 import com.zephyr.boreal.domain.model.Receipt
 import com.zephyr.boreal.domain.model.ReceiptBuyer
-import com.zephyr.boreal.domain.model.ReceiptVendor
 import com.zephyr.boreal.domain.model.User
 import com.zephyr.boreal.domain.model.UserState
+import com.zephyr.boreal.domain.model.testReceipt
 import com.zephyr.boreal.store.receipts.ReceiptsStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -67,19 +67,6 @@ class PrintSectionViewModelTest {
       lastRound = null,
     )
 
-  private val vendor =
-    ReceiptVendor(
-      name = "Boreal Kft.",
-      country = "HU",
-      postalCode = "1000",
-      city = "Budapest",
-      address = "Fő utca 1.",
-      felir = "FELIR1",
-      iban = "HU00",
-      bankAccount = "11111111",
-      vatNumber = "12345678-1-42",
-    )
-
   private fun buildBuyer() =
     ReceiptBuyer(
       id = 7,
@@ -99,35 +86,12 @@ class PrintSectionViewModelTest {
     )
 
   private fun buildReceipt(serialNumber: Int = 101) =
-    Receipt(
-      id = 1,
-      companyId = 1,
-      companyCode = "BOR",
-      partnerId = 7,
-      partnerCode = "P007",
-      partnerSiteCode = "S001",
+    testReceipt.copy(
       serialNumber = serialNumber,
       yearCode = 26,
-      cancelSerialNumber = null,
-      cancelYearCode = null,
-      vendor = vendor,
       buyer = buildBuyer(),
-      invoiceDate = "2026-07-01",
       fulfillmentDate = "2026-07-01",
       paidDate = "2026-07-01",
-      user = null,
-      items = emptyList(),
-      otherItems = emptyList(),
-      quantity = 2.0,
-      netAmount = 1000.0,
-      vatAmount = 270.0,
-      grossAmount = 1270.0,
-      vatAmounts = emptyList(),
-      roundAmount = 0.0,
-      roundedAmount = 1270.0,
-      lastDownloadedAt = null,
-      createdAt = "2026-07-01T00:00:00Z",
-      updatedAt = "2026-07-01T00:00:00Z",
     )
 
   @BeforeEach
@@ -237,7 +201,7 @@ class PrintSectionViewModelTest {
     }
 
   @Test
-  fun `a receipt is printed from its own data, with no partner list`() =
+  fun `a receipt with payment days is printed as a transfer`() =
     runTest(testDispatcher) {
       stubReceipt(103, buildReceipt(serialNumber = 103).copy(fulfillmentDate = "2026-07-31"))
       whenever(userRepository.getCurrentUser()).thenReturn(flowOf(ApiResource.Success(user)))

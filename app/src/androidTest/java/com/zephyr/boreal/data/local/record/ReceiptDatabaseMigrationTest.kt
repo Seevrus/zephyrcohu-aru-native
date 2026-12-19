@@ -137,10 +137,26 @@ class ReceiptDatabaseMigrationTest {
     )
 
   @Test
-  fun versionOneMigratesToTheExportedVersionTwoSchema() {
-    helper.createDatabase(TEST_DB, 1).close()
+  fun versionOneMigratesToVersionTwoKeepingItsReceipts() {
+    helper.createDatabase(TEST_DB, 1).use { db ->
+      db.execSQL(
+        "INSERT INTO receipts (id, companyId, companyCode, partnerId, partnerCode, partnerSiteCode, " +
+          "serialNumber, yearCode, vendor, buyer, invoiceDate, fulfillmentDate, invoiceType, paidDate, " +
+          "items, otherItems, quantity, netAmount, vatAmount, grossAmount, vatAmounts, roundAmount, " +
+          "roundedAmount, createdAt, updatedAt, isPrinted) VALUES (1, 1, 'BOR', 7, 'P007', 'S001', 101, " +
+          "2026, '{}', '{}', '2026-07-01', '2026-07-09', 'P', '2026-07-09', '[]', '[]', 2, 1500, 405, " +
+          "1905, '[]', 0, 1905, '', '', 1)",
+      )
+    }
 
-    helper.runMigrationsAndValidate(TEST_DB, 2, true).close()
+    helper.runMigrationsAndValidate(TEST_DB, 2, true).use { db ->
+      db.query("SELECT serialNumber, grossAmount FROM receipts").use { cursor ->
+        assertEquals(1, cursor.count)
+        cursor.moveToFirst()
+        assertEquals(101, cursor.getInt(0))
+        assertEquals(1905, cursor.getInt(1))
+      }
+    }
   }
 
   @Test
