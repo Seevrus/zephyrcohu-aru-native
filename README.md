@@ -13,6 +13,34 @@ BASE_URL_DEV="http://local-dev/..."
 BASE_URL_PROD="https://api-url..."
 ```
 
+## Release Build (Google Play)
+
+Google Play accepts Android App Bundles (`.aab`), so build the `release` bundle:
+
+```bash
+./gradlew :app:bundleRelease
+```
+
+The bundle is written to `app/build/outputs/bundle/release/app-release.aab`, signed with the upload keystore, ready to upload to the Play Console.
+
+Before building:
+- Put `credentials.json` in the project root. The `release` build reads the signing details from it:
+  ```json
+  {
+    "android": {
+      "keystore": {
+        "keystorePath": "credentials/android/keystore.jks",
+        "keystorePassword": "...",
+        "keyAlias": "...",
+        "keyPassword": "..."
+      }
+    }
+  }
+  ```
+  `keystorePath` is relative to the project root. `credentials.json` and the `credentials` folder are git-ignored, so neither is ever committed. Without `credentials.json` the bundle is still built, but **unsigned**, and Play will not accept it.
+- Set `BASE_URL_PROD` in `local.properties` (see [Getting Started](#getting-started)). The release build uses it as `BASE_URL`; without it the app is built with the placeholder `MISSING_BASE_URL_PROD`.
+- Increase `versionCode` (and update `versionName`) in `app/build.gradle.kts`. Play rejects an upload whose `versionCode` it has already seen.
+
 ## Code Quality
 
 This project enforces strict coding standards using `ktlint` for formatting and `detekt` for static analysis.

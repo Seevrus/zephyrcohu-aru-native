@@ -1,3 +1,4 @@
+import groovy.json.JsonSlurper
 import java.util.Properties
 
 plugins {
@@ -24,8 +25,8 @@ android {
     applicationId = "com.zephyr.boreal"
     minSdk = 29
     targetSdk = 36
-    versionCode = 64
-    versionName = "0.50.0"
+    versionCode = 65
+    versionName = "0.51.0"
 
     testInstrumentationRunner = "com.zephyr.boreal.HiltTestRunner"
 
@@ -41,11 +42,36 @@ android {
     buildConfigField("String", "BASE_URL", baseUrlDev)
   }
 
+  // Release signing details live in the git-ignored credentials.json at the project root.
+  // Without that file the release build is left unsigned, so other machines and CI still build.
+  val keystoreCredentials =
+    rootProject
+      .file("credentials.json")
+      .takeIf { it.exists() }
+      ?.let { file ->
+        @Suppress("UNCHECKED_CAST")
+        val json = JsonSlurper().parse(file) as Map<String, Any?>
+        @Suppress("UNCHECKED_CAST")
+        (json["android"] as Map<String, Any?>)["keystore"] as Map<String, String>
+      }
+
+  signingConfigs {
+    if (keystoreCredentials != null) {
+      create("release") {
+        storeFile = rootProject.file(keystoreCredentials.getValue("keystorePath"))
+        storePassword = keystoreCredentials.getValue("keystorePassword")
+        keyAlias = keystoreCredentials.getValue("keyAlias")
+        keyPassword = keystoreCredentials.getValue("keyPassword")
+      }
+    }
+  }
+
   buildTypes {
     debug {
       manifestPlaceholders["cleartextTraffic"] = "true"
     }
     release {
+      signingConfig = signingConfigs.findByName("release")
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       manifestPlaceholders["cleartextTraffic"] = "false"
